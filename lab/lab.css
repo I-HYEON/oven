@@ -115,3 +115,23 @@ kbd { font-family: var(--font-sans); font-size: 12px; padding: 1px 6px; border: 
 .multi .tray-dot { opacity: .25; }
 .multi .tray.on .tray-dot { opacity: 1; }
 .tray-hit { cursor: pointer; }
+
+/* Line 톤: 대기 중(열 0.3)엔 거의 안 보이고, 굽는 중(열 1)엔 또렷하게 */
+.heat-on { opacity: clamp(0, calc((var(--heat) - .3) * 1.43), 1); transition: opacity .45s linear; }
+.shimmer { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; animation: shimmer 3s ease-in-out infinite; }
+@keyframes shimmer {
+  0% { opacity: 0; transform: translateY(8px) scaleY(.85); }
+  35% { opacity: .75; }
+  100% { opacity: 0; transform: translateY(-16px) scaleY(1.1); }
+}
+@media (prefers-reduced-motion: reduce) { .shimmer { display: none; } }
+
+/* 위에서 본 모습 */
+.section { margin: 40px 0 14px; }
+.section h2 { margin: 0; font-size: 19px; letter-spacing: -0.01em; }
+.section p { margin: 6px 0 0; color: var(--sub); font-size: 14px; line-height: 1.6; }
+.top-card { padding-bottom: 16px; }
+.top-card .top-big { padding: 10px 18px 4px; }
+.top-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 0 18px; }
+.top-row figure { margin: 0; }
+.top-row figcaption { text-align: center; font-size: 11px; color: var(--card-sub); margin-top: 2px; }

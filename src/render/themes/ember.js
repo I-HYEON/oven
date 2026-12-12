@@ -40,6 +40,15 @@ export const ember = {
       <feGaussianBlur stdDeviation="3.2" result="b"/>
       <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
+    <linearGradient id="${u}-paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8f7254"/><stop offset="1" stop-color="#5a4433"/>
+    </linearGradient>
+    <filter id="${u}-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+    <radialGradient id="${u}-lamp" cx="32%" cy="22%" r="90%">
+      <stop offset="0" stop-color="#ffcf8f" stop-opacity=".22"/>
+      <stop offset=".6" stop-color="#ff9a52" stop-opacity=".05"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".25"/>
+    </radialGradient>
     <filter id="${u}-grain" x="0" y="0" width="100%" height="100%">
       <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" stitchTiles="stitch"/>
       <feColorMatrix type="saturate" values="0"/>
@@ -68,6 +77,24 @@ export const ember = {
     <path d="M78 87 L128 87 L88 ${L.winBottom} L58 ${L.winBottom} Z" fill="#fff" opacity=".035"/>
     <rect x="50" y="82" width="300" height="${L.winH + 10}" rx="17" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="2"/>
     <rect width="400" height="${L.H}" filter="url(#${u}-grain)" opacity=".11" style="mix-blend-mode:overlay"/>`,
+  // 위에서 내려다본 트레이: 어두운 금속 테두리 + 유산지. box는 viewBox 크기
+  tray: (u, B) => {
+    const x = B.x + 8, y = B.y + 8, w = B.w - 16, h = B.h - 16;
+    return `
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="20" fill="#2a1d16"/>
+    <rect x="${x + 1}" y="${y + 1}" width="${w - 2}" height="${h - 2}" rx="19" fill="none" stroke="#ffd59a" stroke-opacity=".09"/>
+    <rect x="${x + 12}" y="${y + 12}" width="${w - 24}" height="${h - 24}" rx="10" fill="#1d1410"/>
+    <path d="M${x + 22} ${y + 20} L${x + w - 18} ${y + 24} L${x + w - 22} ${y + h - 18} L${x + 18} ${y + h - 22} Z" fill="url(#${u}-paper)"/>
+    <g fill="none" stroke="#4e3a2b" stroke-width="1" opacity=".5">
+      <path d="M${x + 60} ${y + 22} l14 60 l-6 40"/>
+      <path d="M${x + w - 70} ${y + h - 21} l-10 -50 l18 -36"/>
+      <path d="M${x + 20} ${y + h * 0.6} l70 -8"/>
+    </g>`;
+  },
+  // 트레이 위에 비치는 오븐 불빛 (빵 위에 덮는다)
+  light: (u, B) => `
+    <rect x="${B.x + 8}" y="${B.y + 8}" width="${B.w - 16}" height="${B.h - 16}" rx="20" fill="url(#${u}-lamp)" style="mix-blend-mode:soft-light"/>
+    <rect x="${B.x + 8}" y="${B.y + 8}" width="${B.w - 16}" height="${B.h - 16}" rx="20" filter="url(#${u}-grain)" opacity=".1" style="mix-blend-mode:overlay"/>`,
   // 앱의 진열대 시트용: 배경 없이 선반만
   plank: () => `<line x1="24" x2="376" y1="81" y2="81" stroke="#4a372c" stroke-width="3" stroke-linecap="round"/>`,
   shelf: (u) => `
@@ -80,7 +107,9 @@ export const ember = {
     const pal = palette(q);
     let s = '';
     for (const p of g.parts) {
-      if (p.role === 'shadow') {
+      if (p.role === 'drop') {
+        s += `<path d="${p.d}" transform="translate(4 7)" fill="#000" opacity=".5" filter="url(#${u}-soft)"/>`;
+      } else if (p.role === 'shadow') {
         s += `<ellipse cx="${p.cx}" cy="0" rx="${p.rx}" ry="4" fill="#000" opacity=".55" filter="url(#${u}-blur)"/>`;
       } else if (p.role === 'body') {
         const bx = p.box, cid = nid(u + 'b');

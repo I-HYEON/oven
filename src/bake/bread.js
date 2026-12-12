@@ -65,7 +65,7 @@ export function palette(brown) {
 // ---------- 형태 도구 ----------
 
 // 바닥이 평평한 초타원 덩어리
-function blob({ a, b, n = 2.4, flat = 0.35, wobble, N = 72, ox = 0, oy = 0, bend = 0 }) {
+export function blob({ a, b, n = 2.4, flat = 0.35, wobble, N = 72, ox = 0, oy = 0, bend = 0 }) {
   const pts = [];
   for (let i = 0; i < N; i++) {
     const t = (i / N) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t);
@@ -81,7 +81,7 @@ function blob({ a, b, n = 2.4, flat = 0.35, wobble, N = 72, ox = 0, oy = 0, bend
 }
 
 // 중심선을 따라 벌어지는 칼집(렌즈). 위쪽 가장자리가 "귀(ear)"가 된다.
-function lens(center, open, lower = 0.35) {
+export function lens(center, open, lower = 0.35) {
   const n = center.length, up = [], lo = [];
   for (let i = 0; i < n; i++) {
     const u = i / (n - 1);
@@ -98,13 +98,21 @@ function lens(center, open, lower = 0.35) {
   return { role: 'score', d: closedPath(poly), ear: openPath(up), open };
 }
 
-const line = (p1, p2, k = 7) => Array.from({ length: k }, (_, i) => [lerp(p1[0], p2[0], i / (k - 1)), lerp(p1[1], p2[1], i / (k - 1))]);
+// 앞모습을 만들며 정한 값(크기, 칼집 위치, 무늬…)을 함께 넘긴다.
+// 위에서 본 모습(top.js)이 같은 빵으로 보이도록 이 값을 그대로 쓴다. 난수는 더 뽑지 않는다.
+/** @param {Part[]} parts @param {object} traits */
+function trait(parts, traits) {
+  Object.defineProperty(parts, 'traits', { value: traits });
+  return parts;
+}
+
+export const line = (p1, p2, k = 7) => Array.from({ length: k }, (_, i) => [lerp(p1[0], p2[0], i / (k - 1)), lerp(p1[1], p2[1], i / (k - 1))]);
 
 function body(pts) {
   return { role: 'body', pts, d: closedPath(pts), box: bbox(pts) };
 }
 
-function rotate(pts, cx, cy, phi) {
+export function rotate(pts, cx, cy, phi) {
   const c = Math.cos(phi), s = Math.sin(phi);
   return pts.map(([x, y]) => [cx + x * c - y * s, cy + x * s + y * c]);
 }
@@ -122,14 +130,16 @@ function baguette(rng, st) {
   const top = (x) => oy - b * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(x) / a, n)), 1 / n);
   const k = 4 + Math.floor(rng() * 3);
   const span = a * 1.45, step = span / k;
+  const scores = [];
   for (let i = 0; i < k; i++) {
     const x = -span / 2 + step * (i + 0.5) + (rng() - 0.5) * step * 0.15;
     const y = top(x) + b * 0.42 + (rng() - 0.5) * 2;
     const len = step * range(rng, 1.2, 1.4), tilt = range(rng, 3, 5);
     const open = lerp(0.5, 6.5, st.rise) * range(rng, 0.85, 1.15);
     parts.push(lens(line([x - len / 2, y + tilt], [x + len / 2, y - tilt]), open, 0.3));
+    scores.push({ x, len, open });
   }
-  return parts;
+  return trait(parts, { a, b, scores });
 }
 
 function boule(rng, st) {
@@ -144,7 +154,8 @@ function boule(rng, st) {
     Array.from({ length: k }, (_, i) => { const x = lerp(x0, x1, i / (k - 1)); return [x, top(x) + depth * b]; });
 
   const pattern = pick(rng, ['ear', 'double', 'leaf']);
-  const op = (m) => lerp(0.6, m, st.rise) * range(rng, 0.85, 1.15);
+  const opens = [];
+  const op = (m) => { const o = lerp(0.6, m, st.rise) * range(rng, 0.85, 1.15); opens.push(o); return o; };
   if (pattern === 'ear') {
     parts.push(lens(curve(-a * 0.66, a * 0.55, 0.2), op(9), 0.3));
   } else if (pattern === 'double') {
@@ -173,7 +184,7 @@ function boule(rng, st) {
     dots.push({ x, y, r: range(rng, 0.4, 1.5) });
   }
   parts.push({ role: 'flour', dots });
-  return parts;
+  return trait(parts, { a, b, pattern, opens });
 }
 
 function croissant(rng, st) {
@@ -204,7 +215,7 @@ function croissant(rng, st) {
       }
       return { role: 'layer', d: openPath(rotate(arc, cx, cy, phi)) };
     });
-    lobes.push({ u, pts, layers });
+    lobes.push({ u, pts, layers, rx, ry });
   }
   lobes.sort((A, B) => Math.abs(B.u) - Math.abs(A.u));
   // 덩어리들을 하나로 묶어주는 초승달 바탕
@@ -223,7 +234,7 @@ function croissant(rng, st) {
   /** @type {Part[]} */
   const parts = [{ role: 'shadow', cx: 0, rx: R * Math.sin(theta) + 12 }, { ...body(env), base: true }];
   for (const L of lobes) { parts.push(body(L.pts)); parts.push(...L.layers); }
-  return parts;
+  return trait(parts, { N, ryMid, spacing, lobes: lobes.map(({ u, rx, ry }) => ({ u, rx, ry })) });
 }
 
 function cookie(rng, st) {
@@ -231,16 +242,21 @@ function cookie(rng, st) {
   /** @type {Part[]} */
   const parts = [];
   const xs = [-90, 0, 90].map((x) => x + range(rng, -5, 5));
+  const cookies = [];
   for (const ox of xs) {
+    const ck = { x: ox, w: 0, crack: 0, chips: [] };
+    cookies.push(ck);
     const w = lerp(31, 42, spread) * range(rng, 0.92, 1.08);
     const h = lerp(24, 14.5, spread) * range(rng, 0.92, 1.08);
     const flat = 0.25, oy = -h * flat;
+    ck.w = w;
     const pts = blob({ a: w, b: h, n: 2.0, flat, wobble: makeWobble(rng, 0.04), ox, oy, N: 56 });
     parts.push({ role: 'shadow', cx: ox, rx: w * 1.02 });
     parts.push(body(pts));
     // 갈라짐
     if (st.p > 0.5) {
       const o = smoothstep(0.5, 1, st.p) * 1.7;
+      ck.crack = o;
       const cx = ox + range(rng, -0.3, 0.3) * w;
       const cy = oy - h * range(rng, 0.45, 0.65);
       parts.push(lens(line([cx - w * 0.22, cy + 1.5], [cx + w * 0.2, cy - 1]), o, 0.6));
@@ -253,13 +269,14 @@ function cookie(rng, st) {
       const topY = oy - h * Math.sqrt(Math.max(0, 1 - xn * xn));
       const y = lerp(topY + 3, oy + h * flat * 0.6, range(rng, 0.1, 0.75));
       const r = range(rng, 2.2, 3.8) * lerp(0.85, 1, spread);
+      ck.chips.push({ x, r });
       const cp = blob({ a: r, b: r * 0.75, n: 2, flat: 1, wobble: makeWobble(rng, 0.18), ox: x, oy: y, N: 12 });
       parts.push({ role: 'chip', d: closedPath(cp), box: bbox(cp) });
     }
   }
   // 그림자를 맨 앞으로
   parts.sort((A, B) => (A.role === 'shadow' ? -1 : 0) - (B.role === 'shadow' ? -1 : 0));
-  return parts;
+  return trait(parts, { cookies });
 }
 
 const MAKERS = { baguette, boule, croissant, cookie };
@@ -269,5 +286,5 @@ const MAKERS = { baguette, boule, croissant, cookie };
 export function makeBread(type, seed, p, opts = {}) {
   const st = bakeState(p, !!opts.collapsed);
   const parts = MAKERS[type](mulberry32(seed), st);
-  return { type, seed, st, parts, pal: palette(st.brown) };
+  return { type, seed, st, parts, traits: /** @type {any} */ (parts).traits, pal: palette(st.brown) };
 }

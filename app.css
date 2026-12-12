@@ -92,7 +92,19 @@ button { font: inherit; color: inherit; }
   padding: 0 20px max(32px, env(safe-area-inset-bottom));
 }
 .oven-wrap { width: min(560px, 94vw, calc((100dvh - 340px) * 1.333)); min-width: 270px; }
+.oven-wrap { position: relative; }
 .oven-wrap svg { display: block; width: 100%; height: auto; }
+
+/* 완성: 오븐이 물러나고 트레이째 꺼낸 빵이 올라온다 */
+#oven { transition: opacity .45s ease, transform .6s var(--ease); }
+.oven-wrap .serve {
+  position: absolute; inset: 0; height: 100%; pointer-events: none;
+  opacity: 0; transform: translateY(22px) scale(.95);
+  transition: opacity .5s ease, transform .8s var(--ease);
+}
+.oven-wrap.served #oven { opacity: 0; transform: scale(.96); }
+.oven-wrap.served .serve { opacity: 1; transform: none; transition-delay: .2s; }
+.oven-wrap.served .serve.leaving { opacity: 0; transform: translateY(-16px) scale(.92); transition-delay: 0s; transition-duration: .5s, .6s; }
 
 /* 오븐 열: 0..1 */
 .heat { opacity: var(--heat); transition: opacity .45s linear; }
@@ -346,5 +358,15 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .flicker { animation: none; }
   .view, .choices, .confirm, .pair { animation: none; }
-  .sheet, .toast, .loaf { transition: none; }
+  .sheet, .toast, .loaf, #oven, .oven-wrap .serve { transition: none; }
 }
+
+/* Line 톤: 대기 중(열 0.3)엔 거의 안 보이고, 굽는 중(열 1)엔 또렷하게 */
+.heat-on { opacity: clamp(0, calc((var(--heat) - .3) * 1.43), 1); transition: opacity .45s linear; }
+.shimmer { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; animation: shimmer 3s ease-in-out infinite; }
+@keyframes shimmer {
+  0% { opacity: 0; transform: translateY(8px) scaleY(.85); }
+  35% { opacity: .75; }
+  100% { opacity: 0; transform: translateY(-16px) scaleY(1.1); }
+}
+@media (prefers-reduced-motion: reduce) { .shimmer { display: none; } }

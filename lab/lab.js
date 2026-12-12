@@ -1,4 +1,5 @@
 import { BREADS, makeBread } from '../src/bake/bread.js';
+import { makeTopBread, TOP_BOX } from '../src/bake/top.js';
 import { THEME_LIST as THEMES } from '../src/render/themes/index.js';
 import { layout, MAX_TRAYS, TRAY_GAP } from '../src/render/oven.js';
 import { clamp } from '../src/core/util.js';
@@ -70,6 +71,40 @@ const cards = THEMES.map((t, i) => {
   return { t, u, el, oven: el.querySelector('.oven'), shelf: el.querySelector('.shelf-breads') };
 });
 
+// 위에서 본 모습 카드: 큰 트레이 하나 + 네 가지 빵 작은 트레이
+const VB = `${TOP_BOX.x} ${TOP_BOX.y} ${TOP_BOX.w} ${TOP_BOX.h}`;
+const topCards = THEMES.map((t, i) => {
+  const u = `tp${i}`;
+  const el = document.createElement('article');
+  el.className = 'card top-card';
+  el.style.setProperty('--card-bg', t.bg);
+  el.style.setProperty('--card-ink', t.ink);
+  el.style.setProperty('--card-sub', t.sub);
+  el.innerHTML = `
+    <header><h2>${t.name}<span>${t.ko}</span></h2></header>
+    <svg class="top-big" viewBox="${VB}" role="img" aria-label="${t.name} 위에서 본 빵">
+      <defs>${t.defs(u)}</defs>${t.tray(u, TOP_BOX)}<g class="tb"></g>${t.light(u, TOP_BOX)}
+    </svg>
+    <div class="top-row">${Object.keys(BREADS).map((k) => `
+      <figure><svg viewBox="${VB}" aria-label="${NAMES[k]}"><defs>${t.defs(u + k)}</defs>${t.tray(u + k, TOP_BOX)}<g class="tb" data-type="${k}"></g>${t.light(u + k, TOP_BOX)}</svg>
+      <figcaption>${NAMES[k]}</figcaption></figure>`).join('')}
+    </div>`;
+  document.querySelector('#topgrid').appendChild(el);
+  return { t, u, big: el.querySelector('.top-big .tb'), small: [...el.querySelectorAll('.top-row .tb')] };
+});
+
+function renderTop() {
+  const tr = state.trays[state.active];
+  const g = makeTopBread(tr.type, tr.seed, state.p);
+  for (const c of topCards) {
+    c.big.innerHTML = c.t.bread(g, c.u);
+    c.small.forEach((el, i) => {
+      const k = el.dataset.type;
+      el.innerHTML = c.t.bread(makeTopBread(k, state.shelfSeed + 977 * (i + 1), state.p), c.u + k);
+    });
+  }
+}
+
 // ---------- 렌더 ----------
 // 오븐 뼈대는 트레이 개수가 바뀔 때만 다시 만든다
 function buildOvens() {
@@ -115,6 +150,7 @@ function renderBread() {
   slider.value = String(Math.round(state.p * 1000));
   slider.style.setProperty('--fill', `${pct}%`);
   pval.textContent = `${pct}%`;
+  renderTop();
   updateCaption();
 }
 
@@ -218,6 +254,7 @@ grid.addEventListener('click', (e) => {
   if (!hit) return;
   state.active = Number(hit.dataset.i);
   syncActive();
+  renderTop();
 });
 
 document.addEventListener('keydown', (e) => {

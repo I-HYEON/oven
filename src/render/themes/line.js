@@ -30,12 +30,21 @@ export const line = {
       <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="5" result="t"/>
       <feDisplacementMap in="SourceGraphic" in2="t" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
+    <radialGradient id="${u}-warm" cx="50%" cy="100%" r="85%">
+      <stop offset="0" stop-color="#ef9a5a" stop-opacity=".55"/>
+      <stop offset=".55" stop-color="#f2b27a" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#f6c79a" stop-opacity=".08"/>
+    </radialGradient>
     <filter id="${u}-wash" x="-10%" y="-10%" width="120%" height="120%">
       <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="3" seed="8" result="t"/>
       <feDisplacementMap in="SourceGraphic" in2="t" scale="7" xChannelSelector="R" yChannelSelector="G"/>
     </filter>`,
   back: (u, L) => `
     <rect width="400" height="${L.H}" fill="${LP}"/>
+    <!-- 굽는 동안 창 안에 번지는 수채 물감 (열에 따라 나타남) -->
+    <g class="heat-on" clip-path="url(#${u}-wc)">
+      <rect x="40" y="${L.winY - 10}" width="320" height="${L.winH + 20}" fill="url(#${u}-warm)" filter="url(#${u}-wash)"/>
+    </g>
     <g filter="url(#${u}-wob)" fill="none" stroke="${LI}" stroke-linecap="round" stroke-linejoin="round">
       <rect x="20" y="20" width="360" height="${L.bodyH}" rx="30" stroke-width="1.7"/>
       <rect x="23" y="23.5" width="355" height="${L.bodyH - 4}" rx="29" stroke-width=".8" opacity=".35"/>
@@ -46,7 +55,7 @@ export const line = {
           <path class="tray-dot" d="M57 ${y - 2.5} l5 4 l-5 4" stroke="#d9652b" stroke-width="1.6"/>
         </g>`).join('')}
       <circle cx="330" cy="47" r="14" stroke-width="1.5"/>
-      <g class="heat" stroke="#d9652b" stroke-width="1.4">
+      <g class="heat-on" stroke="#d9652b" stroke-width="1.4">
         <path d="M80 101 H320" stroke-dasharray="1 7" stroke-width="2.6"/>
         <path d="M80 ${L.winBottom - 9} H320" stroke-dasharray="1 7" stroke-width="2.6"/>
         <path d="M276 41 l-3 -4 M282 39 v-5 M288 41 l3 -4"/>
@@ -55,7 +64,31 @@ export const line = {
       <line class="dial-hand" data-c="330 47" x1="330" y1="47" x2="330" y2="37" stroke-width="2"/>
     </g>
     <text x="48" y="54" font-size="18" font-style="italic" fill="${LI}" font-family="var(--font-serif)">oven</text>`,
-  front: () => ``,
+  // 빵 위로 피어오르는 아지랑이: 손으로 그린 구불구불한 열기 선
+  front: (u, L) => `
+    <g class="heat-on" clip-path="url(#${u}-wc)">
+      ${L.trays.map((y) => [148, 200, 252].map((x, i) => `
+        <path class="shimmer" style="animation-delay:${(i * 0.9 + (x % 3) * 0.2).toFixed(1)}s"
+              d="M${x} ${y - 82} q5 -6 0 -12 t0 -12 t0 -12" fill="none" stroke="#d9652b" stroke-width="1.4"
+              stroke-linecap="round" filter="url(#${u}-wob)"/>`).join('')).join('')}
+    </g>`,
+  // 위에서 내려다본 트레이: 손으로 그린 테두리 + 살짝 구겨진 유산지
+  tray: (u, B) => {
+    const x = B.x + 8, y = B.y + 8, w = B.w - 16, h = B.h - 16;
+    return `
+    <g filter="url(#${u}-wob)" fill="none" stroke="${LI}" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" stroke="none"/><!-- 필터 영역을 넓혀 테두리가 끊기지 않게 -->
+      <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="20" stroke-width="1.6"/>
+      <rect x="${x + 11}" y="${y + 11}" width="${w - 22}" height="${h - 22}" rx="11" stroke-width=".9" opacity=".6"/>
+      <path d="M${x + 22} ${y + 20} L${x + w - 18} ${y + 24} L${x + w - 22} ${y + h - 18} L${x + 18} ${y + h - 22} Z" fill="#fbf7ef" stroke-width="1.1"/>
+      <g stroke-width=".7" opacity=".45">
+        <path d="M${x + 60} ${y + 22} l14 60 l-6 40"/>
+        <path d="M${x + w - 70} ${y + h - 21} l-10 -50 l18 -36"/>
+        <path d="M${x + 20} ${y + h * 0.6} l70 -8"/>
+      </g>
+    </g>`;
+  },
+  light: () => ``,
   plank: (u) => `<g filter="url(#${u}-wob)" stroke="${LI}" stroke-linecap="round"><line x1="24" x2="376" y1="81" y2="81" stroke-width="1.6"/><line x1="30" x2="370" y1="84" y2="84" stroke-width=".7" opacity=".4"/></g>`,
   shelf: (u) => `
     <rect width="400" height="100" fill="${LP}"/>
@@ -69,7 +102,12 @@ export const line = {
     let i = 0;
     for (const p of g.parts) {
       i++;
-      if (p.role === 'shadow') {
+      if (p.role === 'drop') {
+        // 빵 모양 그대로 오른쪽 아래로 비낀 그림자를 빗금으로
+        const cid = nid(u + 'd');
+        ink += `<clipPath id="${cid}"><path d="${p.d}" transform="translate(5 7)"/></clipPath>
+          <g clip-path="url(#${cid})"><path d="${hatch({ cx: 0, cy: 0, w: 360, h: 260 }, 3.6, 135, g.seed + i)}" stroke="${LI}" stroke-width=".55" opacity=".45"/></g>`;
+      } else if (p.role === 'shadow') {
         ink += `<path d="M${p.cx - p.rx * 0.9} 3 H${p.cx + p.rx * 0.85} M${p.cx - p.rx * 0.6} 6 H${p.cx + p.rx * 0.5}" stroke="${LI}" stroke-width=".9" opacity=".55"/>`;
       } else if (p.role === 'body') {
         wash += `<path d="${p.d}" fill="${pal.crust}" opacity="${(0.25 + 0.45 * b).toFixed(2)}" transform="translate(2.5 1.5)"/>`;

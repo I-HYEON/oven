@@ -26,13 +26,13 @@ export default {
   'bake.confirm.early': '거의 다 됐어요. 지금 꺼낼까요?',
   'bake.keep': '계속 굽기',
 
-  'done.golden': '땡! {bread} 완성이에요.',
-  'done.uneven': '땡! 조금 고르지 않지만 다 구워졌어요.',
+  'done.golden': '짠! {bread} 완성이에요.',
+  'done.uneven': '짠! 조금 고르지 않지만 다 구워졌어요.',
   'done.underbaked': '일찍 꺼냈어요. 속이 덜 익었어요.',
   'done.early': '조금 일찍 꺼냈지만 먹을 만해요.',
   'done.raw': '아직 반죽이었어요. 이번 건 버릴게요.',
   'done.hint': '{time} 구웠어요 · 진열대에 올려뒀어요',
-  'done.hintRaw': '{time} 구웠어요 · 진열대에는 올리지 않았어요',
+  'done.hintRaw': '{time} 구웠어요 · 진열대에는 올리지 않아요',
   'done.next': '다음 빵 굽기',
 
   'cool.title': '식히는 중',
@@ -50,7 +50,7 @@ export default {
   'title.baking': '{time} · {bread}',
   'title.door': '오븐 문이 열려 있어요',
   'title.cool': '식히는 중 {time}',
-  'title.done': '땡!',
+  'title.done': '짠!',
 
   'notify.cooled': '다 식었어요',
   'notify.cooledBody': '다음 빵을 구울 준비가 됐어요.',
