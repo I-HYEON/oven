@@ -1,0 +1,16 @@
+# Dependencies (dev only: TypeScript for type checking)
+node_modules/
+
+# Local tool settings
+.claude/
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs and backups
+*.log
+oven-backup-*.json

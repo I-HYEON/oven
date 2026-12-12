@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>oven · style lab</title>
+  <link rel="stylesheet" href="./lab.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="mark">oven</span><span class="tag">style lab</span></div>
+    <p class="lede">유저가 고를 수 있는 두 가지 톤이에요. 트레이를 늘려 여러 빵을 함께 구워볼 수 있어요. 오븐 안의 트레이를 누르면 그 트레이의 빵을 바꿀 수 있어요.</p>
+  </header>
+
+  <nav class="controls" aria-label="굽기 조절">
+    <div class="seg" role="radiogroup" aria-label="빵 종류" id="breads"></div>
+
+    <div class="stepper" aria-label="트레이 개수">
+      <span class="slider-label">트레이</span>
+      <button id="tray-minus" type="button" aria-label="트레이 빼기">−</button>
+      <span id="tray-count" aria-live="polite">1</span>
+      <button id="tray-plus" type="button" aria-label="트레이 추가">+</button>
+    </div>
+
+    <label class="slider">
+      <span class="slider-label">굽기</span>
+      <input type="range" id="progress" min="0" max="1000" value="380" />
+      <span class="slider-val" id="pval">38%</span>
+    </label>
+
+    <div class="buttons">
+      <button id="play" class="btn primary" type="button">굽기 재생</button>
+      <button id="door" class="btn" type="button" aria-pressed="false">오븐 문 열기</button>
+      <button id="reroll" class="btn" type="button">새 반죽</button>
+    </div>
+  </nav>
+
+  <p class="caption" id="caption" aria-live="polite"></p>
+
+  <main class="grid" id="grid"></main>
+
+  <footer class="foot">
+    다른 탭으로 가면 실제로 오븐 문이 열려요 · <kbd>Space</kbd> 재생/정지 · <kbd>D</kbd> 문 · <kbd>R</kbd> 새 반죽
+  </footer>
+
+  <script type="module" src="./lab.js"></script>
+</body>
+</html>

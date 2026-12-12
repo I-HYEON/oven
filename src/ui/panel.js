@@ -1,0 +1,149 @@
+// 오븐 아래 패널: 빵 고르기 → 굽는 중 → 식히는 중 / 꺼짐.
+// 단계가 바뀔 때만 통째로 그리고, 매 틱에는 시간과 문구만 바꾼다.
+
+import { BREAD_TYPES } from '../bake/bread.js';
+import * as S from '../bake/session.js';
+import { t, fmtClock } from '../i18n/index.js';
+import { breadThumb, esc } from './art.js';
+
+/** @typedef {'idle'|'baking'|'cooling'|'collapsed'} PanelView */
+
+/** @param {import('../types.js').Session|null} s @returns {PanelView} */
+export function viewOf(s) {
+  if (!s) return 'idle';
+  if (s.phase === 'cooling' || s.phase === 'cooled') return 'cooling';
+  if (s.phase === 'collapsed') return 'collapsed';
+  return 'baking';
+}
+
+export function stageText(s) {
+  const p = S.progress(s);
+  if (s.phase === 'preheat') return t('stage.preheat');
+  if (s.phase === 'reheat' || s.phase === 'door') return t('stage.reheat');
+  if (p < 0.3) return t('stage.rising');
+  if (p < 0.55) return t('stage.smell');
+  if (p < 0.85) return t('stage.golden');
+  return t('stage.almost');
+}
+
+/**
+ * @param {HTMLElement} el
+ * @param {ReturnType<typeof import('../app/app.js').createApp>} app
+ * @param {ReturnType<typeof import('./oven-view.js').createOvenView>} oven
+ * @param {() => any} theme
+ */
+export function createPanel(el, app, oven, theme) {
+  /** @type {PanelView|null} */
+  let view = null;
+  let label = ''; // 고르는 동안 입력해 둔 할 일
+
+  function html() {
+    const { session: s, settings: st, bakes } = app.data;
+    if (view === 'idle') {
+      return `
+        <div class="view view-idle">
+          <input id="label" class="label-input" type="text" maxlength="60" autocomplete="off" enterkeyhint="go"
+                 placeholder="${t('idle.placeholder')}" aria-label="${t('idle.placeholder')}" value="${esc(label)}">
+          <div class="picker" role="radiogroup" aria-label="${t('idle.pick')}">
+            ${BREAD_TYPES.map((k) => `
+              <button class="pick" type="button" role="radio" data-type="${k}" aria-checked="${k === st.lastType}"
+                      aria-label="${t('bread.' + k)}, ${t('unit.min', { n: st.minutes[k] })}">
+                <span class="pick-art">${breadThumb(theme(), k)}</span>
+                <span class="pick-name">${t('bread.' + k)}</span>
+                <span class="pick-min">${t('unit.min', { n: st.minutes[k] })}</span>
+              </button>`).join('')}
+          </div>
+          <button class="cta" type="button" data-act="bake">${t('idle.bake')}</button>
+        </div>`;
+    }
+    if (view === 'baking') {
+      return `
+        <div class="view view-bake">
+          ${s.label ? `<p class="task">${esc(s.label)}</p>` : ''}
+          <div class="clock ${st.showTime ? '' : 'is-hidden'}" data-clock></div>
+          ${st.showTime ? '' : `<p class="headline">${t('bread.' + s.type)}</p>`}
+          <p class="caption" data-caption aria-live="polite"></p>
+          <button class="quiet" type="button" data-act="takeOut">${t('bake.takeOut')}</button>
+        </div>`;
+    }
+    if (view === 'cooling') {
+      const rec = bakes.find((b) => b.id === s.id);
+      const r = rec?.result;
+      const head = r === 'underbaked' ? t('done.underbaked') : r === 'uneven' ? t('done.uneven')
+        : r === 'golden' ? t('done.golden', { bread: t('bread.' + rec.type) }) : t('cool.title');
+      return `
+        <div class="view view-cool">
+          <p class="headline">${head}</p>
+          <div class="clock" data-clock></div>
+          <p class="caption">${t('cool.hint')}</p>
+          <button class="quiet" type="button" data-act="clear">${t('cool.skip')}</button>
+        </div>`;
+    }
+    return `
+      <div class="view view-collapsed">
+        <p class="headline">${t('collapsed.title')}</p>
+        <p class="caption">${t('collapsed.hint')}</p>
+        <button class="cta" type="button" data-act="clear">${t('collapsed.again')}</button>
+      </div>`;
+  }
+
+  function bake() {
+    const type = app.data.settings.lastType;
+    app.dispatch({ type: 'bake', seed: oven.seedFor(type), label });
+    oven.used(type);
+    label = '';
+  }
+
+  function pick(type) {
+    if (app.data.settings.lastType === type) oven.reroll(type); // 같은 빵을 다시 누르면 새 반죽
+    app.dispatch({ type: 'pick', bread: type });
+    for (const b of el.querySelectorAll('.pick')) b.setAttribute('aria-checked', String(b.getAttribute('data-type') === type));
+  }
+
+  el.addEventListener('click', (e) => {
+    const target = /** @type {Element} */ (e.target);
+    const p = target.closest('.pick');
+    if (p) return pick(p.getAttribute('data-type'));
+    const act = target.closest('[data-act]')?.getAttribute('data-act');
+    if (act === 'bake') bake();
+    else if (act === 'takeOut') app.dispatch({ type: 'takeOut' });
+    else if (act === 'clear') { oven.clearSendOff(); app.dispatch({ type: 'clear' }); }
+  });
+  el.addEventListener('keydown', (e) => {
+    const target = /** @type {HTMLElement} */ (e.target);
+    if (e.key === 'Enter' && target.id === 'label') return bake();
+    // 화살표로 빵 고르기
+    const p = target.closest('.pick');
+    if (p && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+      const i = BREAD_TYPES.indexOf(p.getAttribute('data-type'));
+      const n = BREAD_TYPES.length;
+      const next = BREAD_TYPES[(i + (e.key === 'ArrowRight' ? 1 : n - 1)) % n];
+      pick(next);
+      /** @type {HTMLElement|null} */ (el.querySelector(`.pick[data-type="${next}"]`))?.focus();
+    }
+  });
+  el.addEventListener('input', (e) => {
+    const target = /** @type {HTMLInputElement} */ (e.target);
+    if (target.id === 'label') label = target.value;
+  });
+
+  return {
+    /** 언어, 톤, 설정이 바뀌면 다음 틱에 통째로 다시 그린다 */
+    invalidate() { view = null; },
+
+    render(now) {
+      const s = app.data.session;
+      const v = viewOf(s);
+      if (v !== view) { view = v; el.innerHTML = html(); }
+      const clock = el.querySelector('[data-clock]');
+      if (view === 'baking') {
+        if (clock) clock.textContent = fmtClock(S.remainingMs(s));
+        const cap = el.querySelector('[data-caption]');
+        const text = stageText(s);
+        if (cap && cap.textContent !== text) cap.textContent = text;
+      } else if (view === 'cooling' && clock) {
+        clock.textContent = fmtClock(Math.max(0, s.coolEndsAt - now));
+      }
+    },
+  };
+}

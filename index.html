@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="ember">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="A focus timer that bakes bread while you stay on the tab." />
+  <meta name="theme-color" content="#16100d" />
+  <title>oven</title>
+  <link id="favicon" rel="icon" href="data:," />
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="bar">
+      <span class="wordmark">oven</span>
+      <nav class="bar-actions">
+        <button class="icon-btn" type="button" data-act="shelf"><span class="dot" aria-hidden="true"></span></button>
+        <button class="icon-btn" type="button" data-act="settings"></button>
+      </nav>
+    </header>
+    <main class="stage">
+      <div class="oven-wrap"><svg id="oven" role="img"></svg></div>
+      <section id="panel" class="panel"></section>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript>oven needs JavaScript to bake.</noscript>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

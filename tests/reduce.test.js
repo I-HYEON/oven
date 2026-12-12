@@ -1,0 +1,143 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { reduce, setPath } from '../src/app/reduce.js';
+import { defaults } from '../src/store.js';
+import { createApp } from '../src/app/app.js';
+
+const MIN = 60e3;
+const fresh = () => defaults({ lang: 'en', dark: true });
+const kinds = (effects) => effects.map((e) => (e.kind === 'sound' ? 'sound:' + e.name : e.kind));
+
+// 상태를 행동 여러 개로 이어서 돌린다
+function run(data, steps) {
+  const all = [];
+  for (const [action, now] of steps) {
+    const r = reduce(data, action, now);
+    data = r.data;
+    all.push(...r.effects);
+  }
+  return { data, effects: all };
+}
+
+test('굽기 → 완성: 기록이 남고 바로 식히기로 넘어간다', () => {
+  const start = 1_000_000;
+  const { data, effects } = run(fresh(), [
+    [{ type: 'pick', bread: 'cookie' }, start],
+    [{ type: 'bake', seed: 42, label: '  메일 정리  ' }, start],
+    [{ type: 'tick' }, start + 3000],
+    [{ type: 'tick' }, start + 3000 + 15 * MIN],
+  ]);
+  assert.equal(data.session.phase, 'cooling');
+  assert.equal(data.bakes.length, 1);
+  assert.equal(data.bakes[0].type, 'cookie');
+  assert.equal(data.bakes[0].label, '메일 정리');
+  assert.equal(data.bakes[0].result, 'golden');
+  assert.deepEqual(kinds(effects), ['sound:tick', 'sound:dial', 'baked', 'sound:ding']);
+});
+
+test('식히기가 끝나면 세션이 비고 알림·토스트가 나간다', () => {
+  const t0 = 2_000_000;
+  let { data } = run(fresh(), [
+    [{ type: 'bake', seed: 1 }, t0],
+    [{ type: 'tick' }, t0 + 3000],
+    [{ type: 'tick' }, t0 + 3000 + 25 * MIN],
+  ]);
+  const r = reduce(data, { type: 'tick' }, t0 + 3000 + 31 * MIN);
+  assert.equal(r.data.session, null);
+  assert.deepEqual(kinds(r.effects), ['sound:chime', 'notify', 'toast']);
+});
+
+test('효과음을 끄면 소리 효과가 나오지 않는다', () => {
+  let data = reduce(fresh(), { type: 'set', path: 'sound.effects', value: false }, 0).data;
+  const r = reduce(data, { type: 'bake', seed: 1 }, 0);
+  assert.deepEqual(r.effects, []);
+});
+
+test('문 열기: 처음 한 번은 설명, 그 뒤로는 고르지 않게 익었다는 안내', () => {
+  const t0 = 3_000_000;
+  let { data, effects } = run(fresh(), [
+    [{ type: 'bake', seed: 1 }, t0],
+    [{ type: 'tick' }, t0 + 3000],
+    [{ type: 'leave' }, t0 + 10_000],
+    [{ type: 'back' }, t0 + 50_000],
+  ]);
+  assert.equal(data.flags.doorExplained, true);
+  assert.equal(data.session.phase, 'reheat');
+  assert.deepEqual(effects.filter((e) => e.kind === 'toast').map((e) => e.key), ['toast.door']);
+
+  ({ data, effects } = run(data, [
+    [{ type: 'tick' }, t0 + 90_000],
+    [{ type: 'leave' }, t0 + 100_000],
+    [{ type: 'back' }, t0 + 140_000],
+  ]));
+  assert.deepEqual(effects.filter((e) => e.kind === 'toast').map((e) => e.key), ['toast.uneven']);
+});
+
+test('오래 떠나면 빵이 꺼지고, 기록은 한 번만 남는다', () => {
+  const t0 = 4_000_000;
+  const { data } = run(fresh(), [
+    [{ type: 'bake', seed: 1 }, t0],
+    [{ type: 'tick' }, t0 + 3000],
+    [{ type: 'leave' }, t0 + 5000],
+    [{ type: 'tick' }, t0 + 5000 + 6 * MIN],
+    [{ type: 'back' }, t0 + 5000 + 7 * MIN],
+    [{ type: 'tick' }, t0 + 5000 + 8 * MIN],
+  ]);
+  assert.equal(data.session.phase, 'collapsed');
+  assert.equal(data.bakes.length, 1);
+  assert.equal(data.bakes[0].result, 'collapsed');
+});
+
+test('다시 열기: 닫혀 있던 동안 끝났으면 기록하고 식히기로', () => {
+  const t0 = 5_000_000;
+  let { data } = run(fresh(), [
+    [{ type: 'set', path: 'door', value: 'gentle' }, t0],
+    [{ type: 'bake', seed: 1 }, t0],
+    [{ type: 'tick' }, t0 + 3000],
+    [{ type: 'tick' }, t0 + 3000 + 24.9 * MIN],
+  ]);
+  // 저장 후 30초 뒤에 다시 염 (gentle 유예 60초 안)
+  const savedAt = t0 + 3000 + 24.9 * MIN;
+  const r = reduce(data, { type: 'restore', savedAt }, savedAt + 30_000);
+  assert.equal(r.data.session.phase, 'baking');
+  const r2 = reduce(r.data, { type: 'tick' }, savedAt + 30_000 + 10_000);
+  assert.equal(r2.data.session.phase, 'cooling');
+  assert.equal(r2.data.bakes.length, 1);
+});
+
+test('굽는 중에는 새로 굽기를 시작할 수 없다', () => {
+  const a = reduce(fresh(), { type: 'bake', seed: 1 }, 0).data;
+  const b = reduce(a, { type: 'bake', seed: 2 }, 10).data;
+  assert.equal(b.session.seed, 1);
+});
+
+test('setPath는 원본을 바꾸지 않는다', () => {
+  const s = { minutes: { cookie: 15, boule: 90 }, door: 'normal' };
+  const n = setPath(s, 'minutes.cookie', 20);
+  assert.equal(n.minutes.cookie, 20);
+  assert.equal(n.minutes.boule, 90);
+  assert.equal(s.minutes.cookie, 15);
+  assert.equal(n.door, 'normal');
+});
+
+test('createApp: 변경을 알리고, 틱은 몰아서 저장한다', () => {
+  let now = 0;
+  const saved = [];
+  const seen = [];
+  const app = createApp({ data: fresh(), persist: (d) => saved.push(d), onEffect: (e) => seen.push(e.kind), clock: () => now });
+  let changes = 0;
+  app.subscribe(() => changes++);
+
+  app.set('door', 'strict');
+  assert.equal(app.data.settings.door, 'strict');
+  assert.equal(changes, 1);
+  assert.equal(saved.length, 1);
+
+  app.dispatch({ type: 'bake', seed: 3 });
+  assert.equal(saved.length, 2);
+  for (now = 1000; now < 3500; now += 250) app.dispatch({ type: 'tick' });
+  assert.equal(saved.length, 3, '예열 → 굽기 전환은 바로 저장');
+  for (; now < 6000; now += 250) app.dispatch({ type: 'tick' });
+  assert.equal(saved.length, 3, '그 뒤 틱은 4초 안에 다시 저장하지 않음');
+  assert.ok(seen.includes('sound'));
+});
