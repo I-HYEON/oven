@@ -106,7 +106,7 @@ button { font: inherit; color: inherit; }
 }
 .tray-dot { display: none; }
 .loaf { transform-box: fill-box; transform-origin: 50% 100%; transition: transform 1.1s var(--ease), opacity .9s ease; }
-.loaf.leaving { transform: translateY(-10px) scale(.92); opacity: 0; }
+.loaf.leaving { transform: translateY(-12px) scale(.9); opacity: 0; transition-duration: .6s, .5s; }
 
 /* ---------- 패널 ---------- */
 .panel { width: min(600px, 100%); min-height: 226px; display: flex; justify-content: center; }
@@ -173,6 +173,16 @@ button { font: inherit; color: inherit; }
 [data-theme="line"] .clock { font-family: var(--font-serif); font-weight: 400; }
 .task { margin: 0; font-size: 15px; color: var(--sub); max-width: 34ch; text-align: center; overflow-wrap: anywhere; }
 .headline { margin: 0; font-size: 18px; font-weight: 580; text-align: center; max-width: 30ch; }
+.headline.big { font-size: clamp(21px, 3.6vw, 26px); font-weight: 620; letter-spacing: -.01em; margin-top: 8px; }
+[data-theme="line"] .headline.big { font-family: var(--font-serif); font-weight: 400; font-style: italic; }
+.view-done .cta { margin-top: 12px; }
+
+/* 꺼내기 확인: 팝업 없이 그 자리에서 */
+.actions { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 44px; }
+.confirm { margin: 2px 0 0; font-size: 14px; color: var(--ink); animation: rise .35s var(--ease) both; }
+.pair { display: flex; gap: 4px; animation: rise .35s var(--ease) both; }
+.quiet.strong { color: var(--pop); font-weight: 600; }
+.quiet.strong:hover { color: var(--pop); }
 .caption { margin: 0; font-size: 15px; color: var(--sub); min-height: 1.5em; text-align: center; }
 
 /* ---------- 토스트 ---------- */
@@ -262,13 +272,17 @@ button { font: inherit; color: inherit; }
 .stepper button:active { transform: scale(.9); }
 .stepper output { min-width: 4.6em; text-align: center; font-size: 14px; color: var(--sub); font-variant-numeric: tabular-nums; }
 
-select.plain {
-  appearance: none; -webkit-appearance: none; border: 0; background: transparent; cursor: pointer;
-  color: var(--sub); font: inherit; font-size: 15px; text-align: right; padding: 4px 20px 4px 4px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23998877' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: right 2px center;
-}
-select.plain option { color: initial; }
+/* 펼치는 목록 (언어) */
+.disclose .value { display: inline-flex; align-items: center; gap: 6px; color: var(--sub); }
+.disclose .value svg { transition: transform .3s var(--ease); opacity: .7; }
+.disclose[aria-expanded="true"] .value svg { transform: rotate(90deg); }
+.choices { animation: unfold .35s var(--ease) both; }
+.choice { box-shadow: inset 0 1px 0 var(--hair); padding-left: 28px; }
+.choice[aria-checked="true"] { color: var(--ink); font-weight: 560; }
+.choice[aria-checked="false"] { color: var(--sub); }
+.choice svg { color: var(--pop); }
+@keyframes unfold { from { opacity: 0; transform: translateY(-6px); } }
+
 
 /* 진열대 */
 .day-nav { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 4px; }
@@ -280,11 +294,47 @@ select.plain option { color: initial; }
 .empty-shelf { opacity: .6; margin-top: 18px; }
 .empty { margin: 8px 0 18px; text-align: center; color: var(--sub); font-size: 15px; }
 .bake-list { list-style: none; margin: 16px 0 0; padding: 0; background: var(--surface); border-radius: 16px; overflow: hidden; }
-.bake-list li { display: grid; grid-template-columns: 4.6em 1fr auto; align-items: baseline; gap: 12px; padding: 12px 16px; }
-.bake-list li + li { box-shadow: inset 0 1px 0 var(--hair); }
-.when { font-size: 13px; color: var(--sub); font-variant-numeric: tabular-nums; }
+.bake { position: relative; overflow: hidden; touch-action: pan-y; outline-offset: -2px; }
+.bake + .bake { box-shadow: inset 0 1px 0 var(--hair); }
+.bake-row {
+  position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr) auto auto; align-items: center; gap: 12px;
+  padding: 10px 10px 10px 12px; min-height: 60px;
+}
+.bake.animate .bake-row { transition: transform .32s var(--ease); }
+.bake.animate .swipe-action { transition: width .32s var(--ease); }
+.bake-art { display: block; width: 52px; height: 24px; }
+.bake-art svg { display: block; width: 100%; height: 100%; }
+.bake-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .what { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.meta { font-size: 13px; color: var(--sub); white-space: nowrap; }
+.meta { font-size: 12.5px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.dur { font-size: 14px; font-weight: 560; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.trash {
+  appearance: none; border: 0; background: transparent; cursor: pointer; color: var(--sub);
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  opacity: 0; transition: opacity .2s, background .2s, color .2s;
+}
+.trash:hover { background: var(--surface-2); color: var(--danger); }
+.bake:hover .trash, .bake:focus-within .trash, .trash:focus-visible { opacity: 1; }
+.swipe-action {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 0; overflow: hidden;
+  appearance: none; border: 0; cursor: pointer; white-space: nowrap;
+  background: var(--danger); color: #fff; font-size: 14px; font-weight: 600; padding: 0; visibility: hidden;
+}
+.bake.swiping .swipe-action, .bake.open .swipe-action { visibility: visible; }
+@media (hover: none) {
+  .trash { display: none; }
+  .bake-row { grid-template-columns: 48px minmax(0, 1fr) auto; padding-right: 16px; }
+}
+.swipe-hint { margin-top: 12px; }
+
+/* 되돌리기 버튼이 붙는 토스트 */
+.toast.has-action { display: flex; align-items: center; gap: 14px; text-align: left; padding: 8px 8px 8px 18px; }
+.toast.show.has-action { pointer-events: auto; }
+.toast-action {
+  appearance: none; border: 0; cursor: pointer; flex: none;
+  background: var(--surface-2); color: var(--pop); font: inherit; font-weight: 600;
+  padding: 8px 14px; border-radius: 12px;
+}
 
 @media (max-width: 520px) {
   .picker { width: 100%; gap: 2px; padding: 4px 0; }
@@ -295,6 +345,6 @@ select.plain option { color: initial; }
 }
 @media (prefers-reduced-motion: reduce) {
   .flicker { animation: none; }
-  .view { animation: none; }
+  .view, .choices, .confirm, .pair { animation: none; }
   .sheet, .toast, .loaf { transition: none; }
 }

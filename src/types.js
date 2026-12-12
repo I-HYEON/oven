@@ -4,7 +4,8 @@
  * @typedef {'cookie'|'croissant'|'baguette'|'boule'} BreadType
  * @typedef {'gentle'|'normal'|'strict'} DoorMode
  * @typedef {'preheat'|'baking'|'door'|'reheat'|'done'|'cooling'|'cooled'|'collapsed'} Phase
- * @typedef {'golden'|'uneven'|'underbaked'|'collapsed'} BakeResult
+ * @typedef {'golden'|'uneven'|'early'|'underbaked'|'raw'|'collapsed'} BakeResult
+ * @typedef {'discarded'|null} Fate  버림 = 진열대·합계에서 빠짐. 마감 엔딩이 결말 값을 더한다
  * @typedef {{ grace: number, collapse: number }} DoorRule
  */
 
@@ -51,7 +52,7 @@
  * @property {number} doorOpens
  * @property {number} awayMs
  * @property {BakeResult} result
- * @property {object|null} fate
+ * @property {Fate} fate
  */
 
 /**
@@ -72,7 +73,7 @@
  * @typedef {object} Data
  * @property {number} schema
  * @property {Settings} settings
- * @property {{ doorExplained: boolean }} flags
+ * @property {{ doorExplained: boolean, swipeLearned: boolean }} flags
  * @property {Session|null} session
  * @property {number} savedAt
  * @property {Bake[]} bakes
@@ -89,6 +90,8 @@
  *   | { type: 'back' }
  *   | { type: 'restore', savedAt: number }
  *   | { type: 'set', path: string, value: unknown }
+ *   | { type: 'fate', id: string, fate: Fate }
+ *   | { type: 'flag', name: string }
  *   | { type: 'replace', data: Data }
  * } Action
  */

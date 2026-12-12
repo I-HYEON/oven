@@ -10,6 +10,9 @@ export const icons = {
   close: svg('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>', 20),
   prev: svg('<path d="M14.5 6l-6 6 6 6"/>', 20),
   next: svg('<path d="M9.5 6l6 6-6 6"/>', 20),
+  check: svg('<path d="M5.5 12.5l4.2 4.2L18.5 7.5"/>', 18),
+  chevron: svg('<path d="M9.5 6l6 6-6 6"/>', 16),
+  trash: svg('<path d="M4.5 7h15M9.5 7V5h5v2M6.5 7l.8 12h9.4l.8-12M10 10.5v5.5M14 10.5v5.5"/>', 18),
   minus: svg('<path d="M7 12h10"/>', 16),
   plus: svg('<path d="M12 7v10M7 12h10"/>', 16),
 };

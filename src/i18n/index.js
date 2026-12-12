@@ -44,6 +44,7 @@ export function t(key, vars) {
 
 export function fmtDuration(ms) {
   const total = Math.round(ms / 60000);
+  if (total === 0) return t('dur.lt1');
   const h = Math.floor(total / 60), m = total % 60;
   if (h && m) return t('dur.hm', { h, m });
   if (h) return t('dur.h', { h });

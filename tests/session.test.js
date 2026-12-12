@@ -54,14 +54,14 @@ test('closing the page counts as the door open', () => {
   assert.equal(g.phase, 'baking');
 });
 
-test('gentle never collapses; taking out early is underbaked', () => {
+test('gentle never collapses; taking out at 1 minute is still raw dough', () => {
   const G = DOOR_RULES.gentle;
   let s = advance(base(), PREHEAT_MS, G);
   s = leave(s, PREHEAT_MS + MIN, G);
   s = advance(s, PREHEAT_MS + 600 * MIN, G);
   assert.equal(s.phase, 'door');
   s = takeOut(s, PREHEAT_MS + 600 * MIN, G);
-  assert.equal(result(s), 'underbaked');
+  assert.equal(result(s), 'raw'); // 1분 / 25분 = 4% → 반죽 단계
 });
 
 test('cooling ends', () => {

@@ -15,8 +15,6 @@ const newSeed = () => (Math.random() * 2 ** 31) | 0;
 export function createOvenView(svg, app, theme) {
   /** 대기 중 오븐에 올라간 반죽의 시드. 빵마다 하나, 구우면 새로 */
   const seeds = {};
-  /** 다 구운 빵이 진열대로 나가는 동안 잠깐 더 보여줄 기록 */
-  let leaving = null;
   let key = '';
 
   const view = {
@@ -33,14 +31,13 @@ export function createOvenView(svg, app, theme) {
       key = '';
     },
 
-    /** 완성된 빵이 잠시 머물다 사라지는 연출 */
-    sendOff(record) {
-      leaving = record;
-      key = '';
-      setTimeout(() => svg.querySelector('.loaf')?.classList.add('leaving'), 1400);
-      setTimeout(() => { if (leaving === record) { leaving = null; key = ''; } }, 2600);
+    /** 완성된 빵이 진열대로 나가는 연출. 끝나면 resolve */
+    sendOff() {
+      const loaf = svg.querySelector('.loaf');
+      if (!loaf || matchMedia('(prefers-reduced-motion: reduce)').matches) return Promise.resolve();
+      loaf.classList.add('leaving');
+      return new Promise((r) => setTimeout(r, 650));
     },
-    clearSendOff() { leaving = null; key = ''; },
 
     render(now) {
       const { session: s, settings } = app.data;
@@ -48,10 +45,8 @@ export function createOvenView(svg, app, theme) {
 
       let type, seed, p = 0, collapsed = false, empty = false;
       if (!s) { type = settings.lastType; seed = view.seedFor(type); }
-      else if (s.phase === 'cooling' || s.phase === 'cooled') {
-        if (leaving) { type = leaving.type; seed = leaving.seed; p = leaving.bakedMs / leaving.plannedMs; }
-        else empty = true;
-      } else {
+      else if (s.phase === 'cooling' || s.phase === 'cooled') empty = true;
+      else {
         type = s.type; seed = s.seed; p = S.progress(s); collapsed = s.phase === 'collapsed';
       }
 

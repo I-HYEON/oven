@@ -12,7 +12,8 @@ import { isBaking } from './bake/session.js';
 import { icons } from './ui/icons.js';
 import { createOvenView } from './ui/oven-view.js';
 import { createPanel } from './ui/panel.js';
-import { updateTab, toast, notify, askNotify } from './ui/chrome.js';
+import { updateTab, toast, notify, askNotify, scheduleDoorNotices, clearDoorNotices } from './ui/chrome.js';
+import { doorRule } from './app/reduce.js';
 import { openShelf, openSettings, refreshSheet } from './ui/sheets.js';
 
 const env = {
@@ -38,10 +39,7 @@ const app = createApp({
     if (e.kind === 'sound') { sound.unlock(); sound[e.name](); }
     else if (e.kind === 'toast') toast(t(e.key), e.ms);
     else if (e.kind === 'notify') { if (app.data.settings.notify) notify(t(e.title), t(e.body)); }
-    else if (e.kind === 'baked') {
-      shelfBtn.classList.add('has-new');
-      if (e.record.result !== 'collapsed') oven.sendOff(e.record);
-    }
+    else if (e.kind === 'baked') { if (!e.record.fate) shelfBtn.classList.add('has-new'); }
   },
 });
 
@@ -77,8 +75,14 @@ function frame() {
 
 // ---------- 오븐 문: 탭을 떠나고 돌아오기 ----------
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { app.dispatch({ type: 'leave' }); sound.setHum(false); }
-  else app.dispatch({ type: 'back' });
+  if (document.hidden) {
+    app.dispatch({ type: 'leave' });
+    sound.setHum(false);
+    if (app.data.session?.phase === 'door' && app.data.settings.notify) scheduleDoorNotices(doorRule(app.data));
+  } else {
+    clearDoorNotices();
+    app.dispatch({ type: 'back' });
+  }
   frame();
 });
 window.addEventListener('pagehide', () => app.save());
@@ -91,6 +95,7 @@ const sheetCtx = {
   toast,
   askNotify,
   set: app.set,
+  dispatch: app.dispatch,
   importData(data) { app.dispatch({ type: 'replace', data: { ...data, session: null } }); },
   eraseAll() { store.erase(); app.dispatch({ type: 'replace', data: store.defaults(env) }); },
 };

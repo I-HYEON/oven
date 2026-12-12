@@ -140,9 +140,22 @@ export function heat(s, now) {
   }
 }
 
+// 일찍 꺼냈을 때의 단계. 빵 모양이 실제로 바뀌는 지점에 맞췄다:
+// RAW 미만은 색이 전혀 안 변한 반죽(bread.js의 갈변 시작점), EARLY 이상은 거의 갈색.
+export const RAW = 0.18;
+export const EARLY = 0.6;
+const FULL = 0.98;
+
+/** 지금 꺼내면 어떤 결과가 되는지 (꺼내기 확인 문구용) */
+export function takeOutResult(s) {
+  const p = progress(s);
+  return p < RAW ? 'raw' : p < EARLY ? 'underbaked' : p < FULL ? 'early' : 'golden';
+}
+
+/** @returns {import('../types.js').BakeResult} */
 export function result(s) {
   if (s.phase === 'collapsed') return 'collapsed';
-  if (s.takenOut && progress(s) < 0.98) return 'underbaked';
+  if (s.takenOut && progress(s) < FULL) return takeOutResult(s);
   if (s.doorOpens > 0) return 'uneven';
   return 'golden';
 }
@@ -154,6 +167,7 @@ const localDay = (t) => {
 
 // 진열대에 남길 기록. 마감 엔딩(fate)과 반죽 미니게임(dough)이 나중에 이 기록을 읽는다.
 export function toRecord(s) {
+  const r = result(s);
   return {
     id: s.id,
     gen: s.gen,
@@ -168,8 +182,8 @@ export function toRecord(s) {
     bakedMs: Math.round(s.bakedMs),
     doorOpens: s.doorOpens,
     awayMs: Math.round(s.awayMs),
-    result: result(s),
-    fate: null,
+    result: r,
+    fate: r === 'raw' ? 'discarded' : null, // 반죽 그대로 꺼낸 건 진열대에 올리지 않는다
   };
 }
 

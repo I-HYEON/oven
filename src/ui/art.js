@@ -15,6 +15,13 @@ export function breadThumb(theme, type) {
   return `<svg viewBox="-122 -96 244 106" aria-hidden="true"><defs>${theme.defs(u)}</defs>${theme.bread(g, u)}</svg>`;
 }
 
+// 진열대 목록 줄 앞의 작은 빵: 실제로 구운 그대로(덜 익음, 꺼짐 포함)
+export function bakeIcon(theme, b) {
+  const u = uid('bi');
+  const g = makeBread(b.type, b.seed, bakeProgress(b), { collapsed: b.result === 'collapsed' });
+  return `<svg viewBox="-122 -96 244 106" aria-hidden="true"><defs>${theme.defs(u)}</defs>${theme.bread(g, u)}</svg>`;
+}
+
 const SLOT_X = [56, 152, 250, 346];
 const SCALE = { baguette: 0.4, boule: 0.46, croissant: 0.4, cookie: 0.33 };
 

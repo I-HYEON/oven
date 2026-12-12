@@ -7,6 +7,10 @@ import * as S from '../bake/session.js';
 /** @typedef {import('../types.js').Action} Action */
 /** @typedef {import('../types.js').Effect} Effect */
 
+// 식히기(휴식) 단계. 지금은 꺼 둔다: 굽기가 끝나면 '완성' 화면에서 멈춘다.
+// 포모도로 묶음이나 마감 엔딩이 생기면 켠다. 데이터(coolMinutes, coolMs)는 그대로 남긴다.
+export const COOLING = false;
+
 /** @param {Data} data */
 export const doorRule = (data) => S.DOOR_RULES[data.settings.door] || S.DOOR_RULES.normal;
 
@@ -57,7 +61,7 @@ export function reduce(data, action, now) {
       next = { ...data, session: S.takeOut(data.session, now, rules) };
       break;
 
-    // 식히기 건너뛰기, 꺼진 빵 치우기
+    // 완성·꺼진 빵 치우고 다음 빵으로 (식히기 건너뛰기도)
     case 'clear':
       next = { ...data, session: null };
       break;
@@ -89,6 +93,21 @@ export function reduce(data, action, now) {
       next = { ...data, settings: setPath(data.settings, action.path, action.value) };
       break;
 
+    // 진열대의 빵 버리기 / 되돌리기. 기록은 남기고 결말(fate)만 바꾼다
+    case 'fate': {
+      const i = data.bakes.findIndex((b) => b.id === action.id);
+      if (i < 0) { save = false; break; }
+      const bakes = data.bakes.slice();
+      bakes[i] = { ...bakes[i], fate: action.fate };
+      next = { ...data, bakes };
+      break;
+    }
+
+    // 한 번 보면 되는 안내를 봤다고 표시
+    case 'flag':
+      next = { ...data, flags: { ...data.flags, [action.name]: true } };
+      break;
+
     case 'replace':
       next = action.data;
       break;
@@ -110,7 +129,7 @@ function settle(prev, data, now, effects, fx) {
     effects.push({ kind: 'baked', record });
     if (s.phase === 'done') {
       fx('ding');
-      data.session = S.startCooling(s, now);
+      if (COOLING) data.session = S.startCooling(s, now);
     } else {
       fx('thud');
     }
