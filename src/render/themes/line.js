@@ -89,6 +89,17 @@ export const line = {
     </g>`;
   },
   light: () => ``,
+  // 오븐 안을 위에서 들여다볼 때: 주황 수채가 번지고, 열선 점선과 아지랑이
+  inside: (u, B) => {
+    const x0 = B.x + 40, x1 = B.x + B.w - 40, yt = B.y + 18, yb = B.y + B.h - 18;
+    return `
+    <rect x="${B.x + 10}" y="${B.y + 10}" width="${B.w - 20}" height="${B.h - 20}" rx="18" fill="url(#${u}-warm)" filter="url(#${u}-wash)" style="mix-blend-mode:multiply"/>
+    <g stroke="#d9652b" fill="none" stroke-linecap="round" filter="url(#${u}-wob)">
+      <path d="M${x0} ${yt} H${x1}" stroke-dasharray="1 7" stroke-width="2.6"/>
+      <path d="M${x0} ${yb} H${x1}" stroke-dasharray="1 7" stroke-width="2.6"/>
+      ${[-52, 0, 52].map((x, i) => `<path class="shimmer" style="animation-delay:${(i * 0.9).toFixed(1)}s" d="M${x} -18 q5 -6 0 -12 t0 -12 t0 -12" stroke-width="1.4"/>`).join('')}
+    </g>`;
+  },
   plank: (u) => `<g filter="url(#${u}-wob)" stroke="${LI}" stroke-linecap="round"><line x1="24" x2="376" y1="81" y2="81" stroke-width="1.6"/><line x1="30" x2="370" y1="84" y2="84" stroke-width=".7" opacity=".4"/></g>`,
   shelf: (u) => `
     <rect width="400" height="100" fill="${LP}"/>

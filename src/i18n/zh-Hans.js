@@ -68,6 +68,7 @@ export default {
   'shelf.total': '烤了 {time}',
   'shelf.untitled': '未命名',
   'shelf.discard': '扔掉',
+  'shelf.discardConfirm': '再按一次即丢弃',
   'shelf.discarded': '已扔掉。',
   'shelf.undo': '撤销',
   'shelf.swipeHint': '向左滑动面包即可扔掉',
@@ -118,6 +119,8 @@ export default {
   's.importFailed': '这不是 oven 的备份文件。',
   's.local': '所有记录只保存在这个浏览器里，不会发送到任何地方。',
 
+  'a11y.peek': '看看烤箱里面',
+  'peek.label': '正在看看...',
   'a11y.oven': '烤箱',
   'a11y.less': '减少',
   'a11y.more': '增加',

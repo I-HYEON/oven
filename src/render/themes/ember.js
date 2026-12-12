@@ -43,6 +43,15 @@ export const ember = {
     <linearGradient id="${u}-paper" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#8f7254"/><stop offset="1" stop-color="#5a4433"/>
     </linearGradient>
+    <radialGradient id="${u}-vig" cx="50%" cy="55%" r="72%">
+      <stop offset=".45" stop-color="#0b0503" stop-opacity="0"/>
+      <stop offset="1" stop-color="#0b0503" stop-opacity=".78"/>
+    </radialGradient>
+    <linearGradient id="${u}-under" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#ff7a2e" stop-opacity=".55"/>
+      <stop offset=".55" stop-color="#ff9a52" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#ff9a52" stop-opacity="0"/>
+    </linearGradient>
     <filter id="${u}-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
     <radialGradient id="${u}-lamp" cx="32%" cy="22%" r="90%">
       <stop offset="0" stop-color="#ffcf8f" stop-opacity=".22"/>
@@ -95,6 +104,17 @@ export const ember = {
   light: (u, B) => `
     <rect x="${B.x + 8}" y="${B.y + 8}" width="${B.w - 16}" height="${B.h - 16}" rx="20" fill="url(#${u}-lamp)" style="mix-blend-mode:soft-light"/>
     <rect x="${B.x + 8}" y="${B.y + 8}" width="${B.w - 16}" height="${B.h - 16}" rx="20" filter="url(#${u}-grain)" opacity=".1" style="mix-blend-mode:overlay"/>`,
+  // 오븐 안을 위에서 들여다볼 때: 가장자리는 어둡고, 아래 열선에서 주황빛이 올라온다
+  inside: (u, B) => {
+    const x0 = B.x + 44, x1 = B.x + B.w - 44, yt = B.y + 18, yb = B.y + B.h - 18;
+    return `
+    <rect x="${B.x + 8}" y="${B.y + 8}" width="${B.w - 16}" height="${B.h - 16}" rx="20" fill="url(#${u}-vig)"/>
+    <rect x="${B.x + 8}" y="${B.y + 8}" width="${B.w - 16}" height="${B.h - 16}" rx="20" fill="url(#${u}-under)" style="mix-blend-mode:screen"/>
+    <g class="flicker" stroke="#ff6d2e" stroke-width="2.6" stroke-linecap="round" filter="url(#${u}-glow)">
+      <path d="M${x0} ${yt} H${x1}" opacity=".7"/>
+      <path d="M${x0} ${yb} H${x1}"/>
+    </g>`;
+  },
   // 앱의 진열대 시트용: 배경 없이 선반만
   plank: () => `<line x1="24" x2="376" y1="81" y2="81" stroke="#4a372c" stroke-width="3" stroke-linecap="round"/>`,
   shelf: (u) => `

@@ -103,6 +103,21 @@ button { font: inherit; color: inherit; }
   transition: opacity .5s ease, transform .8s var(--ease);
 }
 .oven-wrap.served #oven { opacity: 0; transform: scale(.96); }
+/* 들여다보기: 오븐을 누를 수 있다는 걸 살짝만 알린다 */
+.oven-wrap:not(.served) #oven { cursor: pointer; }
+/* 누를 때 네모난 테두리·터치 하이라이트를 없앤다. 키보드로 왔을 때만 살짝 커져서 포커스를 알린다 */
+#oven, .oven-wrap .serve { outline: none; -webkit-tap-highlight-color: transparent; }
+#oven:focus-visible { transform: scale(1.012); }
+.oven-wrap.peeking .serve { pointer-events: auto; cursor: pointer; }
+.peek-label {
+  position: absolute; left: 0; right: 0; bottom: 100%; margin: 0 0 4px; text-align: center;
+  font-size: 12px; letter-spacing: .04em; color: var(--sub);
+  opacity: 0; transition: opacity .3s ease; pointer-events: none;
+}
+.oven-wrap.peeking .peek-label { opacity: 1; transition-delay: .35s; }
+/* 들여다볼 때만 비치는 오븐 안 불빛. 세기는 오븐 열을 따르고, 닫을 땐 먼저 꺼진다 */
+.peek-glow { opacity: 0; transition: opacity .25s ease; }
+.oven-wrap.peeking.hot .peek-glow { opacity: var(--heat); transition: opacity .6s ease .3s; }
 .oven-wrap.served .serve { opacity: 1; transform: none; transition-delay: .2s; }
 .oven-wrap.served .serve.leaving { opacity: 0; transform: translateY(-16px) scale(.92); transition-delay: 0s; transition-duration: .5s, .6s; }
 
@@ -327,6 +342,12 @@ button { font: inherit; color: inherit; }
 }
 .trash:hover { background: var(--surface-2); color: var(--danger); }
 .bake:hover .trash, .bake:focus-within .trash, .trash:focus-visible { opacity: 1; }
+.bake.arming .trash {
+  opacity: 1; width: auto; padding: 0 14px; border-radius: 17px;
+  background: var(--danger); color: #fff; font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap;
+  animation: arm-in .22s var(--ease);
+}
+@keyframes arm-in { from { transform: scale(.85); opacity: .4; } }
 .swipe-action {
   position: absolute; top: 0; right: 0; bottom: 0; width: 0; overflow: hidden;
   appearance: none; border: 0; cursor: pointer; white-space: nowrap;

@@ -68,6 +68,7 @@ export default {
   'shelf.total': '{time} 焼きました',
   'shelf.untitled': '名前なし',
   'shelf.discard': '捨てる',
+  'shelf.discardConfirm': 'もう一度押すと捨てます',
   'shelf.discarded': '捨てました。',
   'shelf.undo': '元に戻す',
   'shelf.swipeHint': 'パンを左にスワイプすると捨てられます',
@@ -118,6 +119,8 @@ export default {
   's.importFailed': 'oven のバックアップファイルではありません。',
   's.local': '記録はすべてこのブラウザの中だけに保存され、どこにも送信されません。',
 
+  'a11y.peek': 'オーブンをのぞく',
+  'peek.label': 'のぞいています...',
   'a11y.oven': 'オーブン',
   'a11y.less': '減らす',
   'a11y.more': '増やす',

@@ -68,6 +68,7 @@ export default {
   'shelf.total': '{time} 구웠어요',
   'shelf.untitled': '이름 없음',
   'shelf.discard': '버리기',
+  'shelf.discardConfirm': '한 번 더 누르면 버려요',
   'shelf.discarded': '버렸어요.',
   'shelf.undo': '되돌리기',
   'shelf.swipeHint': '빵을 왼쪽으로 밀면 버릴 수 있어요',
@@ -118,6 +119,8 @@ export default {
   's.importFailed': 'oven 백업 파일이 아니에요.',
   's.local': '모든 기록은 이 브라우저 안에만 있어요. 어디에도 보내지 않아요.',
 
+  'a11y.peek': '오븐 들여다보기',
+  'peek.label': '들여다보는 중...',
   'a11y.oven': '오븐',
   'a11y.less': '줄이기',
   'a11y.more': '늘리기',

@@ -68,6 +68,7 @@ export default {
   'shelf.total': '{time} baked',
   'shelf.untitled': 'Untitled',
   'shelf.discard': 'Discard',
+  'shelf.discardConfirm': 'Press again to discard',
   'shelf.discarded': 'Discarded.',
   'shelf.undo': 'Undo',
   'shelf.swipeHint': 'Swipe left on a bread to discard it',
@@ -118,6 +119,8 @@ export default {
   's.importFailed': 'That file isn’t an oven backup.',
   's.local': 'Everything stays in this browser. Nothing is sent anywhere.',
 
+  'a11y.peek': 'Peek into the oven',
+  'peek.label': 'Peeking in...',
   'a11y.oven': 'Oven',
   'a11y.less': 'Less',
   'a11y.more': 'More',

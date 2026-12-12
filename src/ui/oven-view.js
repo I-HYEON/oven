@@ -7,6 +7,7 @@ import { ovenMarkup, dialAngle } from '../render/oven.js';
 import { t } from '../i18n/index.js';
 
 const newSeed = () => (Math.random() * 2 ** 31) | 0;
+const PEEK_MS = 5000; // 들여다보기는 이만큼 지나면 저절로 오븐으로 돌아온다
 
 /**
  * @param {SVGSVGElement} svg
@@ -25,6 +26,33 @@ export function createOvenView(svg, app, theme) {
   serve.setAttribute('aria-hidden', 'true');
   serve.setAttribute('viewBox', `${SERVE_VIEW.x} ${SERVE_VIEW.y} ${SERVE_VIEW.w} ${SERVE_VIEW.h}`);
   wrap.append(serve);
+  const peekLabel = document.createElement('p');
+  peekLabel.className = 'peek-label';
+  peekLabel.setAttribute('aria-live', 'polite');
+  wrap.append(peekLabel);
+
+  // 오븐 창 들여다보기: 문을 여는 게 아니라서 굽기는 그대로 이어진다
+  let peekUntil = 0;
+  const peeking = (now) => peekUntil > now;
+  const setPeek = (on) => {
+    peekUntil = on ? Date.now() + PEEK_MS : 0;
+    view.render(Date.now());
+  };
+  const canPeek = () => app.data.session?.phase !== 'done';
+  svg.setAttribute('tabindex', '0');
+  svg.setAttribute('role', 'button');
+  svg.addEventListener('click', () => { if (canPeek()) setPeek(true); });
+  serve.addEventListener('click', () => { if (peekUntil) setPeek(false); });
+  svg.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && canPeek()) { e.preventDefault(); setPeek(true); serve.focus?.(); }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (peekUntil && (e.key === 'Escape' || ((e.key === 'Enter' || e.key === ' ') && e.target === document.body))) {
+      e.preventDefault();
+      setPeek(false);
+      svg.focus({ preventScroll: true });
+    }
+  });
 
   const view = {
     seedFor: (type) => (seeds[type] ??= newSeed()),
@@ -33,12 +61,13 @@ export function createOvenView(svg, app, theme) {
 
     /** 톤이 바뀌면 오븐 전체를 다시 만든다 */
     rebuild() {
-      svg.setAttribute('aria-label', t('a11y.oven'));
+      svg.setAttribute('aria-label', t('a11y.peek'));
+      peekLabel.textContent = t('peek.label');
       const m = ovenMarkup(theme(), 'ov', 1);
       svg.setAttribute('viewBox', m.viewBox);
       svg.innerHTML = m.html;
       const th = theme();
-      serve.innerHTML = `<defs>${th.defs('sv')}</defs>${th.tray('sv', SERVE_TRAY)}<g class="served-bread"></g>${th.light('sv', SERVE_TRAY)}`;
+      serve.innerHTML = `<defs>${th.defs('sv')}</defs>${th.tray('sv', SERVE_TRAY)}<g class="served-bread"></g>${th.light('sv', SERVE_TRAY)}<g class="peek-glow">${th.inside ? th.inside('sv', SERVE_TRAY) : ''}</g>`;
       key = ''; serveKey = '';
     },
 
@@ -67,16 +96,23 @@ export function createOvenView(svg, app, theme) {
         type = s.type; seed = s.seed; p = S.progress(s); collapsed = s.phase === 'collapsed';
       }
 
-      // 완성되면 오븐 대신 트레이에 담긴 빵
-      const served = s?.phase === 'done';
+      // 완성되면 오븐 대신 트레이에 담긴 빵. 오븐을 눌러 들여다볼 때도 같은 그림
+      const done = s?.phase === 'done';
+      if (done || document.hidden || empty || collapsed) peekUntil = 0;
+      const peek = peeking(now);
+      const served = done || peek;
       wrap.classList.toggle('served', served);
-      svg.setAttribute('aria-hidden', String(served));
+      wrap.classList.toggle('peeking', peek);
+      // 오븐이 켜져 있을 때만 안쪽 불빛 (굽기 전 반죽은 차가운 오븐 안에 있다)
+      wrap.classList.toggle('hot', S.isActive(s));
+      svg.setAttribute('aria-hidden', String(done));
+      svg.setAttribute('aria-pressed', String(peek));
       if (served) {
-        const sk = `${theme().id}|${s.type}|${s.seed}|${p.toFixed(3)}`;
+        const sk = `${theme().id}|${type}|${seed}|${p.toFixed(3)}`;
         if (sk !== serveKey) {
           serveKey = sk;
           const slot = serve.querySelector('.served-bread');
-          if (slot) slot.innerHTML = theme().bread(makeTopBread(s.type, s.seed, p), 'sv');
+          if (slot) slot.innerHTML = theme().bread(makeTopBread(type, seed, p), 'sv');
         }
       } else serve.classList.remove('leaving');
 

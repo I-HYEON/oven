@@ -91,6 +91,7 @@ function bakedTime(b) {
 
 const SWIPE_OPEN = 92;  // 밀어서 드러나는 "버리기" 폭
 const SWIPE_FIRE = 48;  // 이만큼 밀고 놓으면 열린 채로 남는다
+const ARM_MS = 3000;    // 휴지통을 한 번 누른 뒤 "버리기"로 남아 있는 시간
 
 /** @param {SheetCtx} app */
 export function openShelf(app) {
@@ -165,11 +166,34 @@ export function openShelf(app) {
         li.classList.toggle('swiping', x < 0);
       }
 
+      // 데스크탑: 휴지통을 한 번 누르면 그 자리에서 "버리기"로 펼쳐지고, 한 번 더 눌러야 버린다
+      let armTimer = 0;
+      const disarm = () => {
+        clearTimeout(armTimer);
+        for (const li of root.querySelectorAll('.bake.arming')) {
+          li.classList.remove('arming');
+          const tr = li.querySelector('.trash');
+          tr.innerHTML = icons.trash;
+          tr.setAttribute('aria-label', t('shelf.discard'));
+        }
+      };
+      const arm = (li) => {
+        disarm();
+        li.classList.add('arming');
+        const tr = li.querySelector('.trash');
+        tr.textContent = t('shelf.discard');
+        tr.setAttribute('aria-label', t('shelf.discardConfirm'));
+        armTimer = window.setTimeout(disarm, ARM_MS);
+      };
+
       root.addEventListener('click', (e) => {
         const target = /** @type {HTMLElement} */ (e.target);
         const d = target.closest('[data-discard]');
+        const li = d?.closest('.bake');
+        if (!d || !li?.classList.contains('arming')) disarm();
         if (d) {
-          const li = d.closest('.bake');
+          if (d.classList.contains('trash') && !li.classList.contains('arming')) { arm(li); return; }
+          disarm();
           discard(li.dataset.id, d.classList.contains('swipe-action'));
           return;
         }
@@ -187,7 +211,11 @@ export function openShelf(app) {
         const li = /** @type {HTMLElement} */ (e.target).closest?.('.bake');
         if (li && e.target === li && (e.key === 'Delete' || e.key === 'Backspace')) {
           e.preventDefault();
-          discard(li.dataset.id, false);
+          if (li.classList.contains('arming')) { disarm(); discard(li.dataset.id, false); }
+          else arm(li);
+        } else if (e.key === 'Escape' && root.querySelector('.bake.arming')) {
+          e.stopPropagation();
+          disarm();
         }
       });
 
