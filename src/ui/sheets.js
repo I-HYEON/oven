@@ -1,8 +1,8 @@
 // 아래에서 올라오는 시트: 진열대, 설정.
 
-import { t, LANGS, fmtDuration, fmtDay, fmtTime } from '../i18n/index.js';
+import { t, LANGS, fmtDuration, fmtDay, fmtTime, fmtSpan } from '../i18n/index.js';
 import { icons } from './icons.js';
-import { shelfRows, emptyShelf, bakeIcon, esc } from './art.js';
+import { shelfRows, emptyShelf, bakeIcon, bakeTray, esc } from './art.js';
 import { BREAD_TYPES } from '../bake/bread.js';
 import { localDay } from '../bake/session.js';
 import { exportBackup, parseBackup } from '../store.js';
@@ -92,6 +92,8 @@ function bakedTime(b) {
 const SWIPE_OPEN = 92;  // 밀어서 드러나는 "버리기" 폭
 const SWIPE_FIRE = 48;  // 이만큼 밀고 놓으면 열린 채로 남는다
 const ARM_MS = 3000;    // 휴지통을 한 번 누른 뒤 "버리기"로 남아 있는 시간
+// 휴지통을 숨기는 화면 (터치 기기·좁은 화면). app.css의 미디어 쿼리와 같다
+const NO_TRASH = matchMedia('(hover: none), (pointer: coarse), (max-width: 520px)');
 
 /** @param {SheetCtx} app */
 export function openShelf(app) {
@@ -99,7 +101,34 @@ export function openShelf(app) {
   const today = () => localDay(Date.now());
   const breadName = (b) => t('bread.' + b.type);
   const title = (b) => b.label || breadName(b);
-  const touch = matchMedia('(hover: none)').matches;
+  /** 지금 열어 둔 빵 카드 (없으면 목록) */
+  let detail = null;
+  let cardArmed = 0; // 카드의 "버리기"를 한 번 누른 상태 (타이머 id)
+  const current = () => (detail && app.data.bakes.find((b) => b.id === detail && b.fate !== 'discarded')) || null;
+
+  // 카드 가운데의 집중 기록 한 줄
+  function focusLine(b) {
+    if (b.doorOpens) return t('card.away', { n: b.doorOpens, time: fmtDuration(b.awayMs) });
+    if (b.awayMs < 1000) return t('card.focusAll');
+    return t('card.awayShort', { time: fmtDuration(b.awayMs) });
+  }
+
+  function renderCard(b) {
+    const end = b.endedAt || b.startedAt + b.bakedMs;
+    const calm = !b.doorOpens && b.awayMs < 1000;
+    return `
+      <div class="bake-card">
+        <button class="back-link" type="button" data-back>${icons.prev}<span>${t('shelf.title')}</span></button>
+        <div class="card-tray">${bakeTray(app.theme(), b)}</div>
+        <p class="card-focus${calm ? ' calm' : ''}">${focusLine(b)}</p>
+        <dl class="card-facts">
+          <div><dt>${t('card.when')}</dt><dd>${fmtSpan(b.startedAt, end)}</dd></div>
+          <div><dt>${t('card.length')}</dt><dd>${bakedTime(b)}</dd></div>
+          <div><dt>${t('card.result')}</dt><dd>${t('result.' + b.result)}</dd></div>
+        </dl>
+        <button class="card-discard${cardArmed ? ' armed' : ''}" type="button" data-card-discard>${cardArmed ? t('shelf.discardConfirm') : t('shelf.discard')}</button>
+      </div>`;
+  }
 
   function discard(id, bySwipe) {
     app.dispatch({ type: 'fate', id, fate: 'discarded' });
@@ -112,8 +141,11 @@ export function openShelf(app) {
 
   return openSheet({
     id: 'shelf',
-    title: () => t('shelf.title'),
+    title: () => { const b = current(); return b ? title(b) : t('shelf.title'); },
     render() {
+      const card = current();
+      if (card) return renderCard(card);
+      detail = null;
       const bakes = app.data.bakes
         .filter((b) => b.day === day && b.fate !== 'discarded')
         .sort((a, b) => a.startedAt - b.startedAt);
@@ -121,7 +153,6 @@ export function openShelf(app) {
       const isToday = day === today();
       const first = app.data.bakes.reduce((m, b) => (b.day < m ? b.day : m), today());
       const label = (b) => `${title(b)} · ${t('result.' + b.result)}`;
-      const showHint = touch && !app.data.flags.swipeLearned;
       return `
         <div class="day-nav">
           <button class="icon-btn" type="button" data-day="-1" aria-label="${t('shelf.prev')}" ${day <= first ? 'disabled' : ''}>${icons.prev}</button>
@@ -146,12 +177,34 @@ export function openShelf(app) {
                   <button class="trash" type="button" data-discard aria-label="${t('shelf.discard')}">${icons.trash}</button>
                 </div>
               </li>`).join('')}
-          </ul>
-          ${showHint ? `<p class="note center swipe-hint">← ${t('shelf.swipeHint')}</p>` : ''}` : `
+          </ul>` : `
           <div class="shelf-rows empty-shelf">${emptyShelf(app.theme())}</div>
           <p class="empty">${isToday ? t('shelf.empty') : t('shelf.emptyPast')}</p>`}`;
     },
     bind(root, sheet) {
+      const body = /** @type {HTMLElement} */ (root.querySelector('.sheet-body'));
+      // 목록 ↔ 카드: 같은 시트 안에서 옆으로 넘어간다
+      // 키보드로 왔을 때만 포커스를 옮긴다 (마우스·터치에는 포커스 테두리가 보이지 않게)
+      function openCard(id, byKey = false) {
+        detail = id;
+        clearTimeout(cardArmed); cardArmed = 0;
+        sheet.refresh();
+        body.scrollTop = 0;
+        body.firstElementChild?.classList.add('enter-right');
+        if (byKey) /** @type {HTMLElement|null} */ (root.querySelector('[data-back]'))?.focus({ preventScroll: true });
+      }
+      function backToList(byKey = false) {
+        const id = detail;
+        detail = null;
+        clearTimeout(cardArmed); cardArmed = 0;
+        sheet.refresh();
+        for (const el of body.children) el.classList.add('enter-left');
+        const li = /** @type {HTMLElement|null} */ (root.querySelector(`.bake[data-id="${id}"]`));
+        if (byKey) li?.focus({ preventScroll: true });
+        li?.scrollIntoView({ block: 'nearest' });
+      }
+      let justDragged = false;
+
       const closeAll = (except) => {
         for (const li of root.querySelectorAll('.bake.open')) if (li !== except) slide(li, 0, true);
       };
@@ -188,6 +241,24 @@ export function openShelf(app) {
 
       root.addEventListener('click', (e) => {
         const target = /** @type {HTMLElement} */ (e.target);
+        if (target.closest('[data-back]')) { backToList(e.detail === 0); return; }
+        // 카드의 버리기: 한 번 누르면 확인 문구로 바뀌고, 한 번 더 눌러야 버린다
+        if (target.closest('[data-card-discard]')) {
+          if (!cardArmed) {
+            cardArmed = window.setTimeout(() => { cardArmed = 0; sheet.refresh(); }, ARM_MS);
+            sheet.refresh();
+            if (e.detail === 0) /** @type {HTMLElement|null} */ (root.querySelector('[data-card-discard]'))?.focus({ preventScroll: true });
+            return;
+          }
+          clearTimeout(cardArmed); cardArmed = 0;
+          const id = detail;
+          detail = null;
+          discard(id, false);
+          sheet.refresh();
+          return;
+        }
+        const shelfBread = target.closest('[data-open]');
+        if (shelfBread) { openCard(shelfBread.getAttribute('data-open')); return; }
         const d = target.closest('[data-discard]');
         const li = d?.closest('.bake');
         if (!d || !li?.classList.contains('arming')) disarm();
@@ -199,7 +270,11 @@ export function openShelf(app) {
         }
         const open = target.closest('.bake.open');
         if (open) { slide(open, 0, true); return; }
+        const wasOpen = !!root.querySelector('.bake.open');
         closeAll(null);
+        // 줄을 누르면 카드 (막 밀었던 손가락이나, 열린 줄을 닫는 탭은 제외)
+        const row = target.closest('.bake');
+        if (row && !justDragged && !wasOpen) { openCard(row.dataset.id); return; }
         const b = target.closest('[data-day]');
         if (!b || b.disabled) return;
         day = shiftDay(day, Number(b.dataset.day));
@@ -209,6 +284,16 @@ export function openShelf(app) {
       // 키보드: 줄에 포커스를 두고 Delete
       root.addEventListener('keydown', (e) => {
         const li = /** @type {HTMLElement} */ (e.target).closest?.('.bake');
+        if (detail && e.key === 'Escape') {
+          e.stopPropagation();
+          backToList(true);
+          return;
+        }
+        if (li && e.target === li && e.key === 'Enter') {
+          e.preventDefault();
+          openCard(li.dataset.id, true);
+          return;
+        }
         if (li && e.target === li && (e.key === 'Delete' || e.key === 'Backspace')) {
           e.preventDefault();
           if (li.classList.contains('arming')) { disarm(); discard(li.dataset.id, false); }
@@ -222,7 +307,8 @@ export function openShelf(app) {
       // 손가락으로 왼쪽으로 밀기 (마우스는 휴지통 아이콘을 쓴다)
       let drag = null;
       root.addEventListener('pointerdown', (e) => {
-        if (e.pointerType === 'mouse') return;
+        // 휴지통이 있는 화면에서는 마우스로 밀지 않는다 (휴지통을 숨기는 조건은 app.css와 같다)
+        if (e.pointerType === 'mouse' && !NO_TRASH.matches) return;
         const li = /** @type {HTMLElement} */ (e.target).closest('.bake');
         if (!li || /** @type {HTMLElement} */ (e.target).closest('[data-discard]')) return;
         closeAll(li);
@@ -248,7 +334,11 @@ export function openShelf(app) {
       });
       const end = () => {
         if (!drag) return;
-        if (drag.dir === 'x') slide(drag.li, drag.x < -SWIPE_FIRE ? -SWIPE_OPEN : 0, true);
+        if (drag.dir === 'x') {
+          slide(drag.li, drag.x < -SWIPE_FIRE ? -SWIPE_OPEN : 0, true);
+          justDragged = true;
+          setTimeout(() => { justDragged = false; }, 80);
+        }
         drag = null;
       };
       root.addEventListener('pointerup', end);

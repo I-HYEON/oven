@@ -160,14 +160,33 @@ function cookie(g, rng) {
 
 const MAKERS = { baguette, boule, croissant, cookie };
 
+// 트레이를 90도 돌려 놓은 모습: 빵의 좌표만 돌린다.
+// 그림자·빛은 톤이 화면 기준으로 그리므로 그대로 오른쪽 아래로 떨어진다.
+const turnPt = ([x, y]) => [-y, x];
+const turnD = (d) => d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_, x, y) => {
+  const r = (n) => Math.round(n * 100) / 100;
+  return `${r(-Number(y))} ${r(Number(x))}`;
+});
+function turnPart(p) {
+  const q = { ...p };
+  if (p.d) q.d = turnD(p.d);
+  if (p.ear) q.ear = turnD(p.ear);
+  if (p.pts) q.pts = p.pts.map(turnPt);
+  if (p.dots) q.dots = p.dots.map((o) => ({ ...o, x: -o.y, y: o.x }));
+  if (p.box) q.box = q.pts ? bbox(q.pts) : (({ x0, y0, x1, y1 }) => bbox([[-y0, x0], [-y1, x1]]))(p.box);
+  return q;
+}
+
 /**
  * 위에서 본 빵. makeBread와 인자가 같고, 같은 seed면 같은 빵이다.
- * @param {string} type @param {number} seed @param {number} p @param {{ collapsed?: boolean }} [opts]
+ * opts.turn: 세로로 놓은 트레이용으로 90도 돌린다.
+ * @param {string} type @param {number} seed @param {number} p @param {{ collapsed?: boolean, turn?: boolean }} [opts]
  */
 export function makeTopBread(type, seed, p, opts = {}) {
   const g = makeBread(type, seed, p, opts);
   const rng = mulberry32((seed ^ SALT) >>> 0);
-  const parts = MAKERS[type](g, rng);
+  let parts = MAKERS[type](g, rng);
+  if (opts.turn) parts = parts.map(turnPart);
   return { ...g, view: 'top', parts };
 }
 
@@ -176,3 +195,5 @@ export const TOP_BOX = { x: -170, y: -122, w: 340, h: 244 };
 // 완성 화면: 오븐 그림(400×300)과 같은 비율의 화면 안에 트레이를 놓는다
 export const SERVE_VIEW = { x: -170, y: -127.5, w: 340, h: 255 };
 export const SERVE_TRAY = { x: -162, y: -114, w: 324, h: 228 };
+// 세로 화면에서 들여다볼 때 세로로 놓는 트레이
+export const TALL_TRAY = { x: -114, y: -162, w: 228, h: 324 };

@@ -64,6 +64,12 @@ export function fmtDay(dayStr) {
   return new Intl.DateTimeFormat(current, { month: 'long', day: 'numeric', weekday: 'short' }).format(new Date(y, m - 1, d));
 }
 
+// "오후 10:06~10:31"처럼 시간 범위를 그 언어 방식으로 짧게
+export function fmtSpan(a, b) {
+  const f = new Intl.DateTimeFormat(current, { hour: 'numeric', minute: '2-digit' });
+  return typeof f.formatRange === 'function' && b > a ? f.formatRange(new Date(a), new Date(b)) : f.format(new Date(a));
+}
+
 export function fmtTime(ts) {
   return new Intl.DateTimeFormat(current, { hour: 'numeric', minute: '2-digit' }).format(new Date(ts));
 }

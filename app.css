@@ -67,7 +67,7 @@ button { font: inherit; color: inherit; }
   padding: max(14px, env(safe-area-inset-top)) clamp(14px, 4vw, 28px) 6px;
 }
 .wordmark { font-size: 17px; font-weight: 650; letter-spacing: -.01em; opacity: .92; user-select: none; }
-[data-theme="line"] .wordmark { font-family: var(--font-serif); font-style: italic; font-weight: 400; font-size: 22px; }
+.wordmark { font-family: var(--font-serif); font-style: italic; font-weight: 400; font-size: 22px; }
 .bar-actions { display: flex; gap: 2px; }
 
 .icon-btn {
@@ -108,16 +108,37 @@ button { font: inherit; color: inherit; }
 /* 누를 때 네모난 테두리·터치 하이라이트를 없앤다. 키보드로 왔을 때만 살짝 커져서 포커스를 알린다 */
 #oven, .oven-wrap .serve { outline: none; -webkit-tap-highlight-color: transparent; }
 #oven:focus-visible { transform: scale(1.012); }
-.oven-wrap.peeking .serve { pointer-events: auto; cursor: pointer; }
-.peek-label {
-  position: absolute; left: 0; right: 0; bottom: 100%; margin: 0 0 4px; text-align: center;
-  font-size: 12px; letter-spacing: .04em; color: var(--sub);
-  opacity: 0; transition: opacity .3s ease; pointer-events: none;
+/* ---------- 들여다보기: 화면 가득 트레이와 빵, 그 위에 남은 시간 ---------- */
+.peek-screen {
+  position: fixed; inset: 0; z-index: 15;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: max(12px, env(safe-area-inset-top)) 2vw max(12px, env(safe-area-inset-bottom));
+  background: var(--bg); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  opacity: 0; visibility: hidden; transition: opacity .35s ease, visibility 0s linear .4s;
 }
-.oven-wrap.peeking .peek-label { opacity: 1; transition-delay: .35s; }
-/* 들여다볼 때만 비치는 오븐 안 불빛. 세기는 오븐 열을 따르고, 닫을 땐 먼저 꺼진다 */
+html[data-theme="ember"] .peek-screen { background: #0e0907; }
+.peek-screen.show { opacity: 1; visibility: visible; transition: opacity .35s ease; }
+.peek-stage {
+  position: relative; aspect-ratio: 316 / 220; width: min(96vw, calc((100dvh - 70px) * 316 / 220));
+  transition: transform .56s var(--ease);
+}
+.peek-screen.tall .peek-stage { aspect-ratio: 220 / 316; width: min(96vw, calc((100dvh - 70px) * 220 / 316)); }
+.peek-svg { display: block; width: 100%; height: 100%; }
+.peek-clock {
+  position: absolute; left: 0; right: 0; top: 13%; text-align: center; pointer-events: none;
+  font-family: var(--font-serif); font-size: clamp(36px, 7vw, 64px); font-variant-numeric: tabular-nums;
+  line-height: 1; color: var(--ink); transition: opacity .3s;
+}
+.peek-screen.tall .peek-clock { top: 8%; }
+html[data-theme="ember"] .peek-clock { text-shadow: 0 2px 16px rgba(0, 0, 0, .8), 0 0 3px rgba(0, 0, 0, .6); }
+html[data-theme="line"] .peek-clock { text-shadow: 0 0 4px #f6f0e5, 0 0 12px #f6f0e5, 0 0 22px #f6f0e5; }
+.peek-clock.paused { opacity: .5; }
+/* 오븐이 켜져 있을 때만 비치는 안쪽 불빛. 세기는 오븐 열을 따르고, 닫을 땐 먼저 꺼진다 */
 .peek-glow { opacity: 0; transition: opacity .25s ease; }
-.oven-wrap.peeking.hot .peek-glow { opacity: var(--heat); transition: opacity .6s ease .3s; }
+.peek-screen.show.hot .peek-glow { opacity: var(--heat); transition: opacity .6s ease .3s; }
+/* 들여다보는 동안 나머지 UI는 물러난다 */
+.bar, .stage { transition: opacity .35s ease; }
+body.peek-mode .bar, body.peek-mode .stage { opacity: 0; }
 .oven-wrap.served .serve { opacity: 1; transform: none; transition-delay: .2s; }
 .oven-wrap.served .serve.leaving { opacity: 0; transform: translateY(-16px) scale(.92); transition-delay: 0s; transition-duration: .5s, .6s; }
 
@@ -197,11 +218,11 @@ button { font: inherit; color: inherit; }
   font-variant-numeric: tabular-nums; margin: 4px 0 2px;
 }
 .clock.is-hidden { display: none; }
-[data-theme="line"] .clock { font-family: var(--font-serif); font-weight: 400; }
+.clock { font-family: var(--font-serif); font-weight: 400; }
 .task { margin: 0; font-size: 15px; color: var(--sub); max-width: 34ch; text-align: center; overflow-wrap: anywhere; }
 .headline { margin: 0; font-size: 18px; font-weight: 580; text-align: center; max-width: 30ch; }
 .headline.big { font-size: clamp(21px, 3.6vw, 26px); font-weight: 620; letter-spacing: -.01em; margin-top: 8px; }
-[data-theme="line"] .headline.big { font-family: var(--font-serif); font-weight: 400; font-style: italic; }
+.headline.big { font-family: var(--font-serif); font-weight: 400; font-style: italic; }
 .view-done .cta { margin-top: 12px; }
 
 /* 꺼내기 확인: 팝업 없이 그 자리에서 */
@@ -216,8 +237,8 @@ button { font: inherit; color: inherit; }
 .toast {
   position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom));
   transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
-  max-width: min(92vw, 440px); padding: 12px 18px; border-radius: 18px;
-  background: var(--sheet); color: var(--ink); font-size: 14px; line-height: 1.45; text-align: center;
+  width: max-content; max-width: min(92vw, 440px); padding: 12px 18px; border-radius: 18px;
+  background: var(--sheet); color: var(--ink); font-size: 14px; line-height: 1.45; text-align: center; text-wrap: balance; word-break: keep-all;
   -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3);
   box-shadow: 0 14px 40px -18px rgba(0, 0, 0, .55);
   transition: opacity .35s ease, transform .45s var(--ease);
@@ -354,11 +375,11 @@ button { font: inherit; color: inherit; }
   background: var(--danger); color: #fff; font-size: 14px; font-weight: 600; padding: 0; visibility: hidden;
 }
 .bake.swiping .swipe-action, .bake.open .swipe-action { visibility: visible; }
-@media (hover: none) {
+/* 터치 기기·좁은 화면: 휴지통 없이 밀어서 버린다. 휴지통 자리도 비우지 않는다 */
+@media (hover: none), (pointer: coarse), (max-width: 520px) {
   .trash { display: none; }
   .bake-row { grid-template-columns: 48px minmax(0, 1fr) auto; padding-right: 16px; }
 }
-.swipe-hint { margin-top: 12px; }
 
 /* 되돌리기 버튼이 붙는 토스트 */
 .toast.has-action { display: flex; align-items: center; gap: 14px; text-align: left; padding: 8px 8px 8px 18px; }
@@ -379,7 +400,7 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .flicker { animation: none; }
   .view, .choices, .confirm, .pair { animation: none; }
-  .sheet, .toast, .loaf, #oven, .oven-wrap .serve { transition: none; }
+  .sheet, .toast, .loaf, #oven, .oven-wrap .serve, .peek-stage { transition: none; }
 }
 
 /* Line 톤: 대기 중(열 0.3)엔 거의 안 보이고, 굽는 중(열 1)엔 또렷하게 */
@@ -391,3 +412,33 @@ button { font: inherit; color: inherit; }
   100% { opacity: 0; transform: translateY(-16px) scaleY(1.1); }
 }
 @media (prefers-reduced-motion: reduce) { .shimmer { display: none; } }
+
+/* ---------- 빵 카드 (진열대 안) ---------- */
+.sheet-head h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bake { cursor: pointer; }
+.shelf-bread { cursor: pointer; }
+.back-link {
+  appearance: none; border: 0; background: none; cursor: pointer; font: inherit; color: var(--pop);
+  display: inline-flex; align-items: center; gap: 2px; padding: 6px 8px 6px 2px; margin: 0 0 4px -4px; font-size: 15px; border-radius: 10px;
+}
+.back-link svg { width: 20px; height: 20px; }
+.card-tray svg { display: block; width: 100%; height: auto; }
+.card-focus { margin: 10px 0 14px; text-align: center; font-family: var(--font-serif); font-style: italic; font-size: 18px; }
+.card-focus.calm { color: var(--pop); }
+.card-facts { margin: 0; padding: 4px 16px; background: var(--surface); border-radius: 16px; }
+.card-facts div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; font-size: 15px; }
+.card-facts div + div { box-shadow: inset 0 1px 0 var(--hair); }
+.card-facts dt { color: var(--sub); }
+.card-facts dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.card-discard {
+  appearance: none; border: 0; cursor: pointer; font: inherit; font-size: 15px;
+  display: block; margin: 18px auto 4px; padding: 10px 20px; border-radius: 14px;
+  background: transparent; color: var(--danger); transition: background .2s, color .2s;
+}
+.card-discard:hover { background: var(--surface); }
+.card-discard.armed { background: var(--danger); color: #fff; font-weight: 600; }
+.enter-right { animation: enter-right .32s var(--ease); }
+.enter-left { animation: enter-left .32s var(--ease); }
+@keyframes enter-right { from { transform: translateX(28px); opacity: 0; } }
+@keyframes enter-left { from { transform: translateX(-28px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .enter-right, .enter-left { animation: none; } }

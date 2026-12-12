@@ -29,3 +29,14 @@ test('같은 seed면 같은 모습, 모든 빵·단계에서 그려진다', () =
     assert.ok(makeTopBread(type, 7, 1, { collapsed: true }).parts.length > 0);
   }
 });
+
+test('세로 트레이용으로 돌려도 같은 부품, 좌표만 90도 돈다', () => {
+  for (const type of BREAD_TYPES) {
+    const a = makeTopBread(type, 9, 0.8), b = makeTopBread(type, 9, 0.8, { turn: true });
+    assert.equal(b.parts.length, a.parts.length);
+    const body = (g) => g.parts.find((p) => p.role === 'body');
+    // 가로 폭이 세로 높이로 바뀐다
+    assert.ok(Math.abs(body(a).box.w - body(b).box.h) < 0.5, type);
+    for (const part of b.parts) if (part.d) assert.ok(!part.d.includes('NaN'), type);
+  }
+});
