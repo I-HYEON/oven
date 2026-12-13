@@ -135,3 +135,25 @@ kbd { font-family: var(--font-sans); font-size: 12px; padding: 1px 6px; border: 
 .top-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 0 18px; }
 .top-row figure { margin: 0; }
 .top-row figcaption { text-align: center; font-size: 11px; color: var(--card-sub); margin-top: 2px; }
+
+/* ---------- 나만의 베이커리 ---------- */
+.shop-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 12px; font-size: 13px; }
+.shop-ctl label { display: flex; align-items: center; gap: 8px; }
+.shop-ctl input { width: 200px; }
+.shop-ctl b { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 3em; }
+.shop-ctl button { font: inherit; border: 0; border-radius: 999px; padding: 6px 14px; background: rgba(127,127,127,.14); color: inherit; cursor: pointer; }
+.shop-card .shop { padding: 10px 18px 18px; max-width: 460px; margin: 0 auto; }
+/* 장면은 단계마다 새로 그려지므로 전환(transition) 대신 애니메이션으로 움직인다 */
+.shop-card .cust, .shop-card .say { opacity: 0; }
+/* 창밖을 지나가는 손님 → 문 유리 너머 → 문을 열고 들어섬 → 계산대 앞 */
+.shop-card[data-phase="street"] .cust-street { opacity: 1; animation: walk 2.6s linear both; }
+.shop-card[data-phase="door"] .cust-door,
+.shop-card[data-phase="enter"] .cust-in,
+.shop-card[data-phase="counter"] .cust-counter { opacity: 1; animation: fade-in .45s ease both; }
+.shop-card[data-phase="counter"] .say { opacity: 1; animation: fade-in .4s ease .45s both; }
+.shop-card[data-phase="enter"] .bell { animation: ring .9s ease; }
+.bell { transform-box: view-box; }
+@keyframes walk { from { transform: translateX(-40px); } to { transform: translateX(250px); } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ring { 0%,100% { transform: rotate(0); } 20% { transform: rotate(16deg); } 45% { transform: rotate(-12deg); } 70% { transform: rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) { .shop-card .cust, .shop-card .say, .bell { animation: none !important; } }

@@ -3,6 +3,7 @@ import { makeTopBread, TOP_BOX } from '../src/bake/top.js';
 import { THEME_LIST as THEMES } from '../src/render/themes/index.js';
 import { layout, MAX_TRAYS, TRAY_GAP } from '../src/render/oven.js';
 import { clamp } from '../src/core/util.js';
+import { shopMarkup, SHOP_VIEW, CASE_SLOTS } from '../src/render/shop.js';
 
 const NAMES = { cookie: '쿠키', croissant: '크루아상', baguette: '바게트', boule: '캄파뉴' };
 
@@ -224,7 +225,7 @@ function toggleDoor() {
 function reroll() {
   for (const tr of state.trays) tr.seed = newSeed();
   state.shelfSeed = newSeed();
-  renderBread(); renderShelf();
+  renderBread(); renderShelf(); if (typeof renderShop === "function") renderShop();
 }
 function setTrays(n) {
   n = clamp(n, 1, MAX_TRAYS);
@@ -278,3 +279,50 @@ document.addEventListener('visibilitychange', () => {
 });
 
 buildOvens(); syncPlay(); renderBread(); renderShelf(); setHeat(1);
+
+// ---------- 나만의 베이커리 ----------
+const LINES = ['겉이 바삭한 바게트 있어요?', '오늘은 뭐가 맛있어요?', '노릇한 걸로 하나 주세요.', '크루아상 남았나요?', '덜 구운 것도 괜찮아요. 말랑한 게 좋아서.'];
+const SHOP_BREADS = ['baguette', 'boule', 'croissant', 'cookie', 'baguette'];
+const shop = { hour: new Date().getHours() + new Date().getMinutes() / 60, open: true, cust: newSeed(), phase: 'counter' };
+const shopGrid = document.querySelector('#shopgrid');
+const shopCards = THEMES.map((t, i) => {
+  const el = document.createElement('article');
+  el.className = `card shop-card shop-${t.id}`;
+  el.style.setProperty('--card-bg', t.bg);
+  el.style.setProperty('--card-ink', t.ink);
+  el.style.setProperty('--card-sub', t.sub);
+  el.innerHTML = `<header><h2>${t.name}<span>${t.ko}</span></h2></header>
+    <svg class="shop" viewBox="0 0 ${SHOP_VIEW.w} ${SHOP_VIEW.h}" role="img" aria-label="${t.name} 가게"></svg>`;
+  shopGrid.appendChild(el);
+  return { t, u: `sh${i}`, el, svg: el.querySelector('.shop') };
+});
+const hourInput = /** @type {HTMLInputElement} */ (document.querySelector('#shopHour'));
+const fmtHour = (h) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
+function renderShop() {
+  hourInput.value = String(Math.round(shop.hour * 10));
+  document.querySelector('#shopHourVal').textContent = fmtHour(shop.hour);
+  const openBtn = document.querySelector('#shopOpen');
+  openBtn.textContent = shop.open ? '영업 중' : '굽는 중 (닫힘)';
+  openBtn.setAttribute('aria-pressed', String(shop.open));
+  const breads = SHOP_BREADS.slice(0, CASE_SLOTS).map((type, i) => ({ type, seed: state.shelfSeed + 131 * (i + 1), p: i === 4 ? 0.55 : 1 }));
+  const line = shop.open && shop.phase === 'counter' ? LINES[shop.cust % LINES.length] : '';
+  for (const c of shopCards) {
+    c.svg.innerHTML = shopMarkup(c.t, c.u, { hour: shop.hour, open: shop.open, breads, customer: shop.cust, line });
+    c.el.dataset.phase = shop.open ? shop.phase : 'closed';
+  }
+}
+hourInput.addEventListener('input', () => { shop.hour = Number(hourInput.value) / 10; renderShop(); });
+document.querySelector('#shopNow').addEventListener('click', () => { const d = new Date(); shop.hour = d.getHours() + d.getMinutes() / 60; renderShop(); });
+document.querySelector('#shopOpen').addEventListener('click', () => { shop.open = !shop.open; renderShop(); });
+let shopTimer = 0;
+function comeIn() {
+  if (!shop.open) return;
+  clearTimeout(shopTimer);
+  shop.phase = 'street'; renderShop();
+  shopTimer = window.setTimeout(() => { shop.phase = 'door'; renderShop();
+    shopTimer = window.setTimeout(() => { shop.phase = 'enter'; renderShop();
+      shopTimer = window.setTimeout(() => { shop.phase = 'counter'; renderShop(); }, 1600); }, 1500); }, 2600);
+}
+document.querySelector('#shopCome').addEventListener('click', comeIn);
+document.querySelector('#shopNew').addEventListener('click', () => { shop.cust = newSeed(); comeIn(); });
+renderShop();
