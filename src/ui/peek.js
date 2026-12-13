@@ -1,11 +1,10 @@
 // 오븐 창 들여다보기: 화면 가득 트레이와 빵, 그 위에 남은 시간만.
-// 문을 여는 게 아니라서 굽기는 그대로 이어진다. 누르거나 Escape, 5초가 지나면 오븐으로 돌아온다.
+// 문을 여는 게 아니라서 굽기는 그대로 이어진다. 다시 누르거나 Escape를 눌러야 오븐으로 돌아온다.
 
 import { makeTopBread, SERVE_TRAY, TALL_TRAY } from '../bake/top.js';
 import * as S from '../bake/session.js';
 import { fmtClock } from '../i18n/index.js';
 
-const PEEK_MS = 5000;
 const FLY_MS = 560;
 const tall = matchMedia('(orientation: portrait)'); // 세로 화면이면 트레이도 세로로
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -21,14 +20,15 @@ export function createPeek(oven, app, theme) {
   screen.innerHTML = `
     <div class="peek-stage">
       <svg class="peek-svg" aria-hidden="true"></svg>
-      <div class="peek-clock" aria-hidden="true"></div>
+      <div class="peek-clock" aria-hidden="true"><span></span></div>
     </div>`;
   document.body.append(screen);
   const stage = /** @type {HTMLElement} */ (screen.querySelector('.peek-stage'));
   const svg = /** @type {SVGSVGElement} */ (screen.querySelector('.peek-svg'));
   const clock = /** @type {HTMLElement} */ (screen.querySelector('.peek-clock'));
+  const clockText = /** @type {HTMLElement} */ (clock.firstElementChild);
 
-  let until = 0, key = '', settle = 0;
+  let opened = false, key = '', settle = 0;
 
   // 오븐 창 자리에 트레이를 겹쳐 놓는 변환 (창은 오븐 그림의 가로 72%, 세로 53% 지점이 가운데)
   function atOven() {
@@ -61,13 +61,13 @@ export function createPeek(oven, app, theme) {
   }
 
   const peek = {
-    get isOpen() { return until > 0; },
+    get isOpen() { return opened; },
 
     /** @param {{ type: string, seed: number, p: number, collapsed: boolean }} info */
     open(info) {
-      if (until) return;
+      if (opened) return;
       clearTimeout(settle);
-      until = Date.now() + PEEK_MS;
+      opened = true;
       draw(info);
       screen.classList.add('show');
       document.body.classList.add('peek-mode');
@@ -75,8 +75,8 @@ export function createPeek(oven, app, theme) {
     },
 
     close() {
-      if (!until) return;
-      until = 0;
+      if (!opened) return;
+      opened = false;
       screen.classList.remove('show');
       document.body.classList.remove('peek-mode');
       if (!reduce.matches) {
@@ -87,20 +87,20 @@ export function createPeek(oven, app, theme) {
 
     /** 매 프레임: 남은 시간과 빵 색을 따라간다 */
     render(now, info, s) {
-      if (!until) return;
-      if (now > until) { peek.close(); return; }
+      if (!opened) return;
       draw(info);
       // 오븐이 켜져 있을 때만 안쪽 불빛과 타이머 (굽기 전 반죽은 차가운 오븐 안에 있다)
       const active = S.isActive(s);
       screen.classList.toggle('hot', active);
-      clock.textContent = active ? fmtClock(S.remainingMs(s)) : '';
+      clockText.textContent = active ? fmtClock(S.remainingMs(s)) : '';
+      clock.classList.toggle('on', active);
       clock.classList.toggle('paused', active && s.phase !== 'baking');
     },
   };
 
   screen.addEventListener('click', () => peek.close());
   document.addEventListener('keydown', (e) => {
-    if (!until) return;
+    if (!opened) return;
     if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       peek.close();

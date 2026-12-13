@@ -430,7 +430,7 @@ export function openSettings(app) {
           <button class="row row-btn danger" type="button" data-act="erase">${t('s.erase')}</button>
         </div>
         <input type="file" accept="application/json,.json" hidden data-file>
-        <p class="note center">${t('s.local')}</p>`;
+        <p class="note foot">${t('s.local')}</p>`;
     },
     bind(root, sheet) {
       root.addEventListener('click', async (e) => {

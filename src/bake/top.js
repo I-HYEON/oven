@@ -31,10 +31,16 @@ function baguette(g, rng) {
   const pts = rotate(oval(rng, len, half, { n: 2.6, wob: 0.025 }), 0, 0, tilt);
   /** @type {Part[]} */
   const parts = [drop(pts), body(pts)];
-  // 칼집: 길이 방향으로 살짝 비스듬하게, 서로 조금씩 겹친다
+  // 칼집: 길이 방향으로 살짝 비스듬하게, 서로 조금씩 겹친다. 칼이 지나간 자리처럼 아주 약간 휜다
   for (const sc of scores) {
     const dy = half * 0.34;
-    const c = line([sc.x - sc.len * 0.5, dy], [sc.x + sc.len * 0.5, -dy], 9);
+    const p1 = [sc.x - sc.len * 0.5, dy], p2 = [sc.x + sc.len * 0.5, -dy];
+    const L = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]), bow = L * 0.07;
+    const nx = -(p2[1] - p1[1]) / L, ny = (p2[0] - p1[0]) / L; // 칼집 방향에 수직
+    const c = line(p1, p2, 9).map(([x, y], i) => {
+      const k = Math.sin((Math.PI * i) / 8) * bow;
+      return [x + nx * k, y + ny * k];
+    });
     const open = sc.open * (g.st.collapsed ? 0.3 : 1.15);
     parts.push(lens(rotate(c, 0, 0, tilt), open, 0.55));
   }

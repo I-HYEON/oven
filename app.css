@@ -91,7 +91,8 @@ button { font: inherit; color: inherit; }
   gap: clamp(6px, 2vh, 18px);
   padding: 0 20px max(32px, env(safe-area-inset-bottom));
 }
-.oven-wrap { width: min(560px, 94vw, calc((100dvh - 340px) * 1.333)); min-width: 270px; }
+/* 양옆 여백(.stage 20px씩)을 빼고 화면 안에 들어오게 */
+.oven-wrap { width: min(560px, calc(100vw - 40px), calc((100dvh - 340px) * 1.333)); min-width: min(270px, calc(100vw - 40px)); }
 .oven-wrap { position: relative; }
 .oven-wrap svg { display: block; width: 100%; height: auto; }
 
@@ -125,14 +126,22 @@ html[data-theme="ember"] .peek-screen { background: #0e0907; }
 .peek-screen.tall .peek-stage { aspect-ratio: 220 / 316; width: min(96vw, calc((100dvh - 70px) * 220 / 316)); }
 .peek-svg { display: block; width: 100%; height: 100%; }
 .peek-clock {
-  position: absolute; left: 0; right: 0; top: 13%; text-align: center; pointer-events: none;
-  font-family: var(--font-serif); font-size: clamp(36px, 7vw, 64px); font-variant-numeric: tabular-nums;
-  line-height: 1; color: var(--ink); transition: opacity .3s;
+  /* 남은 시간: 트레이 한가운데 크게. 상자 없이 숫자 뒤로만 은은하게 번지는 빛/그늘 */
+  position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
+  opacity: 0; transition: opacity .4s ease .2s;
 }
-.peek-screen.tall .peek-clock { top: 8%; }
-html[data-theme="ember"] .peek-clock { text-shadow: 0 2px 16px rgba(0, 0, 0, .8), 0 0 3px rgba(0, 0, 0, .6); }
-html[data-theme="line"] .peek-clock { text-shadow: 0 0 4px #f6f0e5, 0 0 12px #f6f0e5, 0 0 22px #f6f0e5; }
-.peek-clock.paused { opacity: .5; }
+.peek-clock.on { opacity: 1; }
+.peek-clock.paused { opacity: .55; }
+.peek-clock span {
+  position: relative; font-family: var(--font-serif); font-weight: 400; line-height: 1;
+  font-size: clamp(64px, 15vw, 132px); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ink);
+}
+.peek-clock span::before {
+  content: ""; position: absolute; inset: -60% -28%; z-index: -1; border-radius: 50%; filter: blur(18px);
+}
+html[data-theme="ember"] .peek-clock span { color: #fff3e6; text-shadow: 0 2px 18px rgba(0, 0, 0, .55); }
+html[data-theme="ember"] .peek-clock span::before { background: radial-gradient(closest-side, rgba(14, 8, 5, .62), rgba(14, 8, 5, 0)); }
+html[data-theme="line"] .peek-clock span::before { background: radial-gradient(closest-side, rgba(246, 240, 229, .9), rgba(246, 240, 229, 0)); }
 /* 오븐이 켜져 있을 때만 비치는 안쪽 불빛. 세기는 오븐 열을 따르고, 닫을 땐 먼저 꺼진다 */
 .peek-glow { opacity: 0; transition: opacity .25s ease; }
 .peek-screen.show.hot .peek-glow { opacity: var(--heat); transition: opacity .6s ease .3s; }
@@ -287,6 +296,7 @@ body.peek-mode .bar, body.peek-mode .stage { opacity: 0; }
 .danger { color: var(--danger); }
 .note { margin: 8px 12px 0; font-size: 13px; line-height: 1.5; color: var(--sub); }
 .note.center { text-align: center; margin-top: 22px; }
+.note.foot { margin-top: 22px; }
 
 .seg { display: inline-flex; padding: 2px; border-radius: 10px; background: var(--surface-2); }
 .seg.wide { display: flex; width: 100%; }
