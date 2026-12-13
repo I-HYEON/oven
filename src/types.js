@@ -5,7 +5,7 @@
  * @typedef {'gentle'|'normal'|'strict'} DoorMode
  * @typedef {'preheat'|'baking'|'door'|'reheat'|'done'|'cooling'|'cooled'|'collapsed'} Phase
  * @typedef {'golden'|'uneven'|'early'|'underbaked'|'raw'|'collapsed'} BakeResult
- * @typedef {'discarded'|null} Fate  버림 = 진열대·합계에서 빠짐. 마감 엔딩이 결말 값을 더한다
+ * @typedef {'discarded'|'sold'|null} Fate  버림 = 진열대·합계에서 빠짐. 팔림 = 가게에서 손님이 사 감 (기록은 남는다)
  * @typedef {{ grace: number, collapse: number }} DoorRule
  */
 
@@ -17,6 +17,7 @@
  * @property {BreadType} type
  * @property {number} seed
  * @property {string} label
+ * @property {number} [count]  한 판에 올린 반죽 수 (없으면 1)
  * @property {number} plannedMs
  * @property {number} coolMs
  * @property {Phase} phase
@@ -53,6 +54,12 @@
  * @property {number} awayMs
  * @property {BakeResult} result
  * @property {Fate} fate
+ * @property {number} [count]  한 판에 구운 개수 (없으면 1)
+ * @property {Sale[]} [sales]  가게에서 판 기록. 다 팔리면 fate가 'sold'
+ */
+
+/**
+ * @typedef {{ to: string, n: number, amount: number, at: number }} Sale  손님, 개수, 값(팁 포함), 시각
  */
 
 /**
@@ -66,6 +73,8 @@
  * @property {boolean} showTime
  * @property {boolean} notify
  * @property {BreadType} lastType
+ * @property {boolean} batch  한 판에 여러 개 굽기 (켠 사람만)
+ * @property {Record<BreadType, number>} counts  종류별로 지난번에 올린 반죽 수
  */
 
 /**
@@ -77,12 +86,13 @@
  * @property {Session|null} session
  * @property {number} savedAt
  * @property {Bake[]} bakes
+ * @property {number} till  가게 매출 (판 값의 합)
  */
 
 /**
  * 상태를 바꾸는 유일한 방법. app.dispatch(action)
  * @typedef {{ type: 'tick' }
- *   | { type: 'bake', seed: number, label?: string }
+ *   | { type: 'bake', seed: number, label?: string, count?: number }
  *   | { type: 'pick', bread: BreadType }
  *   | { type: 'takeOut' }
  *   | { type: 'clear' }
@@ -91,6 +101,8 @@
  *   | { type: 'restore', savedAt: number }
  *   | { type: 'set', path: string, value: unknown }
  *   | { type: 'fate', id: string, fate: Fate }
+ *   | { type: 'sell', id: string, to: string, amount: number, n?: number }
+ *   | { type: 'count', bread: BreadType, n: number }
  *   | { type: 'flag', name: string }
  *   | { type: 'replace', data: Data }
  * } Action
@@ -98,7 +110,7 @@
 
 /**
  * 상태 변경의 부수 효과. 리듀서는 이름만 남기고, 실행은 main.js가 한다.
- * @typedef {{ kind: 'sound', name: 'ding'|'thud'|'chime'|'dial'|'tick' }
+ * @typedef {{ kind: 'sound', name: 'ding'|'thud'|'chime'|'dial'|'tick'|'coin' }
  *   | { kind: 'toast', key: string, ms?: number }
  *   | { kind: 'notify', title: string, body: string }
  *   | { kind: 'baked', record: Bake }

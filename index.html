@@ -13,15 +13,22 @@
   <div class="app">
     <header class="bar">
       <span class="wordmark">oven</span>
+      <nav class="pager" aria-label="">
+        <button type="button" data-page="oven" aria-current="page"></button>
+        <button type="button" data-page="shop"></button>
+      </nav>
       <nav class="bar-actions">
         <button class="icon-btn" type="button" data-act="shelf"><span class="dot" aria-hidden="true"></span></button>
         <button class="icon-btn" type="button" data-act="settings"></button>
       </nav>
     </header>
-    <main class="stage">
-      <div class="oven-wrap"><svg id="oven" role="img"></svg></div>
-      <section id="panel" class="panel"></section>
-    </main>
+    <div class="pages">
+      <main class="stage">
+        <div class="oven-wrap"><svg id="oven" role="img"></svg></div>
+        <section id="panel" class="panel"></section>
+      </main>
+      <section id="shop" class="shop-stage" inert></section>
+    </div>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <noscript>oven needs JavaScript to bake.</noscript>

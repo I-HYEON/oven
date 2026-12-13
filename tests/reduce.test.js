@@ -176,3 +176,60 @@ test('진열대에서 버리고 되돌리기', () => {
   // 없는 기록은 아무 일도 없다
   assert.equal(reduce(data, { type: 'fate', id: 'nope', fate: 'discarded' }, 3).data, data);
 });
+
+test('가게에서 빵 팔기: 팔린 표시와 매출, 두 번은 못 판다', () => {
+  let { data } = run(fresh(), [
+    [{ type: 'bake', seed: 1 }, 0],
+    [{ type: 'tick' }, 3000],
+    [{ type: 'tick' }, 3000 + 25 * MIN],
+  ]);
+  const id = data.bakes[0].id;
+  assert.equal(data.till, 0);
+  const r = reduce(data, { type: 'sell', id, to: 'grandpa', amount: 30 }, 99);
+  data = r.data;
+  assert.equal(data.bakes[0].fate, 'sold');
+  assert.deepEqual(data.bakes[0].sales, [{ to: 'grandpa', n: 1, amount: 30, at: 99 }]);
+  assert.equal(data.till, 30);
+  assert.ok(r.effects.some((e) => e.kind === 'sound' && e.name === 'coin'));
+  // 이미 팔린 빵, 버린 빵, 없는 빵은 팔 수 없다
+  assert.equal(reduce(data, { type: 'sell', id, to: 'kid', amount: 30 }, 100).data, data);
+  assert.equal(reduce(data, { type: 'sell', id: 'nope', to: 'kid', amount: 30 }, 100).data, data);
+});
+
+test('한 판에 여러 개: 켠 사람만, 반죽값은 금고에서, 살 수 있는 만큼만', () => {
+  const base = fresh(); // 크루아상 25분 → 더 올리는 반죽 하나에 10
+  // 꺼 두면 개수를 보내도 1개, 돈도 안 든다
+  let d = reduce({ ...base, till: 100 }, { type: 'bake', seed: 1, count: 4 }, 0).data;
+  assert.equal(d.session.count, 1);
+  assert.equal(d.till, 100);
+  // 켜면 3개 더 = 30
+  const on = { ...base, till: 100, settings: { ...base.settings, batch: true } };
+  d = reduce(on, { type: 'bake', seed: 1, count: 4 }, 0).data;
+  assert.equal(d.session.count, 4);
+  assert.equal(d.till, 70);
+  // 돈이 25뿐이면 2개 더(=3개)까지만
+  d = reduce({ ...on, till: 25 }, { type: 'bake', seed: 1, count: 6 }, 0).data;
+  assert.equal(d.session.count, 3);
+  assert.equal(d.till, 5);
+  // 최대 개수(크루아상 8)를 넘지 않는다
+  d = reduce({ ...on, till: 9999 }, { type: 'bake', seed: 1, count: 20 }, 0).data;
+  assert.equal(d.session.count, 8);
+});
+
+test('여러 개 구운 판은 하나씩 팔리고, 다 팔리면 팔림. 하나라도 팔면 못 버린다', () => {
+  const base = fresh();
+  let { data } = run({ ...base, till: 100, settings: { ...base.settings, batch: true } }, [
+    [{ type: 'bake', seed: 1, count: 2 }, 0],
+    [{ type: 'tick' }, 3000],
+    [{ type: 'tick' }, 3000 + 25 * MIN],
+  ]);
+  const id = data.bakes[0].id;
+  assert.equal(data.bakes[0].count, 2);
+  data = reduce(data, { type: 'sell', id, to: 'kid', amount: 25 }, 10).data;
+  assert.equal(data.bakes[0].fate, null);
+  assert.equal(reduce(data, { type: 'fate', id, fate: 'discarded' }, 11).data, data);
+  data = reduce(data, { type: 'sell', id, to: 'night', amount: 25 }, 12).data;
+  assert.equal(data.bakes[0].fate, 'sold');
+  assert.equal(data.bakes[0].sales.length, 2);
+  assert.equal(reduce(data, { type: 'sell', id, to: 'kid', amount: 25 }, 13).data, data);
+});

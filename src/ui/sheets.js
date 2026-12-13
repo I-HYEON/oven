@@ -6,7 +6,7 @@ import { shelfRows, emptyShelf, bakeIcon, bakeTray, esc } from './art.js';
 import { BREAD_TYPES } from '../bake/bread.js';
 import { localDay } from '../bake/session.js';
 import { exportBackup, parseBackup } from '../store.js';
-import { COOLING } from '../app/reduce.js';
+import { COOLING, soldOf } from '../app/reduce.js';
 
 /**
  * 시트가 쓰는 앱 기능 (main.js의 sheetCtx). 상태는 set/importData/eraseAll로만 바꾼다.
@@ -100,7 +100,12 @@ export function openShelf(app) {
   let day = localDay(Date.now());
   const today = () => localDay(Date.now());
   const breadName = (b) => t('bread.' + b.type);
-  const title = (b) => b.label || breadName(b);
+  // 여러 개 구운 판은 "크루아상 ×4"
+  const many = (b) => ((b.count || 1) > 1 ? ` ×${b.count}` : '');
+  const title = (b) => (b.label || breadName(b)) + many(b);
+  // 팔린 표시: 다 팔렸으면 "판매됨", 일부만 팔렸으면 "2개 판매"
+  const soldText = (b) => (b.fate === 'sold' ? t('card.soldShort') : soldOf(b) ? t('card.soldSome', { n: soldOf(b) }) : '');
+  const kept = (b) => b.fate === 'sold' || soldOf(b) > 0; // 하나라도 팔린 판은 버릴 수 없다
   /** 지금 열어 둔 빵 카드 (없으면 목록) */
   let detail = null;
   let cardArmed = 0; // 카드의 "버리기"를 한 번 누른 상태 (타이머 id)
@@ -124,12 +129,13 @@ export function openShelf(app) {
         <dl class="card-facts">
           <div><dt>${t('card.when')}</dt><dd>${fmtSpan(b.startedAt, end)}</dd></div>
           <div><dt>${t('card.length')}</dt><dd>${bakedTime(b)}</dd></div>
-          <div><dt>${t('card.result')}</dt><dd>${t('result.' + b.result)}</dd></div>
+          <div><dt>${t('card.result')}</dt><dd>${t('result.' + b.result)}${soldText(b) ? ` · <span class="sold-tag">${soldText(b)}</span>` : ''}</dd></div>
         </dl>
-        <button class="card-discard${cardArmed ? ' armed' : ''}" type="button" data-card-discard>${cardArmed ? t('shelf.discardConfirm') : t('shelf.discard')}</button>
+        ${kept(b) ? '' : `<button class="card-discard${cardArmed ? ' armed' : ''}" type="button" data-card-discard>${cardArmed ? t('shelf.discardConfirm') : t('shelf.discard')}</button>`}
       </div>`;
   }
 
+  // 가게에서 판 빵은 기록으로 남고 버릴 수 없다. 누구에게 얼마에 팔았는지는 데이터(sale)에만 둔다
   function discard(id, bySwipe) {
     app.dispatch({ type: 'fate', id, fate: 'discarded' });
     if (bySwipe && !app.data.flags.swipeLearned) app.dispatch({ type: 'flag', name: 'swipeLearned' });
@@ -164,17 +170,17 @@ export function openShelf(app) {
           <div class="shelf-rows">${shelfRows(app.theme(), bakes, label)}</div>
           <ul class="bake-list">
             ${bakes.slice().reverse().map((b) => `
-              <li class="bake" data-id="${b.id}" tabindex="0"
-                  aria-label="${esc(title(b))}, ${fmtTime(b.startedAt)}, ${bakedTime(b)}, ${t('result.' + b.result)}">
+              <li class="bake${kept(b) ? ' sold' : ''}" data-id="${b.id}" tabindex="0"
+                  aria-label="${esc(title(b))}, ${fmtTime(b.startedAt)}, ${bakedTime(b)}, ${t('result.' + b.result)}${soldText(b) ? `, ${soldText(b)}` : ''}">
                 <button class="swipe-action" type="button" data-discard tabindex="-1">${t('shelf.discard')}</button>
                 <div class="bake-row">
                   <span class="bake-art">${bakeIcon(app.theme(), b)}</span>
                   <span class="bake-main">
                     <span class="what">${esc(title(b))}</span>
-                    <span class="meta">${fmtTime(b.startedAt)} · ${t('result.' + b.result)}</span>
+                    <span class="meta">${fmtTime(b.startedAt)} · ${t('result.' + b.result)}${soldText(b) ? ` · <span class="sold-tag">${b.fate === 'sold' ? t('card.sale') : soldText(b)}</span>` : ''}</span>
                   </span>
                   <span class="dur">${bakedTime(b)}</span>
-                  <button class="trash" type="button" data-discard aria-label="${t('shelf.discard')}">${icons.trash}</button>
+                  ${kept(b) ? '<span class="trash" aria-hidden="true"></span>' : `<button class="trash" type="button" data-discard aria-label="${t('shelf.discard')}">${icons.trash}</button>`}
                 </div>
               </li>`).join('')}
           </ul>` : `
@@ -294,7 +300,7 @@ export function openShelf(app) {
           openCard(li.dataset.id, true);
           return;
         }
-        if (li && e.target === li && (e.key === 'Delete' || e.key === 'Backspace')) {
+        if (li && e.target === li && !li.classList.contains('sold') && (e.key === 'Delete' || e.key === 'Backspace')) {
           e.preventDefault();
           if (li.classList.contains('arming')) { disarm(); discard(li.dataset.id, false); }
           else arm(li);
@@ -310,7 +316,7 @@ export function openShelf(app) {
         // 휴지통이 있는 화면에서는 마우스로 밀지 않는다 (휴지통을 숨기는 조건은 app.css와 같다)
         if (e.pointerType === 'mouse' && !NO_TRASH.matches) return;
         const li = /** @type {HTMLElement} */ (e.target).closest('.bake');
-        if (!li || /** @type {HTMLElement} */ (e.target).closest('[data-discard]')) return;
+        if (!li || li.classList.contains('sold') || /** @type {HTMLElement} */ (e.target).closest('[data-discard]')) return;
         closeAll(li);
         const base = li.classList.contains('open') ? -SWIPE_OPEN : 0;
         drag = { li, id: e.pointerId, x0: e.clientX, y0: e.clientY, base, x: base, dir: null };
@@ -409,6 +415,12 @@ export function openSettings(app) {
           <div class="row">${seg('door', [['gentle', t('door.gentle')], ['normal', t('door.normal')], ['strict', t('door.strict')]], s.door).replace('class="seg"', 'class="seg wide"')}</div>
         </div>
         <p class="note">${t('door.' + s.door + '.d')}</p>
+
+        <h3 class="group-title">${t('s.bakery')}</h3>
+        <div class="group">
+          <label class="row"><span>${t('s.batch')}</span>${sw('batch', s.batch, t('s.batch'))}</label>
+        </div>
+        <p class="note">${t('s.batch.d')}</p>
 
         <h3 class="group-title">${t('s.sound')}</h3>
         <div class="group">

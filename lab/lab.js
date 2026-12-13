@@ -2,8 +2,9 @@ import { BREADS, makeBread } from '../src/bake/bread.js';
 import { makeTopBread, TOP_BOX } from '../src/bake/top.js';
 import { THEME_LIST as THEMES } from '../src/render/themes/index.js';
 import { layout, MAX_TRAYS, TRAY_GAP } from '../src/render/oven.js';
-import { clamp } from '../src/core/util.js';
-import { shopMarkup, SHOP_VIEW, CASE_SLOTS } from '../src/render/shop.js';
+import { clamp, mulberry32 } from '../src/core/util.js';
+import { shopMarkup, typeOut, SHOP_VIEW } from '../src/render/shop.js';
+import { nextCustomer, offer, isStale, groupCase } from '../src/shop/rules.js';
 
 const NAMES = { cookie: '쿠키', croissant: '크루아상', baguette: '바게트', boule: '캄파뉴' };
 
@@ -225,7 +226,7 @@ function toggleDoor() {
 function reroll() {
   for (const tr of state.trays) tr.seed = newSeed();
   state.shelfSeed = newSeed();
-  renderBread(); renderShelf(); if (typeof renderShop === "function") renderShop();
+  renderBread(); renderShelf(); 
 }
 function setTrays(n) {
   n = clamp(n, 1, MAX_TRAYS);
@@ -281,9 +282,55 @@ document.addEventListener('visibilitychange', () => {
 buildOvens(); syncPlay(); renderBread(); renderShelf(); setHeat(1);
 
 // ---------- 나만의 베이커리 ----------
-const LINES = ['겉이 바삭한 바게트 있어요?', '오늘은 뭐가 맛있어요?', '노릇한 걸로 하나 주세요.', '크루아상 남았나요?', '덜 구운 것도 괜찮아요. 말랑한 게 좋아서.'];
-const SHOP_BREADS = ['baguette', 'boule', 'croissant', 'cookie', 'baguette'];
-const shop = { hour: new Date().getHours() + new Date().getMinutes() / 60, open: true, cust: newSeed(), phase: 'counter' };
+// 손님이 찾는 빵을 진열장에서 눌러 건넨다. 원하던 빵이면 팁을 얹어 사 가고, 아니면 그냥 간다.
+// 대사: ask 묻기 / thanks 사 감 / none 없다고 했을 때 / no.이유 안 살 때 (없는 이유는 공통 대사)
+const NO = {
+  type: '아, 제가 찾던 건 그게 아니에요.',
+  stale: '이건 좀... 오래된 것 같아요...',
+  fresh: '이렇게 멀쩡한 걸 새 모이로 줄 순 없지.',
+  soft: '이건 좀 덜 익었네요.',
+  firm: '너무 바삭하네요… 말랑한 게 좋은데.',
+};
+const SAY = {
+  commuter: { ask: '노릇한 걸로 아무거나요, 빨리요!', thanks: '딱이에요. 다녀오겠습니다!', none: '아, 늦겠다. 내일 또 올게요!', no: { soft: '노릇한 게 좋은데… 아쉽다.' } },
+  grandpa: { ask: '겉이 바삭한 바게트 있나?', thanks: '그래, 이 소리지.', none: '바게트가 없다고? 내일 다시 오지.', no: { type: '난 바게트만 먹는다네.', soft: '바게트는 바삭해야지.' } },
+  student: { ask: '덜 구운 말랑한 거 있어요?', thanks: '이거예요, 이 말랑함!', none: '그럼 다음에 올게요. 시험 끝나고요!', no: {} },
+  kid: { ask: '쿠키 있어요?', thanks: '와, 쿠키다!', none: '쿠키 없어요…? 내일 또 올래요.', no: { type: '이거 쿠키 아니잖아요!' } },
+  grandma: { ask: '비둘기 줄 묵은 빵 있수?', thanks: '아이고, 고마워라.', none: '없으면 됐수. 비둘기들도 내일 오겠지.', no: {} },
+  night: { ask: '캄파뉴… 남았나요?', thanks: '좋은 밤 되세요.', none: '괜찮아요. 그냥 들러 본 거예요.', no: { type: '오늘은 캄파뉴가 당겨서요.' } },
+};
+const PASSER = [
+  { ask: '오늘은 뭐가 맛있어요?', thanks: '잘 먹을게요!', none: '그럼 다음에 들를게요.', no: {} },
+  { ask: '쿠키 있나요?', thanks: '고마워요!', none: '아쉽네요. 다음에 올게요.', no: { type: '아..전 쿠키를 찾고 있는데' } },
+  { ask: '크루아상 남았어요?', thanks: '결이 살아 있네요.', none: '크루아상은 다음에 먹어야겠네요.', no: { type: '크루아상이 먹고 싶었는데…' } },
+  { ask: '바게트 하나 주세요.', thanks: '좋네요, 고마워요.', none: '그럼 다음에 올게요.', no: { type: '아..전 바게트를 찾고 있는데' } },
+  { ask: '캄파뉴 있어요?', thanks: '묵직하니 좋네요.', none: '캄파뉴는 다음에 사야겠어요.', no: { type: '아..전 캄파뉴를 찾고 있는데' } },
+];
+const lines = (c) => SAY[c.id] ?? PASSER[Number(c.id.split('-')[1])];
+const noLine = (c, reason) => lines(c).no[reason] ?? NO[reason];
+const NAME = { commuter: '출근길 회사원', grandpa: '바게트 할아버지', student: '말랑파 학생', kid: '쿠키 사러 온 아이', grandma: '비둘기 할머니', night: '밤 산책자' };
+
+// 견본 진열장: 결과와 날짜가 골고루 섞이게
+function sampleCase() {
+  const r = mulberry32(newSeed());
+  const plan = [
+    ['baguette', 'golden', 0], ['baguette', 'golden', 0], ['baguette', 'underbaked', 0],
+    ['boule', 'golden', 0], ['croissant', 'early', 0], ['croissant', 'golden', 0], ['croissant', 'golden', 0],
+    ['croissant', 'golden', 3], ['cookie', 'uneven', 0], ['cookie', 'uneven', 0], ['cookie', 'uneven', 0], ['cookie', 'golden', 0],
+  ];
+  return plan.map(([type, result, ageDays], i) => ({
+    id: `c${i}-${(r() * 1e6) | 0}`, type, result, ageDays, seed: (r() * 2 ** 31) | 0, endedAt: i,
+    bakedMs: (result === 'golden' || result === 'uneven' ? 1 : result === 'early' ? 0.8 : 0.45) * { cookie: 15, croissant: 25, baguette: 50, boule: 90 }[type] * 60000,
+  }));
+}
+const lookP = (b) => (b.result === 'golden' || b.result === 'uneven' ? 1 : b.result === 'early' ? 0.8 : b.result === 'underbaked' ? 0.45 : 0.6);
+
+const shop = {
+  hour: new Date().getHours() + new Date().getMinutes() / 60, open: true,
+  phase: 'gone', cust: /** @type {any} */ (null), lastId: '', line: '',
+  cases: sampleCase(), till: 0, gain: 0, log: /** @type {string[]} */ ([]), spoken: Promise.resolve(),
+};
+const shopRng = mulberry32(newSeed());
 const shopGrid = document.querySelector('#shopgrid');
 const shopCards = THEMES.map((t, i) => {
   const el = document.createElement('article');
@@ -297,32 +344,108 @@ const shopCards = THEMES.map((t, i) => {
   return { t, u: `sh${i}`, el, svg: el.querySelector('.shop') };
 });
 const hourInput = /** @type {HTMLInputElement} */ (document.querySelector('#shopHour'));
+const shopLog = document.querySelector('#shopLog');
 const fmtHour = (h) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
+
 function renderShop() {
   hourInput.value = String(Math.round(shop.hour * 10));
   document.querySelector('#shopHourVal').textContent = fmtHour(shop.hour);
   const openBtn = document.querySelector('#shopOpen');
   openBtn.textContent = shop.open ? '영업 중' : '굽는 중 (닫힘)';
   openBtn.setAttribute('aria-pressed', String(shop.open));
-  const breads = SHOP_BREADS.slice(0, CASE_SLOTS).map((type, i) => ({ type, seed: state.shelfSeed + 131 * (i + 1), p: i === 4 ? 0.55 : 1 }));
-  const line = shop.open && shop.phase === 'counter' ? LINES[shop.cust % LINES.length] : '';
+  const trays = groupCase(shop.cases).map((tr) => ({
+    type: tr.type,
+    piles: tr.piles.map((p) => ({ key: p.key, type: p.type, stale: p.stale, n: p.ids.length, breads: p.items.map((b) => ({ type: b.type, seed: b.seed, p: lookP(b) })) })),
+  }));
+  const talking = ['counter', 'happy', 'decline'].includes(shop.phase);
   for (const c of shopCards) {
-    c.svg.innerHTML = shopMarkup(c.t, c.u, { hour: shop.hour, open: shop.open, breads, customer: shop.cust, line });
+    c.svg.innerHTML = shopMarkup(c.t, c.u, {
+      hour: shop.hour, open: shop.open, trays, who: shop.cust?.look, line: talking ? shop.line : '',
+      till: shop.till, gain: shop.gain, noLabel: shop.phase === 'counter' ? '지금은 없어요' : '',
+    });
     c.el.dataset.phase = shop.open ? shop.phase : 'closed';
+    if (talking && shop.open) {
+      const done = typeOut(c.svg, shop.phase === 'counter' ? 850 : 200);
+      if (c === shopCards[0]) shop.spoken = done;
+    }
   }
+  shop.gain = 0; // "+값"은 판 직후 한 번만
+  const who = shop.cust ? (NAME[shop.cust.id] ?? '지나가는 손님') : '';
+  const want = shop.cust ? describeWant(shop.cust.want) : '';
+  shopLog.innerHTML = `${who ? `<b>${who}</b> · 찾는 빵: ${want}<br>` : ''}${shop.log.slice(-4).reverse().join('<br>')}`;
+}
+const KIND = { cookie: '쿠키', croissant: '크루아상', baguette: '바게트', boule: '캄파뉴' };
+const RES = { golden: '노릇함', uneven: '얼룩', early: '조금 일찍', underbaked: '덜 익음', collapsed: '주저앉음' };
+function describeWant(w) {
+  const parts = [];
+  if (w.type) parts.push(KIND[w.type]);
+  if (w.stale) parts.push('묵은 빵');
+  if (w.results) parts.push(w.results.map((r) => RES[r]).join('/'));
+  return parts.join(' · ') || '아무거나';
+}
+
+let shopTimer = 0;
+const later = (ms, fn) => { clearTimeout(shopTimer); shopTimer = window.setTimeout(fn, ms); };
+function comeIn() {
+  if (!shop.open || !shop.cases.length) { shop.phase = 'gone'; shop.cust = null; renderShop(); return; }
+  shop.cust = nextCustomer(shop.hour, shop.cases, shopRng, shop.lastId);
+  shop.lastId = shop.cust.id;
+  const MANY = { 2: '두 개 주세요.', 3: '세 개 주세요.', 4: '네 개 주세요.' };
+  shop.line = lines(shop.cust).ask + ((shop.cust.n || 1) > 1 ? ' ' + MANY[shop.cust.n] : '');
+  shop.phase = 'street'; renderShop();
+  later(2600, () => { shop.phase = 'door'; renderShop();
+    later(1500, () => { shop.phase = 'enter'; renderShop();
+      later(1600, () => { shop.phase = 'counter'; renderShop(); }); }); });
+}
+// 손님은 할 말을 다 하고 잠시 뒤 나간다
+function leave() {
+  const me = shop.spoken;
+  me.then(() => { if (shop.spoken === me) later(1400, () => { shop.phase = 'gone'; renderShop(); later(1800, comeIn); }); });
+}
+function sayNone() {
+  if (shop.phase !== 'counter') return;
+  shop.line = lines(shop.cust).none; shop.phase = 'decline';
+  shop.log.push(`${NAME[shop.cust.id] ?? '지나가는 손님'}에게 지금은 없다고 했다`);
+  renderShop(); leave();
+}
+function hand(key) {
+  if (shop.phase !== 'counter') return;
+  const pile = groupCase(shop.cases).flatMap((tr) => tr.piles).find((p) => p.key === key);
+  const b = pile?.items[0];
+  if (!b) return;
+  const res = offer(shop.cust, b);
+  const who = NAME[shop.cust.id] ?? '지나가는 손님';
+  if (res.sold) {
+    // 찾는 개수만큼 (무더기에 그만큼 없으면 있는 만큼)
+    const take = pile.items.slice(0, Math.max(1, shop.cust.n || 1));
+    const amount = take.reduce((s, it) => { const r = offer(shop.cust, it); return s + (r.sold ? r.amount : 0); }, 0);
+    shop.cases = shop.cases.filter((x) => !take.includes(x));
+    shop.till += amount; shop.gain = amount;
+    shop.line = lines(shop.cust).thanks; shop.phase = 'happy';
+    shop.log.push(`${who}에게 ${KIND[b.type]}(${RES[b.result]}${isStale(b) ? ', 묵음' : ''}) ×${take.length} ${amount}`);
+  } else {
+    shop.line = noLine(shop.cust, res.reason); shop.phase = 'decline';
+    shop.log.push(`${who}: ${KIND[b.type]}(${RES[b.result]}${isStale(b) ? ', 묵음' : ''}) 안 삼 · ${res.reason}`);
+  }
+  renderShop(); leave();
+}
+for (const c of shopCards) {
+  c.svg.addEventListener('click', (e) => {
+    const t = /** @type {Element} */ (e.target);
+    if (t.closest('.say-no')) return sayNone();
+    const g = t.closest('.case-pile');
+    if (g) hand(g.getAttribute('data-key'));
+  });
 }
 hourInput.addEventListener('input', () => { shop.hour = Number(hourInput.value) / 10; renderShop(); });
 document.querySelector('#shopNow').addEventListener('click', () => { const d = new Date(); shop.hour = d.getHours() + d.getMinutes() / 60; renderShop(); });
-document.querySelector('#shopOpen').addEventListener('click', () => { shop.open = !shop.open; renderShop(); });
-let shopTimer = 0;
-function comeIn() {
-  if (!shop.open) return;
-  clearTimeout(shopTimer);
-  shop.phase = 'street'; renderShop();
-  shopTimer = window.setTimeout(() => { shop.phase = 'door'; renderShop();
-    shopTimer = window.setTimeout(() => { shop.phase = 'enter'; renderShop();
-      shopTimer = window.setTimeout(() => { shop.phase = 'counter'; renderShop(); }, 1600); }, 1500); }, 2600);
-}
+document.querySelector('#shopOpen').addEventListener('click', () => {
+  shop.open = !shop.open;
+  if (shop.open) later(800, comeIn); else { clearTimeout(shopTimer); shop.phase = 'gone'; shop.cust = null; }
+  renderShop();
+});
 document.querySelector('#shopCome').addEventListener('click', comeIn);
-document.querySelector('#shopNew').addEventListener('click', () => { shop.cust = newSeed(); comeIn(); });
+document.querySelector('#shopFill').addEventListener('click', () => { shop.cases = sampleCase(); renderShop(); if (shop.phase === 'gone') comeIn(); });
+document.querySelector('#shopReset').addEventListener('click', () => { shop.till = 0; shop.log = []; renderShop(); });
 renderShop();
+later(1000, comeIn);

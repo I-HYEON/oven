@@ -18,11 +18,14 @@ export function defaults(env = {}) {
       showTime: true,
       notify: false,
       lastType: 'croissant',
+      batch: false,
+      counts: { cookie: 1, croissant: 1, baguette: 1, boule: 1 },
     },
     flags: { doorExplained: false, swipeLearned: false },
     session: null,
     savedAt: 0,
     bakes: [],
+    till: 0,
   };
 }
 

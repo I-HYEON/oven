@@ -33,6 +33,22 @@ function noiseBuffer(c, seconds, brown = false) {
   return buf;
 }
 
+// 동전 — 짧은 금속음 두 번 (짤랑)
+export function coin() {
+  const c = ac(); if (!c) return;
+  const t0 = c.currentTime;
+  [[2637, 0], [3520, 0.07]].forEach(([f, dt]) => {
+    const t = t0 + dt;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.16, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+    o.connect(g).connect(master);
+    o.start(t); o.stop(t + 0.3);
+  });
+}
+
 // 다이얼 딸깍
 export function tick() {
   const c = ac(); if (!c) return;

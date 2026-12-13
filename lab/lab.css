@@ -151,9 +151,32 @@ kbd { font-family: var(--font-sans); font-size: 12px; padding: 1px 6px; border: 
 .shop-card[data-phase="enter"] .cust-in,
 .shop-card[data-phase="counter"] .cust-counter { opacity: 1; animation: fade-in .45s ease both; }
 .shop-card[data-phase="counter"] .say { opacity: 1; animation: fade-in .4s ease .45s both; }
+.shop-card[data-phase="happy"] .cust-counter, .shop-card[data-phase="decline"] .cust-counter,
+.shop-card[data-phase="happy"] .say, .shop-card[data-phase="decline"] .say { opacity: 1; }
+.shop-card[data-phase="happy"] .say, .shop-card[data-phase="decline"] .say { animation: pop .3s ease both; }
+/* 진열장 빵: 손님이 계산대에 있을 때만 누를 수 있다 */
+.shop-card .case-pile { transition: transform .2s ease, filter .2s ease; transform-box: fill-box; transform-origin: center; }
+.shop-card[data-phase="counter"] .case-pile { cursor: pointer; }
+.shop-card[data-phase="counter"] .case-pile:hover { filter: brightness(1.12) drop-shadow(0 0 6px rgba(255, 200, 130, .5)); }
+.shop-card .say.next { animation: pop .3s ease both; }
+.shop-card .say-no { opacity: 0; cursor: pointer; pointer-events: none; }
+.shop-card[data-phase="counter"] .say-no { pointer-events: auto; }
+/* 창밖 걷는 사람: 두 걸음 장면을 번갈아 */
+.shop-card .wf-b { opacity: 0; }
+.shop-card[data-phase="street"] .wf-a { animation: step-a 1.1s steps(1) infinite; }
+.shop-card[data-phase="street"] .wf-b { animation: step-b 1.1s steps(1) infinite; }
+@keyframes step-a { 0%, 24% { opacity: 1; } 25%, 49% { opacity: 0; } 50%, 74% { opacity: 1; } 75%, 100% { opacity: 0; } }
+@keyframes step-b { 0%, 24% { opacity: 0; } 25%, 49% { opacity: 1; } 50%, 74% { opacity: 0; } 75%, 100% { opacity: 1; } }
+.shop-card[data-phase="counter"] .say-no { animation: fade-in .4s ease .9s both; }
+.shop-card .say-no:hover rect { filter: brightness(1.15); }
+.shop-card .case-pile.stale { filter: saturate(.55) brightness(.92); }
+.shop-card .gain { animation: rise 1.4s ease-out both; }
+@keyframes pop { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes rise { 0% { opacity: 0; transform: translateY(6px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
+.shop-log { min-height: 5.5em; font-size: 12.5px; line-height: 1.6; color: var(--sub, #7a6e62); margin-top: 10px; }
 .shop-card[data-phase="enter"] .bell { animation: ring .9s ease; }
 .bell { transform-box: view-box; }
 @keyframes walk { from { transform: translateX(-40px); } to { transform: translateX(250px); } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ring { 0%,100% { transform: rotate(0); } 20% { transform: rotate(16deg); } 45% { transform: rotate(-12deg); } 70% { transform: rotate(6deg); } }
-@media (prefers-reduced-motion: reduce) { .shop-card .cust, .shop-card .say, .bell { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .shop-card .cust, .shop-card .say, .shop-card .gain, .bell { animation: none !important; } }

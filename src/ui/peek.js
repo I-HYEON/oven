@@ -1,7 +1,8 @@
 // 오븐 창 들여다보기: 화면 가득 트레이와 빵, 그 위에 남은 시간만.
 // 문을 여는 게 아니라서 굽기는 그대로 이어진다. 다시 누르거나 Escape를 눌러야 오븐으로 돌아온다.
 
-import { makeTopBread, SERVE_TRAY, TALL_TRAY } from '../bake/top.js';
+import { SERVE_TRAY, TALL_TRAY, inner } from '../bake/top.js';
+import { topBatch, drawBatch } from '../bake/batch.js';
 import * as S from '../bake/session.js';
 import { fmtClock } from '../i18n/index.js';
 
@@ -48,22 +49,22 @@ export function createPeek(oven, app, theme) {
 
   function draw(info) {
     const turn = tall.matches;
-    const k = `${theme().id}|${turn}|${info.type}|${info.seed}|${info.p.toFixed(3)}|${info.collapsed}`;
+    const k = `${theme().id}|${turn}|${info.type}|${info.seed}|${info.p.toFixed(3)}|${info.collapsed}|${info.n || 1}`;
     if (k === key) return;
     key = k;
     // 화면을 꽉 채우도록 트레이 가장자리에 맞춰 자른다 (톤은 트레이를 B 안쪽 8만큼 들여 그린다)
     const th = theme(), B = turn ? TALL_TRAY : SERVE_TRAY, m = 4;
     screen.classList.toggle('tall', turn);
     svg.setAttribute('viewBox', `${B.x + m} ${B.y + m} ${B.w - 2 * m} ${B.h - 2 * m}`);
-    const g = makeTopBread(info.type, info.seed, info.p, { collapsed: info.collapsed, turn });
-    svg.innerHTML = `<defs>${th.defs('pk')}</defs>${th.tray('pk', B)}${th.bread(g, 'pk')}${th.light('pk', B)}`
+    const breads = drawBatch(th, topBatch({ type: info.type, seed: info.seed, n: info.n, p: info.p, collapsed: info.collapsed, turn }, inner(B)), 'pk');
+    svg.innerHTML = `<defs>${th.defs('pk')}</defs>${th.tray('pk', B)}${breads}${th.light('pk', B)}`
       + `<g class="peek-glow">${th.inside ? th.inside('pk', B) : ''}</g>`;
   }
 
   const peek = {
     get isOpen() { return opened; },
 
-    /** @param {{ type: string, seed: number, p: number, collapsed: boolean }} info */
+    /** @param {{ type: string, seed: number, p: number, collapsed: boolean, n?: number }} info */
     open(info) {
       if (opened) return;
       clearTimeout(settle);

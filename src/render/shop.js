@@ -1,12 +1,13 @@
 // 나만의 베이커리: 계산대 안쪽에서 바라본 가게 한 장면.
 // 위: 가게 창문과 문 (창밖 하늘은 실제 시간을 따른다), 손님은 얼굴 없는 실루엣.
 // 아래: 계산대와 유리 진열장, 그 안의 빵은 위에서 본 모습.
-// 좌표: viewBox 0 0 400 540. 톤(ember/line)마다 같은 구도를 자기 방식으로 그린다.
+// 좌표: viewBox 0 0 400 584. 톤(ember/line)마다 같은 구도를 자기 방식으로 그린다.
 
 import { mulberry32, lerp, clamp } from '../core/util.js';
 import { makeTopBread } from '../bake/top.js';
 
-export const SHOP_VIEW = { w: 400, h: 540 };
+export const SHOP_VIEW = { w: 400, h: 584 };
+const H = SHOP_VIEW.h;
 
 // 구도
 const WIN = { x: 26, y: 46, w: 214, h: 196, r: 10 };   // 창문
@@ -14,8 +15,13 @@ const DOOR = { x: 262, y: 58, w: 108, h: 262 };          // 문 (바닥까지)
 const DOOR_GLASS = { x: 276, y: 74, w: 80, h: 120 };
 const STREET_Y = WIN.y + WIN.h - 16;                      // 창밖 길바닥
 const COUNTER_Y = 318;                                    // 계산대 윗면
-const CASE = { x: 22, y: 342, w: 356, h: 176, r: 18 };   // 유리 진열장
-export const CASE_SLOTS = 6;
+const CASE = { x: 6, y: 340, w: 388, h: 186, r: 18 };   // 진열 자리: 네모 트레이 넷이 한 줄로 놓인다
+// 종류별 네모 트레이 넷 (쿠키, 크루아상, 바게트, 캄파뉴)
+const TRAY_GAP = 5;
+const TRAY_W = (CASE.w - TRAY_GAP * 3) / 4;
+const TRAYS = [0, 1, 2, 3].map((i) => ({ x: CASE.x + i * (TRAY_W + TRAY_GAP), y: CASE.y, w: TRAY_W, h: CASE.h }));
+// 위에서 본 빵 하나의 크기 (배율 1)와 가운데
+const TOP_SIZE = { cookie: [258, 87, 0], croissant: [214, 129, -17], baguette: [229, 62, 0], boule: [189, 183, 0] };
 
 // ---------- 하늘: 시간(0~24)에 따라 ----------
 const SKY = [
@@ -45,28 +51,76 @@ export function skyAt(hour) {
 }
 
 // ---------- 손님 실루엣 ----------
-// 기준점 (0,0)은 몸의 아랫단 가운데. 키 약 150 (머리 꼭대기 y≈-150)
-export function personPath(seed) {
+// 같은 손님은 어디서 보든(창밖·문간·계산대) 체격과 모자가 같다: seed로 정한다
+function build(seed, hat) {
   const rng = mulberry32(seed);
-  const w = lerp(50, 62, rng());           // 어깨 반폭
+  const w = lerp(50, 62, rng());           // 어깨 반폭 (계산대 앞 상반신 기준)
   const neck = lerp(-86, -80, rng());
   const head = lerp(19, 23, rng());
-  const hy = neck - head * 0.95;
-  const body = `M${-w} 0 C${-w} -40 ${-w + 4} -62 ${-w * 0.55} ${neck + 8} C-14 ${neck + 2} -10 ${neck} -8 ${neck} L8 ${neck} C10 ${neck} 14 ${neck + 2} ${w * 0.55} ${neck + 8} C${w - 4} -62 ${w} -40 ${w} 0 Z`;
-  const headD = `M0 ${hy - head} a${head} ${head * 1.08} 0 1 0 0.01 0 Z`;
-  // 모자·머리 모양: 없음 / 베레모 / 올림머리 / 챙모자
-  const kind = Math.floor(rng() * 4);
-  let hat = '';
-  if (kind === 1) hat = `M${-head * 1.15} ${hy - head * 0.55} C${-head * 1.2} ${hy - head * 1.5} ${head * 1.3} ${hy - head * 1.6} ${head * 1.2} ${hy - head * 0.6} Z`;
-  if (kind === 2) hat = `M0 ${hy - head * 1.55} a${head * 0.5} ${head * 0.45} 0 1 0 0.01 0 Z`;
-  if (kind === 3) hat = `M${-head * 1.7} ${hy - head * 0.7} L${head * 1.7} ${hy - head * 0.7} L${head * 1.05} ${hy - head * 0.95} C${head * 0.9} ${hy - head * 1.9} ${-head * 0.9} ${hy - head * 1.9} ${-head * 1.05} ${hy - head * 0.95} Z`;
-  return { d: body + headD + hat, top: hy - head * 1.6 };
+  const roll = Math.floor(rng() * 4);
+  return { w, neck, head, kind: hat ?? roll };
+}
+// 머리와 모자·머리 모양: 없음 / 베레모 / 올림머리 / 챙모자. (cx, hy)는 머리 가운데
+function headAndCap(kind, head, cx, hy) {
+  const H = `M${cx} ${hy - head} a${head} ${head * 1.08} 0 1 0 0.01 0 Z`;
+  let cap = '';
+  if (kind === 1) cap = `M${cx - head * 1.15} ${hy - head * 0.55} C${cx - head * 1.2} ${hy - head * 1.5} ${cx + head * 1.3} ${hy - head * 1.6} ${cx + head * 1.2} ${hy - head * 0.6} Z`;
+  if (kind === 2) cap = `M${cx} ${hy - head * 1.55} a${head * 0.5} ${head * 0.45} 0 1 0 0.01 0 Z`;
+  if (kind === 3) cap = `M${cx - head * 1.7} ${hy - head * 0.7} L${cx + head * 1.7} ${hy - head * 0.7} L${cx + head * 1.05} ${hy - head * 0.95} C${cx + head * 0.9} ${hy - head * 1.9} ${cx - head * 0.9} ${hy - head * 1.9} ${cx - head * 1.05} ${hy - head * 0.95} Z`;
+  return H + cap;
 }
 
-// 걷는 모습 (창밖을 지나갈 때): 다리 두 개를 더한 전신
-function walkerPath(seed) {
-  const p = personPath(seed);
-  return p.d + 'M-34 0 L-20 0 L-14 92 L-30 92 Z M20 0 L34 0 L30 92 L14 92 Z';
+// 계산대 앞 상반신. 기준점 (0,0)은 몸의 아랫단 가운데, 머리 꼭대기 y≈-150
+export function personPath(seed, hat) {
+  const { w, neck, head, kind } = build(seed, hat);
+  const hy = neck - head * 0.95;
+  const body = `M${-w} 0 C${-w} -40 ${-w + 4} -62 ${-w * 0.55} ${neck + 8} C-14 ${neck + 2} -10 ${neck} -8 ${neck} L8 ${neck} C10 ${neck} 14 ${neck + 2} ${w * 0.55} ${neck + 8} C${w - 4} -62 ${w} -40 ${w} 0 Z`;
+  return { d: body + headAndCap(kind, head, 0, hy), top: hy - head * 1.6 };
+}
+
+// 문간에 선 전신 (앞모습). 기준점은 두 발 사이 바닥, 키 약 175.
+// 사람 비례에 맞춘다: 머리는 키의 1/7쯤, 코트는 허벅지 중간까지, 다리는 키의 절반 가까이.
+export function standingPath(seed, hat) {
+  const { w, head, kind } = build(seed, hat);
+  const r = head * 0.6, sw = w * 0.42;   // 머리 반지름, 어깨 반폭
+  const N = -146, hy = N - r - 2, HEM = -70;
+  const neck = `M-4 ${N - 5} L4 ${N - 5} L4 ${N + 3} L-4 ${N + 3} Z`;
+  const coat = `M-6 ${N} L6 ${N} C10 ${N + 1} ${sw - 4} ${N + 3} ${sw} ${N + 8} C${sw + 2} ${N + 12} ${sw + 1} ${N + 22} ${sw} ${N + 34}`
+    + ` L${sw + 2} ${HEM} L${-sw - 2} ${HEM} L${-sw} ${N + 34} C${-sw - 1} ${N + 22} ${-sw - 2} ${N + 12} ${-sw} ${N + 8} C${-sw + 4} ${N + 3} -10 ${N + 1} -6 ${N} Z`;
+  // 팔: 어깨에서 엉덩이께까지 내려온 소매와 손
+  const arm = (k) => `M${k * (sw - 2)} ${N + 9} C${k * (sw + 5)} ${N + 10} ${k * (sw + 8)} ${N + 20} ${k * (sw + 8)} ${N + 40}`
+    + ` L${k * (sw + 7)} -84 L${k * (sw + 1)} -84 L${k * (sw + 1)} ${N + 40} Z M${k * (sw + 4)} -79 a4.5 5 0 1 0 0.01 0 Z`;
+  // 다리: 위는 굵고 발목으로 갈수록 가늘게, 두 다리 사이 틈
+  const leg = (k) => `M${k * sw * 0.8} ${HEM - 2} L${k * 1.5} ${HEM - 2} L${k * 2.5} -6 L${k * (sw * 0.8 - 5)} -6 Z`;
+  const shoe = (k) => `M${k * 2} 0 L${k * 2} -7 L${k * 9} -7 Q${k * 17} -7 ${k * 17} 0 Z`;
+  const detail = `M0 ${N + 4} L0 ${HEM} M${sw + 1} ${N + 40} L${sw + 1} -84 M${-sw - 1} ${N + 40} L${-sw - 1} -84`;
+  return { d: neck + coat + arm(1) + arm(-1) + leg(1) + leg(-1) + shoe(1) + shoe(-1) + headAndCap(kind, r, 0, hy), detail };
+}
+
+// 창밖을 걷는 옆모습 (오른쪽으로). 걸음 두 장면을 번갈아 보여 준다. 기준점은 발 밑, 키 약 170
+export function walkerFrames(seed, hat) {
+  const { head, kind } = build(seed, hat);
+  const N = -124, hy = N - head * 0.9;
+  const headD = headAndCap(kind, head, 3, hy) + `M${3 + head * 0.9} ${hy + 1} a3.2 3.2 0 1 0 0.01 0 Z`; // 코
+  const body = `M-9 ${N + 2} C6 ${N - 2} 16 ${N + 4} 17 ${N + 20} L19 -64 C19 -57 -17 -57 -17 -64 L-14 ${N + 20} C-14 ${N + 8} -12 ${N + 4} -9 ${N + 2} Z`
+    + `M-3 ${N - 4} L7 ${N - 4} L7 ${N + 4} L-3 ${N + 4} Z`;
+  const leg = (hx, kx, ky, fx) => `M${hx} -62 Q${kx} ${ky} ${fx} -3 L${fx + 9} -2`;
+  const arm = (ex, ey, hx, hy2) => `M3 ${N + 12} Q${ex} ${ey} ${hx} ${hy2}`;
+  return {
+    body, head: headD,
+    a: { legs: leg(3, 13, -32, 20) + leg(-3, -9, -30, -20), arms: arm(-8, -96, -15, -78) + arm(14, -98, 18, -80), lift: 0 },
+    b: { legs: leg(2, 6, -32, 2) + leg(-2, -4, -30, -7), arms: arm(4, -92, 6, -72) + arm(0, -92, 2, -72), lift: -2 },
+  };
+}
+
+function walker(who, color) {
+  const f = walkerFrames(who.seed, who.hat);
+  const frame = (k, x) => `<g class="wf wf-${k}" transform="translate(0 ${x.lift})">
+      <path d="${f.body}${f.head}" fill="${color}"/>
+      <path d="${x.legs}" fill="none" stroke="${color}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="${x.arms}" fill="none" stroke="${color}" stroke-width="7.5" stroke-linecap="round"/>
+    </g>`;
+  return frame('a', f.a) + frame('b', f.b);
 }
 
 // ---------- 공통 조각 ----------
@@ -85,25 +139,32 @@ function buildings(rng) {
 }
 
 // 말풍선: 낱말 단위로 두 줄까지 감싼다. 글자 폭은 대략 0.9em으로 어림
-function wrap(text, max) {
-  const words = text.split(' '), lines = [''];
-  for (const w of words) {
+// 글자 폭 어림 (em): 한중일 글자는 1, 나머지는 0.56
+const em = (str) => [...str].reduce((n, c) => n + (/[\u1100-\u11ff\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(c) ? 1 : 0.56), 0);
+// 줄 바꾸기: 띄어쓰기에서, 띄어쓰기가 없는 말(일본어·중국어)은 글자에서. maxEm 폭을 넘지 않게
+function wrap(text, maxEm) {
+  const tokens = /\s/.test(text) ? text.split(/\s+/).map((w, i) => (i ? ' ' : '') + w) : [...text];
+  const lines = [''];
+  for (const tok of tokens) {
     const cur = lines[lines.length - 1];
-    if (cur && (cur + ' ' + w).length > max) lines.push(w);
-    else lines[lines.length - 1] = cur ? cur + ' ' + w : w;
+    if (cur && em(cur + tok) > maxEm) lines.push(tok.trimStart());
+    else lines[lines.length - 1] = cur + tok;
   }
   return lines;
 }
-function bubble(text, headX, headTop, ember, u, ink) {
-  const fs = 13, lh = 18, lines = wrap(text, 14);
-  const w = Math.max(...lines.map((l) => l.length)) * fs * 0.92 + 30;
+/** 문장 나누기: 마침표·물음표·느낌표 뒤 띄어쓰기에서, 。！？ 뒤에서는 바로 끊는다. 말줄임표(… ...) 뒤에서는 끊지 않는다 */
+export const sentences = (text) => text.split(/(?<=[^.…][.?!]|[?!])\s+|(?<=[。！？])(?=[^。！？」』）])/).map((x) => x.trim()).filter(Boolean);
+
+function bubble(text, headX, headTop, ember, u, ink, k = 0) {
+  const fs = 13, lh = 18, lines = wrap(text, 14.5);
+  const w = Math.max(...lines.map(em)) * fs + 30;
   const h = lines.length * lh + 18;
   const x = Math.min(392 - w, headX + 30), y = Math.max(10, headTop - h - 8);
   const tx = Math.max(x + 18, headX + 14), ty = headTop + 6; // 꼬리 끝
   const body = `M${x + 12} ${y} H${x + w - 12} Q${x + w} ${y} ${x + w} ${y + 12} V${y + h - 12} Q${x + w} ${y + h} ${x + w - 12} ${y + h}`
     + ` H${tx + 18} L${tx} ${ty} L${tx + 6} ${y + h} H${x + 12} Q${x} ${y + h} ${x} ${y + h - 12} V${y + 12} Q${x} ${y} ${x + 12} ${y} Z`;
   const text_ = lines.map((l, i) => `<tspan x="${(x + w / 2).toFixed(1)}" y="${(y + 9 + lh * (i + 0.78)).toFixed(1)}">${l}</tspan>`).join('');
-  return `<g class="say">
+  return `<g class="say" data-k="${k}" ${k ? 'visibility="hidden"' : ''}>
     ${ember
       ? `<path d="${body}" fill="#f4e6d2" transform="translate(0 2)" opacity=".25" style="filter:blur(2px)"/><path d="${body}" fill="#f4e6d2"/>`
       : `<path d="${body}" fill="#fffdf8" stroke="${ink}" stroke-width="1.4" stroke-linejoin="round" filter="url(#${u}-wob)"/>`}
@@ -111,15 +172,39 @@ function bubble(text, headX, headTop, ember, u, ink) {
   </g>`;
 }
 
+// 금고: 동전 하나와 매출 숫자. 팔면 "+값"이 떠올랐다 사라진다
+function till(total, gain, ember, ink) {
+  const y = COUNTER_Y + 17, x = 374;
+  const coin = ember ? '#e0b26a' : '#f2d9a8';
+  return `<g class="till">
+    <text x="${x}" y="${y}" text-anchor="end" font-size="13" font-family="var(--font-serif)" fill="${ember ? '#f2e3cf' : ink}" style="font-variant-numeric:tabular-nums">${total.toLocaleString()}</text>
+    <circle cx="${x - String(total.toLocaleString()).length * 7.6 - 12}" cy="${y - 4.5}" r="5.5" fill="${coin}" ${ember ? '' : `stroke="${ink}" stroke-width="1"`}/>
+    <circle cx="${x - String(total.toLocaleString()).length * 7.6 - 12}" cy="${y - 4.5}" r="2.6" fill="none" stroke="${ember ? '#a8783e' : ink}" stroke-width=".8" opacity=".7"/>
+    ${gain ? `<text class="gain" x="${x}" y="${y - 16}" text-anchor="end" font-size="14" font-style="italic" font-family="var(--font-serif)" fill="${ember ? '#ffc98a' : '#c0562a'}">+${gain}</text>` : ''}
+  </g>`;
+}
+
+// "지금은 없어요": 찾는 빵이 없을 때 손님에게 답하는 말. 계산대 띠 왼쪽의 작은 알약
+function sayNo(label, ember, ink, u) {
+  const w = em(label) * 13 + 34, h = 28, x = 200 - w / 2, y = CASE.y + CASE.h + 18;
+  return `<g class="say-no" role="button" tabindex="-1">
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="${ember ? 'rgba(244,230,210,.12)' : '#fbf7ef'}" ${ember ? '' : `stroke="${ink}" stroke-width="1.1" filter="url(#${u}-wob)"`}/>
+    <text x="200" y="${y + 18.5}" text-anchor="middle" font-size="13" font-family="var(--font-sans)" fill="${ember ? '#f2e3cf' : ink}">${label}</text>
+  </g>`;
+}
+
 /**
  * 가게 장면.
  * @param {any} theme  ember | line 톤 객체 (defs, bread 사용)
  * @param {string} u   이 SVG 안에서 쓸 고유 id 앞부분
- * @param {{ hour: number, open: boolean, breads: { type: string, seed: number, p: number, collapsed?: boolean }[], customer?: number, line?: string }} o
+ * @param {{ hour: number, open: boolean,
+ *   trays?: { type: string, piles: { key: string, type: string, stale: boolean, n: number, label?: string, breads: { type: string, seed: number, p: number, collapsed?: boolean }[] }[] }[],
+ *   who?: { seed: number, hat?: number, size?: number }, line?: string, till?: number, gain?: number, noLabel?: string }} o
  */
 export function shopMarkup(theme, u, o) {
   const sky = skyAt(o.hour);
   const ember = theme.id === 'ember';
+  const who = o.who ?? { seed: 1 }, size = who.size ?? 1;
   const rng = mulberry32(7);
   const bld = buildings(rng);
   const ink = ember ? '#e9d9c8' : '#2b2521';
@@ -152,18 +237,18 @@ export function shopMarkup(theme, u, o) {
       </g>
       ${sky.lamps ? `<circle cx="192" cy="${WIN.y + 30}" r="${ember ? 34 : 26}" fill="url(#${u}-slamp)"/>` : ''}
       <!-- 지나가는 손님 (창밖) -->
-      <g class="cust cust-street" style="--y:${STREET_Y + 2}px"><path d="${walkerPath(o.customer ?? 1)}" fill="${sil}" transform="translate(0 ${STREET_Y - 27}) scale(.3)" ${ember ? '' : 'opacity=".85"'}/></g>
+      <g class="cust cust-street"><g transform="translate(0 ${STREET_Y + 1}) scale(${0.3 * size})" ${ember ? '' : 'opacity=".85"'}>${walker(who, sil)}</g></g>
     </g>`;
 
   // 가게 안쪽 벽과 천장 조명
   const wall = ember
-    ? `<rect width="400" height="540" fill="${E.board}"/>
+    ? `<rect width="400" height="${H}" fill="${E.board}"/>
        <rect width="400" height="${COUNTER_Y}" fill="url(#${u}-sroom)"/>
        <!-- 창 아래 판벽: 세로 널빤지 -->
        <rect x="0" y="${WIN.y + WIN.h + 8}" width="${DOOR.x - 8}" height="${COUNTER_Y - WIN.y - WIN.h - 8}" fill="${E.panel}"/>
        <path d="${Array.from({ length: 12 }, (_, i) => `M${12 + i * 20} ${WIN.y + WIN.h + 10} V${COUNTER_Y}`).join(' ')}" stroke="#1c120c" stroke-width="1.4"/>
        <rect x="0" y="${WIN.y + WIN.h + 8}" width="${DOOR.x - 8}" height="3" fill="${E.woodLo}"/>`
-    : `<rect width="400" height="540" fill="#f6f0e5"/>
+    : `<rect width="400" height="${H}" fill="#f6f0e5"/>
        <rect x="0" y="0" width="400" height="${COUNTER_Y}" fill="url(#${u}-sroom)" filter="url(#${u}-wash)" opacity=".55"/>`;
 
   const frame = ember
@@ -191,8 +276,8 @@ export function shopMarkup(theme, u, o) {
        <path d="M${DOOR.x + 14} ${DOOR_GLASS.y + DOOR_GLASS.h + 100} h${DOOR.w - 28}" stroke="${E.woodHi}" stroke-width="1" opacity=".5"/>
        <circle cx="${DOOR.x + 16}" cy="${DOOR.y + 150}" r="3.8" fill="${E.brass}"/>
        <g class="sign"><path d="M${DOOR.x + 34} ${DOOR_GLASS.y + 22} L${DOOR.x + 54} ${DOOR_GLASS.y + 6} L${DOOR.x + 74} ${DOOR_GLASS.y + 22}" fill="none" stroke="#7a6252" stroke-width="1"/>
-         <rect x="${DOOR.x + 24}" y="${DOOR_GLASS.y + 22}" width="60" height="22" rx="4" fill="${o.open ? '#f2e3cf' : '#3a2a21'}"/>
-         <text x="${DOOR.x + 54}" y="${DOOR_GLASS.y + 37}" text-anchor="middle" font-size="${o.open ? 11 : 9}" letter-spacing="2" fill="${o.open ? '#3a2a21' : '#f2b27a'}" font-family="var(--font-sans)" font-weight="600">${sign}</text></g>`
+         <rect x="${DOOR.x + 24}" y="${DOOR_GLASS.y + 22}" width="60" height="22" rx="4" fill="${o.open ? '#4a3022' : '#2e1f17'}" stroke="${E.woodLo}" stroke-width="1"/>
+         <text x="${DOOR.x + 54}" y="${DOOR_GLASS.y + 37}" text-anchor="middle" font-size="${o.open ? 11 : 9}" letter-spacing="2" fill="${o.open ? '#d9b98e' : '#c98a5a'}" font-family="var(--font-sans)" font-weight="600">${sign}</text></g>`
     : `${outside('dg')}
        <g filter="url(#${u}-wob)" fill="none" stroke="${ink}" stroke-linecap="round">
         <path d="M${DOOR.x} ${DOOR.y + DOOR.h} V${DOOR.y + 6} q0 -6 6 -6 H${DOOR.x + DOOR.w - 6} q6 0 6 6 V${DOOR.y + DOOR.h}" stroke-width="1.7"/>
@@ -212,8 +297,8 @@ export function shopMarkup(theme, u, o) {
     </g>`;
 
   // 계산대 앞에 선 손님 (계산대 뒤로 아랫몸이 가려진다)
-  const P = personPath(o.customer ?? 1);
-  const atCounter = `<g class="cust cust-counter" transform="translate(150 ${COUNTER_Y + 8})">
+  const P = personPath(who.seed, who.hat), SP = standingPath(who.seed, who.hat);
+  const atCounter = `<g class="cust cust-counter" transform="translate(150 ${COUNTER_Y + 8}) scale(${size})">
       ${ember
         ? `<path d="${P.d}" fill="${sil}"/><path d="${P.d}" fill="none" stroke="url(#${u}-srim)" stroke-width="2.6"/>`
         : `<g filter="url(#${u}-wob)"><path d="${P.d}" fill="#e9e0d1" stroke="${ink}" stroke-width="1.6"/></g>`}
@@ -224,62 +309,84 @@ export function shopMarkup(theme, u, o) {
   const atDoorway = `<g class="cust cust-in">
       ${outside('dw')}
       <rect x="${DOOR.x}" y="${DOOR.y}" width="${DOOR.w}" height="${DOOR.h}" fill="${ember ? '#000' : '#f6f0e5'}" opacity="${ember ? 0.12 : 0.25}"/>
-      <g transform="translate(${DOOR.x + 62} ${COUNTER_Y + 4}) scale(.74)">
+      <g transform="translate(${DOOR.x + 60} ${DOOR.y + DOOR.h - 3}) scale(${0.98 * size})">
         ${ember
-          ? `<path d="${P.d}" fill="${sil}"/><path d="${P.d}" fill="none" stroke="url(#${u}-srim)" stroke-width="3"/>`
-          : `<g filter="url(#${u}-wob)"><path d="${P.d}" fill="#e9e0d1" stroke="${ink}" stroke-width="2"/></g>`}
+          ? `<path d="${SP.d}" fill="${sil}"/><path d="${SP.d}" fill="none" stroke="url(#${u}-srim)" stroke-width="2.6"/>`
+          : `<g filter="url(#${u}-wob)"><path d="${SP.d}" fill="#e9e0d1" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/>
+             <path d="${SP.detail}" fill="none" stroke="${ink}" stroke-width="1.2" opacity=".6"/></g>`}
       </g>
       ${ember
         ? `<path d="${leaf} Z" fill="${E.wood}"/><path d="${leaf} Z" fill="#000" opacity=".25"/><path d="M${DOOR.x + 30} ${DOOR.y + 14} V${DOOR.y + DOOR.h - 6}" stroke="${E.woodHi}" stroke-width="1.2" opacity=".6"/>`
         : `<path d="${leaf} Z" fill="#fbf7ef" stroke="${ink}" stroke-width="1.5" stroke-linejoin="round" filter="url(#${u}-wob)"/>`}
     </g>`;
   // 문 유리 너머로 들어오는 손님
-  const atDoor = `<g clip-path="url(#${u}-sdg)"><g class="cust cust-door" transform="translate(${DOOR.x + 54} ${DOOR_GLASS.y + DOOR_GLASS.h + 30}) scale(.62)">
+  const atDoor = `<g clip-path="url(#${u}-sdg)"><g class="cust cust-door" transform="translate(${DOOR.x + 54} ${DOOR_GLASS.y + DOOR_GLASS.h + 30}) scale(${0.62 * size})">
       <path d="${P.d}" fill="${sil}" ${ember ? '' : 'opacity=".85"'}/></g></g>`;
 
   // 계산대와 유리 진열장
   const counter = ember
-    ? `<rect x="0" y="${COUNTER_Y}" width="400" height="${540 - COUNTER_Y}" fill="${E.board}"/>
+    ? `<rect x="0" y="${COUNTER_Y}" width="400" height="${H - COUNTER_Y}" fill="${E.board}"/>
        <rect x="0" y="${COUNTER_Y - 7}" width="400" height="16" fill="${E.wood}"/>
        <rect x="0" y="${COUNTER_Y - 7}" width="400" height="2.5" fill="${E.woodHi}"/>
        <rect x="0" y="${COUNTER_Y + 7}" width="400" height="3" fill="#1a110b" opacity=".7"/>`
-    : `<rect x="0" y="${COUNTER_Y}" width="400" height="${540 - COUNTER_Y}" fill="#efe6d6"/>
+    : `<rect x="0" y="${COUNTER_Y}" width="400" height="${H - COUNTER_Y}" fill="#efe6d6"/>
        <g filter="url(#${u}-wob)" stroke="${ink}" fill="none" stroke-linecap="round">
         <path d="M-4 ${COUNTER_Y - 6} H404 M-4 ${COUNTER_Y + 8} H404" stroke-width="1.6"/>
         <path d="M30 ${COUNTER_Y + 1} h60 M150 ${COUNTER_Y + 2} h90 M300 ${COUNTER_Y} h50" stroke-width=".6" opacity=".45"/>
        </g>`;
 
-  const cols = 3, cw = (CASE.w - 36) / cols, ch = (CASE.h - 30) / 2;
-  const slots = o.breads.slice(0, CASE_SLOTS).map((b, i) => {
-    const cx = CASE.x + 18 + cw * (i % cols) + cw / 2, cy = CASE.y + 15 + ch * Math.floor(i / cols) + ch / 2;
-    const g = makeTopBread(b.type, b.seed, b.p, { collapsed: b.collapsed });
-    const s = b.type === 'boule' ? 0.3 : b.type === 'cookie' ? 0.3 : 0.36;
-    return `<g class="case-bread" data-i="${i}" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) scale(${s})">${theme.bread(g, u + 'b')}</g>`;
-  }).join('');
-  const glass = ember
-    ? `${R(CASE, `fill="${E.woodLo}" stroke="${E.brass}" stroke-width="2"`)}
-       ${R({ x: CASE.x + 8, y: CASE.y + 8, w: CASE.w - 16, h: CASE.h - 16, r: 12 }, `fill="${E.glassIn}" stroke="#1a110b" stroke-width="1.5"`)}
-       <rect x="${CASE.x + 8}" y="${CASE.y + 8}" width="${CASE.w - 16}" height="${CASE.h - 16}" rx="12" fill="url(#${u}-scaselight)"/>
-       ${slots}
-       <g clip-path="url(#${u}-scase)"><path d="M${CASE.x + 40} ${CASE.y} l60 0 l-90 ${CASE.h} l-60 0 Z M${CASE.x + 130} ${CASE.y} l18 0 l-90 ${CASE.h} l-18 0 Z" fill="#fff" opacity=".06"/></g>
-       ${R({ x: CASE.x + 8, y: CASE.y + 8, w: CASE.w - 16, h: 1.5, r: 1 }, 'fill="#fff" opacity=".18"')}`
-    : `<g filter="url(#${u}-wob)" stroke="${ink}" fill="none" stroke-linejoin="round">
-        ${R(CASE, 'fill="#fbf7ef" stroke-width="1.7"')}
-        ${R({ x: CASE.x + 8, y: CASE.y + 8, w: CASE.w - 16, h: CASE.h - 16, r: 12 }, 'stroke-width=".9" opacity=".6"')}
-       </g>
-       ${slots}
-       <g clip-path="url(#${u}-scase)" filter="url(#${u}-wob)" stroke="${ink}" stroke-linecap="round" opacity=".35">
-        <path d="M${CASE.x + 50} ${CASE.y + 4} l-34 64 M${CASE.x + 66} ${CASE.y + 4} l-20 38 M${CASE.x + 300} ${CASE.y + CASE.h - 8} l24 -46" stroke-width="1"/>
+  // 네모 나무 트레이와 무더기. 트레이 안에서 무더기는 위아래로, 같은 빵은 두세 개만 겹쳐 그리고 "×n"
+  const woodTray = (T) => ember
+    ? `<rect x="${T.x + 1}" y="${T.y + 5}" width="${T.w}" height="${T.h}" rx="9" fill="#000" opacity=".32"/>
+       <rect x="${T.x}" y="${T.y}" width="${T.w}" height="${T.h}" rx="9" fill="${E.woodLo}"/>
+       <rect x="${T.x + 4}" y="${T.y + 4}" width="${T.w - 8}" height="${T.h - 8}" rx="6" fill="url(#${u}-swood)"/>
+       <rect x="${T.x + 4}" y="${T.y + 4}" width="${T.w - 8}" height="${T.h - 8}" rx="6" fill="none" stroke="${E.woodHi}" stroke-width=".8" opacity=".45"/>
+       <path d="M${T.x + 14} ${T.y + 8} V${T.y + T.h - 8} M${T.x + T.w / 2 + 3} ${T.y + 8} V${T.y + T.h - 8} M${T.x + T.w - 16} ${T.y + 8} V${T.y + T.h - 8}" stroke="${E.woodLo}" stroke-width=".8" opacity=".3"/>`
+    : `<g filter="url(#${u}-wob)" fill="none" stroke="${ink}" stroke-linecap="round">
+        <rect x="${T.x}" y="${T.y}" width="${T.w}" height="${T.h}" rx="9" fill="#f2e3c8" stroke-width="1.5"/>
+        <rect x="${T.x + 5}" y="${T.y + 5}" width="${T.w - 10}" height="${T.h - 10}" rx="6" stroke-width=".8" opacity=".55"/>
+        <path d="M${T.x + 16} ${T.y + 12} V${T.y + T.h - 30} M${T.x + T.w - 18} ${T.y + 30} V${T.y + T.h - 12}" stroke-width=".6" opacity=".3"/>
        </g>`;
+  const badge = (x, y, n) => {
+    const w = String(n).length * 7 + 16;
+    return `<g class="pile-n" pointer-events="none">
+      <rect x="${(x - w / 2).toFixed(1)}" y="${(y - 9).toFixed(1)}" width="${w}" height="17" rx="8.5" fill="${ember ? 'rgba(20,12,8,.78)' : '#fffdf8'}" ${ember ? '' : `stroke="${ink}" stroke-width=".9"`}/>
+      <text x="${x.toFixed(1)}" y="${(y + 3.6).toFixed(1)}" text-anchor="middle" font-size="10.5" font-family="var(--font-sans)" font-weight="600" fill="${ember ? '#f2e3cf' : ink}" style="font-variant-numeric:tabular-nums">×${n}</text>
+    </g>`;
+  };
+  const slots = (o.trays ?? []).map((tr, ti) => {
+    const T = TRAYS[ti];
+    const np = Math.max(1, Math.min(4, tr.piles.length));
+    const cellH = (T.h - 12) / np, cx = T.x + T.w / 2;
+    const piles = tr.piles.slice(0, 4).map((p, pi) => {
+      const [uw, uh, oy] = TOP_SIZE[p.type] ?? [200, 120, 0];
+      const s0 = Math.min((T.w - 14) / uw, (cellH - 10) / uh, 0.5) * 0.94;
+      const cy = T.y + 6 + cellH * (pi + 0.5);
+      // 위에 보이는 두세 개 (마지막이 맨 앞). 쿠키는 한 판에 여러 알이라 둘까지만
+      const show = p.breads.slice(p.type === 'cookie' ? -2 : -3);
+      const stack = show.map((b, i) => {
+        const k = show.length - 1 - i; // 뒤에 있을수록 살짝 비켜서 기울어진다
+        const g = makeTopBread(b.type, b.seed, b.p, { collapsed: b.collapsed });
+        return `<g transform="translate(${(k * 4).toFixed(1)} ${(-k * 3.5).toFixed(1)}) rotate(${k * 9 - 3}) scale(${s0.toFixed(3)}) translate(0 ${-oy})">${theme.bread(g, u + 'b')}</g>`;
+      }).join('');
+      return `<g class="case-pile${p.stale ? ' stale' : ''}" data-key="${p.key}" role="button" tabindex="-1" aria-label="${p.label ?? ''}" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)})">
+          <rect x="${(-T.w / 2 + 4).toFixed(1)}" y="${(-cellH / 2).toFixed(1)}" width="${T.w - 8}" height="${cellH.toFixed(1)}" fill="transparent"/>${stack}
+        </g>${p.n > 1 ? badge(T.x + T.w - 18, cy + Math.min(cellH / 2 - 10, uh * s0 / 2 + 4), p.n) : ''}`;
+    }).join('');
+    return `<g class="case-tray" data-type="${tr.type}">${woodTray(T)}${piles}</g>`;
+  }).join('');
+
+  const glass = slots;
 
   // 손님의 말: 머리 옆 말풍선 (꼬리는 머리 쪽으로)
-  const say = o.line ? bubble(o.line, 150, COUNTER_Y + 8 + P.top, ember, u, ink) : '';
+  // 문장이 여럿이면 말풍선도 여럿: 같은 자리에 차례로 하나씩 (typeOut이 넘긴다)
+  const say = o.line ? sentences(o.line).map((t, i) => bubble(t, 150, COUNTER_Y + 8 + P.top * size, ember, u, ink, i)).join('') : '';
 
   // 천장 조명이 비추는 가게 안 (Ember)
   const lamp = ember
     ? `<path d="M200 0 V16" stroke="#3a2a21" stroke-width="1.5"/><path d="M186 26 q14 -14 28 0 Z" fill="#3a2a21"/>
        <ellipse cx="200" cy="27" rx="5" ry="2" fill="#ffd59a"/>
-       <rect width="400" height="540" fill="url(#${u}-spendant)" style="mix-blend-mode:screen" pointer-events="none"/>`
+       <rect width="400" height="${H}" fill="url(#${u}-spendant)" style="mix-blend-mode:screen" pointer-events="none"/>`
     : `<g filter="url(#${u}-wob)" stroke="${ink}" fill="none"><path d="M200 0 V16" stroke-width="1"/><path d="M186 26 q14 -14 28 0 Z" fill="#f2d9a8" stroke-width="1.2"/></g>`;
 
   return `
@@ -291,13 +398,12 @@ export function shopMarkup(theme, u, o) {
       <radialGradient id="${u}-slamp"><stop offset="0" stop-color="#ffd08a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd08a" stop-opacity="0"/></radialGradient>
       <radialGradient id="${u}-sroom" cx="50%" cy="0%" r="90%"><stop offset="0" stop-color="${ember ? E.wallHi : '#f2c79a'}"/><stop offset="1" stop-color="${ember ? E.wall : '#f6f0e5'}"/></radialGradient>
       <radialGradient id="${u}-spendant" cx="50%" cy="5%" r="75%"><stop offset="0" stop-color="#ff9a52" stop-opacity=".2"/><stop offset="1" stop-color="#ff9a52" stop-opacity="0"/></radialGradient>
-      <linearGradient id="${u}-scaselight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf8f" stop-opacity=".16"/><stop offset="1" stop-color="#ffcf8f" stop-opacity="0"/></linearGradient>
+      <linearGradient id="${u}-swood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a8744c"/><stop offset="1" stop-color="#7f5234"/></linearGradient>
       <linearGradient id="${u}-sdoor" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".08"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient>
       <linearGradient id="${u}-srim" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffb867" stop-opacity=".55"/><stop offset=".35" stop-color="#ffb867" stop-opacity="0"/></linearGradient>
       <clipPath id="${u}-swin">${R(WIN)}</clipPath>
       <clipPath id="${u}-sdw">${R(DW)}</clipPath>
       <clipPath id="${u}-sdg">${R({ ...DOOR_GLASS, r: 4 })}</clipPath>
-      <clipPath id="${u}-scase">${R(CASE)}</clipPath>
     </defs>
     ${wall}
     ${outside('win')}
@@ -310,5 +416,53 @@ export function shopMarkup(theme, u, o) {
     ${atCounter}
     ${counter}
     ${glass}
+    ${o.till == null ? '' : till(o.till, o.gain, ember, ink)}
+    ${o.noLabel ? sayNo(o.noLabel, ember, ink, u) : ''}
     ${say}`;
+}
+
+/**
+ * 말풍선 글자를 한 글자씩 찍는다 (말풍선 크기는 처음부터 다 잡혀 있다).
+ * 문장이 여럿이면 하나를 다 찍고 잠시 뒤 다음 말풍선으로 바꿔 띄운다.
+ * 장면이 다시 그려져 말풍선이 바뀌면 알아서 멈춘다.
+ * @param {Element} root  가게 SVG
+ * @param {number} [delay] 시작까지 기다릴 ms (말풍선이 나타나는 시간)
+ * @returns {Promise<void>} 마지막 말풍선까지 다 찍으면
+ */
+export function typeOut(root, delay = 0) {
+  const bubbles = [...root.querySelectorAll('.say')];
+  if (!bubbles.length) return Promise.resolve();
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wait = (ms) => new Promise((r) => setTimeout(r, reduce ? Math.min(ms, 900) : ms));
+  const alive = () => bubbles[0].isConnected;
+  const spansOf = (b) => [...b.querySelectorAll('tspan')];
+  const full = bubbles.map((b) => spansOf(b).map((t) => t.textContent ?? ''));
+  bubbles.forEach((b) => spansOf(b).forEach((t) => { t.textContent = ''; }));
+
+  async function type(b, k) {
+    const spans = spansOf(b);
+    if (reduce) { spans.forEach((t, i) => { t.textContent = full[k][i]; }); return; }
+    for (let i = 0; i < spans.length; i++) {
+      const chars = [...full[k][i]];
+      for (let n = 1; n <= chars.length; n++) {
+        if (!alive()) return;
+        spans[i].textContent = chars.slice(0, n).join('');
+        await wait(/[,…]/.test(chars[n - 1]) ? 160 : 42); // 쉼표·말줄임표에서는 잠깐 쉰다
+      }
+    }
+  }
+  return (async () => {
+    await wait(delay);
+    for (let k = 0; k < bubbles.length && alive(); k++) {
+      if (k) {
+        await wait(650);                             // 앞 문장을 읽을 틈
+        if (!alive()) return;
+        bubbles[k - 1].setAttribute('visibility', 'hidden');
+        bubbles[k].setAttribute('visibility', 'visible');
+        bubbles[k].classList.add('next');
+        await wait(120);
+      }
+      await type(bubbles[k], k);
+    }
+  })();
 }

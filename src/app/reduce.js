@@ -2,6 +2,7 @@
 // DOM, 소리, 저장소를 건드리지 않으니 node 테스트에서 그대로 돌린다.
 
 import * as S from '../bake/session.js';
+import { affordable, batchCost } from '../bake/batch.js';
 
 /** @typedef {import('../types.js').Data} Data */
 /** @typedef {import('../types.js').Action} Action */
@@ -38,9 +39,15 @@ export function reduce(data, action, now) {
       if (S.isActive(data.session)) break;
       const st = data.settings;
       const type = st.lastType;
+      // 여러 개 굽기는 켠 사람만. 반죽값은 굽기를 시작할 때 금고에서 빠진다 (모자라면 살 수 있는 만큼만)
+      const till = data.till || 0;
+      const count = st.batch ? affordable(type, st.minutes[type], till, Math.round(action.count || 1)) : 1;
+      const cost = batchCost(st.minutes[type], count);
       next = {
         ...data,
+        till: till - cost,
         session: S.startBake({
+          count,
           type,
           seed: action.seed,
           label: (action.label || '').trim(),
@@ -51,6 +58,11 @@ export function reduce(data, action, now) {
       fx('dial');
       break;
     }
+
+    // 다음 판에 올릴 반죽 수 (종류마다 기억한다)
+    case 'count':
+      next = { ...data, settings: { ...data.settings, counts: { ...data.settings.counts, [action.bread]: Math.max(1, Math.round(action.n)) } } };
+      break;
 
     case 'pick':
       next = { ...data, settings: { ...data.settings, lastType: action.bread } };
@@ -96,10 +108,25 @@ export function reduce(data, action, now) {
     // 진열대의 빵 버리기 / 되돌리기. 기록은 남기고 결말(fate)만 바꾼다
     case 'fate': {
       const i = data.bakes.findIndex((b) => b.id === action.id);
-      if (i < 0) { save = false; break; }
+      // 하나라도 판 판은 기록으로 남는다: 버릴 수 없다
+      if (i < 0 || (action.fate === 'discarded' && soldOf(data.bakes[i]) > 0)) { save = false; break; }
       const bakes = data.bakes.slice();
       bakes[i] = { ...bakes[i], fate: action.fate };
       next = { ...data, bakes };
+      break;
+    }
+
+    // 가게에서 빵 팔기: 진열장에 남은 빵(결말 없음)만. 판 기록을 더하고, 한 판을 다 팔면 팔림
+    case 'sell': {
+      const i = data.bakes.findIndex((b) => b.id === action.id);
+      const b = data.bakes[i];
+      const n = Math.max(1, Math.round(action.n || 1));
+      if (!b || b.fate || b.result === 'raw' || !(action.amount > 0) || leftOf(b) < n) { save = false; break; }
+      const bakes = data.bakes.slice();
+      const sales = [...(b.sales || []), { to: action.to, n, amount: Math.round(action.amount), at: now }];
+      bakes[i] = { ...b, sales, fate: leftOf({ ...b, sales }) === 0 ? 'sold' : null };
+      next = { ...data, bakes, till: (data.till || 0) + Math.round(action.amount) };
+      fx('coin');
       break;
     }
 
@@ -141,6 +168,11 @@ function settle(prev, data, now, effects, fx) {
   }
   return data;
 }
+
+/** 판에서 팔린 개수 @param {import('../types.js').Bake} b */
+export const soldOf = (b) => (b.sales || []).reduce((n, s) => n + s.n, 0);
+/** 판에 남은 개수 (진열장에 놓일 수) @param {import('../types.js').Bake} b */
+export const leftOf = (b) => Math.max(0, (b.count || 1) - soldOf(b));
 
 // 'minutes.cookie' 같은 경로로 설정 하나를 바꾼 새 객체
 export function setPath(obj, path, value) {

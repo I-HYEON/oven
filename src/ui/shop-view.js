@@ -1,0 +1,216 @@
+// 나만의 베이커리 화면: 계산대 너머 가게. 진열장에는 진열대에서 아직 안 팔린 빵이 놓이고,
+// 손님이 한 명씩 들어와 찾는 빵을 말한다. 진열장의 빵을 눌러 건네거나 "지금은 없어요"라고 답한다.
+// 오븐이 켜져 있는 동안은 문을 닫는다(손님이 오지 않는다). 가게 화면을 떠나면 손님도 떠난다.
+
+import { shopMarkup, typeOut, SHOP_VIEW } from '../render/shop.js';
+import { nextCustomer, offer, groupCase } from '../shop/rules.js';
+import { soldOf, leftOf } from '../app/reduce.js';
+import { unitSeed } from '../bake/batch.js';
+import * as S from '../bake/session.js';
+import { mulberry32 } from '../core/util.js';
+import { t, fmtClock } from '../i18n/index.js';
+
+const DAY = 86400000;
+const { localDay } = S;
+const midnight = (/** @type {string} */ day) => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
+
+// 결과별 생김새: 덜 꺼낸 빵은 덜 구워진 색으로
+const LOOK_P = { golden: 1, uneven: 1, early: 0.8, underbaked: 0.45, collapsed: 0.6, raw: 0.1 };
+// 손님이 들어오는 단계 (ms): 창밖을 지나 → 문 유리 너머 → 문을 열고 → 계산대
+const STEPS = [['street', 2600], ['door', 1500], ['enter', 1600]];
+
+/**
+ * @param {HTMLElement} root  가게 화면 자리
+ * @param {{ data: import('../types.js').Data, dispatch: Function, subscribe: Function }} app
+ * @param {() => any} theme
+ * @param {{ toOven: () => void }} nav
+ */
+export function createShopView(root, app, theme, nav) {
+  root.innerHTML = `
+    <button class="shop-back" type="button" hidden></button>
+    <div class="shop-scene" data-phase="gone">
+      <svg class="shop-svg" viewBox="0 0 ${SHOP_VIEW.w} ${SHOP_VIEW.h}" role="img"></svg>
+    </div>
+    <p class="shop-note" aria-live="polite"></p>`;
+  const back = /** @type {HTMLButtonElement} */ (root.querySelector('.shop-back'));
+  const scene = /** @type {HTMLElement} */ (root.querySelector('.shop-scene'));
+  const svg = /** @type {SVGSVGElement} */ (root.querySelector('.shop-svg'));
+  const note = /** @type {HTMLElement} */ (root.querySelector('.shop-note'));
+  const rng = mulberry32((Math.random() * 2 ** 31) | 0);
+
+  let visible = false;
+  let phase = 'gone';                 // gone | street | door | enter | counter | happy | decline
+  /** @type {import('../shop/rules.js').Customer | null} */
+  let cust = null;
+  let lastId = '';
+  let line = '';
+  let gain = 0;
+  let timer = 0;
+  let spoken = Promise.resolve();
+  let drawnKey = '';
+
+  const isOpen = () => !S.isActive(app.data.session);
+  const hourNow = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
+
+  // 진열장: 결말이 없는 빵 전부. 종류별 트레이, 트레이 안에서는 결과별 무더기로 놓인다
+  function cases() {
+    const today = midnight(localDay(Date.now()));
+    // 한 판에 여러 개 구웠으면 남은 개수만큼 따로 놓는다 (같은 판 = 같은 id, 모양은 시드로 조금씩 다르게)
+    return app.data.bakes
+      .filter((b) => !b.fate && b.result !== 'raw')
+      .flatMap((b) => {
+        const ageDays = Math.max(0, Math.round((today - midnight(b.day)) / DAY)), sold = soldOf(b);
+        return Array.from({ length: leftOf(b) }, (_, i) => ({ ...b, ageDays, seed: unitSeed(b.seed, sold + i) }));
+      });
+  }
+
+  const say = (c) => {
+    const k = c.regular ? c.id : `p${c.id.split('-')[1]}`;
+    return {
+      ask: t(`say.${k}.ask`), thanks: t(`say.${k}.thanks`), none: t(`say.${k}.none`),
+      no: (reason) => { const own = `say.${k}.no.${reason}`, s = t(own); return s === own ? t(`say.no.${reason}`) : s; },
+    };
+  };
+
+  function draw() {
+    const open = isOpen(), list = cases();
+    const talking = ['counter', 'happy', 'decline'].includes(phase);
+    svg.innerHTML = shopMarkup(theme(), 'sp', {
+      hour: hourNow(), open,
+      trays: groupCase(list).map((tr) => ({
+        type: tr.type,
+        piles: tr.piles.map((p) => ({
+          key: p.key, type: p.type, stale: p.stale, n: p.ids.length,
+          label: `${t(`bread.${p.type}`)} · ${p.stale ? t('shop.stale') : t(`result.${p.result}`)} ×${p.ids.length}`,
+          breads: p.items.map((b) => ({ type: b.type, seed: b.seed, p: LOOK_P[b.result] ?? 1, collapsed: b.result === 'collapsed' })),
+        })),
+      })),
+      who: cust?.look, line: talking ? line : '', till: app.data.till || 0, gain,
+      noLabel: phase === 'counter' ? t('shop.none') : '',
+    });
+    gain = 0;
+    scene.dataset.phase = open ? phase : 'closed';
+    svg.setAttribute('aria-label', t('a11y.shop', { n: (app.data.till || 0).toLocaleString() }));
+    // 계산대에 손님이 있을 때만 빵과 답을 고를 수 있다 (키보드로도)
+    const pickable = phase === 'counter';
+    svg.querySelectorAll('.case-pile, .say-no').forEach((el) => el.setAttribute('tabindex', pickable ? '0' : '-1'));
+    if (talking) spoken = typeOut(svg, phase === 'counter' ? 850 : 200);
+    note.textContent = !open ? t('shop.closed') : list.length ? '' : t('shop.empty');
+    drawnKey = idleKey();
+  }
+  // 손님이 없을 때 다시 그릴 이유: 톤·언어·진열장·매출·영업 여부·시각(10분 단위)
+  const idleKey = () => `${theme().id}|${t('shop.none')}|${isOpen()}|${app.data.bakes.length}|${cases().map((b) => b.id).join()}|${app.data.till}|${Math.floor(hourNow() * 6)}`;
+
+  const later = (ms, fn) => { clearTimeout(timer); timer = window.setTimeout(fn, ms); };
+
+  function comeIn() {
+    if (!visible || !isOpen() || !cases().length) { phase = 'gone'; cust = null; draw(); return; }
+    cust = nextCustomer(hourNow(), cases(), rng, lastId);
+    lastId = cust.id;
+    // 여러 개 사 가는 손님은 찾는 말 뒤에 "세 개 주세요." 한 마디 (말풍선이 하나 더 뜬다)
+    line = say(cust).ask + ((cust.n || 1) > 1 ? ' ' + t(`say.many.${cust.n}`) : '');
+    let i = 0;
+    const step = () => {
+      if (i < STEPS.length) { const [p, ms] = STEPS[i++]; phase = p; draw(); later(ms, step); }
+      else { phase = 'counter'; draw(); }
+    };
+    step();
+  }
+
+  // 할 말을 다 하고 잠시 뒤 나간다. 그다음 손님은 조금 뒤에
+  function leave() {
+    const mine = spoken;
+    mine.then(() => {
+      if (spoken !== mine || !visible) return;
+      later(1400, () => { phase = 'gone'; cust = null; draw(); later(2200, comeIn); });
+    });
+  }
+
+  // 무더기를 건네면 가장 오래된 빵부터, 손님이 찾는 개수만큼 (무더기에 그만큼 없으면 있는 만큼) 나간다
+  function hand(key) {
+    if (phase !== 'counter' || !cust) return;
+    const pile = groupCase(cases()).flatMap((tr) => tr.piles).find((p) => p.key === key);
+    const b = pile?.items[0];
+    if (!b) return;
+    const res = offer(cust, b);
+    if (res.sold) {
+      const take = pile.items.slice(0, Math.max(1, cust.n || 1));
+      // 같은 판에서 나간 빵은 한 번에 기록한다
+      /** @type {Map<string, { n: number, amount: number }>} */
+      const byBake = new Map();
+      for (const it of take) {
+        const r = offer(cust, it), cur = byBake.get(it.id) || { n: 0, amount: 0 };
+        byBake.set(it.id, { n: cur.n + 1, amount: cur.amount + (r.sold ? r.amount : 0) });
+      }
+      gain = [...byBake.values()].reduce((s, v) => s + v.amount, 0);
+      line = say(cust).thanks;
+      phase = 'happy';
+      for (const [id, v] of byBake) app.dispatch({ type: 'sell', id, to: cust.regular ? cust.id : 'passer', amount: v.amount, n: v.n });
+    } else {
+      line = say(cust).no(res.reason);
+      phase = 'decline';
+    }
+    draw();
+    leave();
+  }
+
+  function sayNone() {
+    if (phase !== 'counter' || !cust) return;
+    line = say(cust).none;
+    phase = 'decline';
+    draw();
+    leave();
+  }
+
+  function act(target) {
+    if (target.closest('.say-no')) sayNone();
+    else {
+      const g = target.closest('.case-pile');
+      if (g) hand(g.getAttribute('data-key'));
+    }
+  }
+  svg.addEventListener('click', (e) => act(/** @type {Element} */ (e.target)));
+  svg.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    act(/** @type {Element} */ (e.target));
+  });
+  back.addEventListener('click', () => nav.toOven());
+
+  // 판 빵·새로 구운 빵이 생기면 진열장을 다시 (손님이 말하는 중에는 그 장면을 지킨다)
+  app.subscribe((next, prev) => {
+    if (!visible || next.bakes === prev.bakes) return;
+    if (phase === 'gone') draw();
+  });
+
+  return {
+    /** 가게 화면으로 들어왔다 */
+    show() {
+      visible = true;
+      phase = 'gone'; cust = null;
+      draw();
+      later(1200, comeIn);
+    },
+    /** 가게 화면을 떠났다: 손님도 나간다 */
+    hide() {
+      visible = false;
+      clearTimeout(timer);
+      phase = 'gone'; cust = null;
+    },
+    /** 톤·언어가 바뀌었다 */
+    rebuild() { drawnKey = ''; if (visible) draw(); },
+    /** 매 틱: 오븐 남은 시간, 문 열고 닫기, 하늘 */
+    render() {
+      if (!visible) return;
+      const s = app.data.session;
+      const active = S.isActive(s);
+      back.hidden = !active;
+      if (active) back.textContent = t('shop.back', { time: fmtClock(S.remainingMs(s)) });
+      if (phase === 'gone' && idleKey() !== drawnKey) {
+        draw();
+        if (isOpen() && cases().length) later(1600, comeIn);
+      }
+    },
+  };
+}
+

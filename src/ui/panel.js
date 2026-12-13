@@ -5,6 +5,7 @@ import { BREAD_TYPES } from '../bake/bread.js';
 import * as S from '../bake/session.js';
 import { t, fmtClock, fmtDuration } from '../i18n/index.js';
 import { breadThumb, esc } from './art.js';
+import { affordable, batchCost, maxCount } from '../bake/batch.js';
 
 /** @typedef {'idle'|'baking'|'done'|'cooling'|'collapsed'} PanelView */
 
@@ -80,6 +81,7 @@ export function createPanel(el, app, oven, theme) {
                 <span class="pick-min">${t('unit.min', { n: st.minutes[k] })}</span>
               </button>`).join('')}
           </div>
+          <div class="dough" data-dough role="group" aria-label="${t('dough.label')}"></div>
           <button class="cta" type="button" data-act="bake">${t('idle.bake')}</button>
         </div>`;
     }
@@ -129,9 +131,41 @@ export function createPanel(el, app, oven, theme) {
     if (focus) /** @type {HTMLElement|null} */ (box.querySelector(on ? '[data-act="keep"]' : '[data-act="takeOut"]'))?.focus({ preventScroll: true });
   }
 
+  // 여러 개 굽기를 켠 사람만: 반죽 수와 반죽값. 금고로 살 수 있는 만큼만 고를 수 있다
+  let doughKey = '';
+  const doughNow = () => {
+    const { settings: st, till = 0 } = app.data, type = st.lastType;
+    return affordable(type, st.minutes[type], till, st.counts?.[type] ?? 1);
+  };
+  function drawDough(force = false) {
+    const box = el.querySelector('[data-dough]');
+    if (!box) return;
+    const { settings: st, till = 0 } = app.data, type = st.lastType, min = st.minutes[type];
+    const n = doughNow();
+    const k = `${st.batch}|${type}|${n}|${till}|${min}`;
+    if (k === doughKey && !force) return;
+    doughKey = k;
+    box.hidden = !st.batch;
+    if (!st.batch) { box.innerHTML = ''; return; }
+    const canMore = n < maxCount(type) && batchCost(min, n + 1) <= till;
+    const cost = batchCost(min, n);
+    box.innerHTML = `
+      <button class="dough-btn" type="button" data-act="less" aria-label="${t('dough.less')}" ${n <= 1 ? 'disabled' : ''}>−</button>
+      <span class="dough-n" aria-live="polite">${t('dough.count', { n })}</span>
+      <button class="dough-btn" type="button" data-act="more" aria-label="${t('dough.more')}" ${canMore ? '' : 'disabled'}>+</button>
+      <span class="dough-cost" title="${esc(t('dough.till', { till: till.toLocaleString() }))}">${cost ? t('dough.cost', { cost: cost.toLocaleString() }) : t('dough.free')}</span>`;
+  }
+  function changeDough(d) {
+    const type = app.data.settings.lastType;
+    const n = Math.max(1, Math.min(maxCount(type), doughNow() + d));
+    app.dispatch({ type: 'count', bread: type, n });
+    drawDough(true);
+    /** @type {HTMLElement|null} */ (el.querySelector(`[data-act="${d > 0 ? 'more' : 'less'}"]:not([disabled])`) || el.querySelector('.dough-btn:not([disabled])'))?.focus({ preventScroll: true });
+  }
+
   function bake() {
     const type = app.data.settings.lastType;
-    app.dispatch({ type: 'bake', seed: oven.seedFor(type), label });
+    app.dispatch({ type: 'bake', seed: oven.seedFor(type), label, count: app.data.settings.batch ? doughNow() : 1 });
     oven.used(type);
     label = '';
   }
@@ -148,6 +182,7 @@ export function createPanel(el, app, oven, theme) {
     if (app.data.settings.lastType === type) oven.reroll(type); // 같은 빵을 다시 누르면 새 반죽
     app.dispatch({ type: 'pick', bread: type });
     for (const b of el.querySelectorAll('.pick')) b.setAttribute('aria-checked', String(b.getAttribute('data-type') === type));
+    drawDough();
   }
 
   el.addEventListener('click', (e) => {
@@ -160,6 +195,8 @@ export function createPanel(el, app, oven, theme) {
     else if (act === 'keep') setConfirming(false);
     else if (act === 'takeOutNow') { setConfirming(false); app.dispatch({ type: 'takeOut' }); }
     else if (act === 'next') next();
+    else if (act === 'less') changeDough(-1);
+    else if (act === 'more') changeDough(1);
     else if (act === 'clear') app.dispatch({ type: 'clear' });
   });
   el.addEventListener('keydown', (e) => {
@@ -201,7 +238,9 @@ export function createPanel(el, app, oven, theme) {
         if (view === 'baking') setConfirming(false, false);
         view = v;
         el.innerHTML = html();
+        doughKey = '';
       }
+      if (view === 'idle') drawDough();
       const clock = el.querySelector('[data-clock]');
       if (view === 'baking') {
         if (clock) clock.textContent = fmtClock(S.remainingMs(s));

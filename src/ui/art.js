@@ -1,7 +1,8 @@
 // 오븐 밖에서 쓰는 빵 그림: 빵 고르기 썸네일, 진열대 줄.
 
 import { makeBread } from '../bake/bread.js';
-import { makeTopBread, SERVE_VIEW, SERVE_TRAY } from '../bake/top.js';
+import { SERVE_VIEW, SERVE_TRAY, inner } from '../bake/top.js';
+import { topBatch, drawBatch } from '../bake/batch.js';
 import { clamp } from '../core/util.js';
 
 let n = 0;
@@ -47,9 +48,9 @@ export function shelfRows(theme, bakes, labelOf) {
 // 빵 카드 맨 위: 트레이에 담긴 빵을 위에서 본 그림 (구운 그대로)
 export function bakeTray(theme, b) {
   const u = uid('bt');
-  const g = makeTopBread(b.type, b.seed, bakeProgress(b), { collapsed: b.result === 'collapsed' });
+  const breads = drawBatch(theme, topBatch({ type: b.type, seed: b.seed, n: b.count || 1, p: bakeProgress(b), collapsed: b.result === 'collapsed' }, inner(SERVE_TRAY)), u);
   const V = SERVE_VIEW;
-  return `<svg viewBox="${V.x} ${V.y} ${V.w} ${V.h}" aria-hidden="true"><defs>${theme.defs(u)}</defs>${theme.tray(u, SERVE_TRAY)}${theme.bread(g, u)}${theme.light(u, SERVE_TRAY)}</svg>`;
+  return `<svg viewBox="${V.x} ${V.y} ${V.w} ${V.h}" aria-hidden="true"><defs>${theme.defs(u)}</defs>${theme.tray(u, SERVE_TRAY)}${breads}${theme.light(u, SERVE_TRAY)}</svg>`;
 }
 
 export function emptyShelf(theme) {

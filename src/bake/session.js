@@ -23,11 +23,11 @@ export const isActive = (s) => !!s && ACTIVE.has(s.phase);
 export const isBaking = (s) => !!s && (s.phase === 'baking' || s.phase === 'preheat' || s.phase === 'reheat');
 
 /** @returns {import('../types.js').Session} */
-export function startBake({ type, seed, label = '', plannedMs, coolMs }, now) {
+export function startBake({ type, seed, label = '', plannedMs, coolMs, count = 1 }, now) {
   return {
     id: 'b_' + now.toString(36) + Math.floor(Math.random() * 1e4).toString(36),
     gen: GEN,
-    type, seed, label, plannedMs, coolMs,
+    type, seed, label, plannedMs, coolMs, count,
     phase: 'preheat',
     phaseAt: now,
     startedAt: now,
@@ -175,6 +175,7 @@ export function toRecord(s) {
     seed: s.seed,
     dough: null,
     label: s.label,
+    count: s.count || 1,
     day: localDay(s.startedAt),
     startedAt: s.startedAt,
     endedAt: s.endedAt,

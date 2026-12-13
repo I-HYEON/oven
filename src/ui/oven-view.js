@@ -1,7 +1,7 @@
 // 화면 가운데 오븐: 열기, 다이얼, 안에 든 빵.
 
-import { makeBread } from '../bake/bread.js';
-import { makeTopBread, SERVE_VIEW, SERVE_TRAY } from '../bake/top.js';
+import { SERVE_VIEW, SERVE_TRAY, inner } from '../bake/top.js';
+import { frontBatch, topBatch, drawBatch, affordable } from '../bake/batch.js';
 import * as S from '../bake/session.js';
 import { ovenMarkup, dialAngle } from '../render/oven.js';
 import { t } from '../i18n/index.js';
@@ -76,16 +76,20 @@ export function createOvenView(svg, app, theme) {
       const { session: s, settings } = app.data;
       document.documentElement.style.setProperty('--heat', S.heat(s, now).toFixed(3));
 
-      let type, seed, p = 0, collapsed = false, empty = false;
-      if (!s) { type = settings.lastType; seed = view.seedFor(type); }
+      let type, seed, p = 0, collapsed = false, empty = false, n = 1;
+      if (!s) {
+        // 고르는 중: 올릴 반죽 수만큼 트레이에 (여러 개 굽기를 켠 사람만)
+        type = settings.lastType; seed = view.seedFor(type);
+        if (settings.batch) n = affordable(type, settings.minutes[type], app.data.till || 0, settings.counts?.[type] ?? 1);
+      }
       else if (s.phase === 'cooling' || s.phase === 'cooled') empty = true;
       else {
-        type = s.type; seed = s.seed; p = S.progress(s); collapsed = s.phase === 'collapsed';
+        type = s.type; seed = s.seed; p = S.progress(s); collapsed = s.phase === 'collapsed'; n = s.count || 1;
       }
 
       // 완성되면 오븐 대신 트레이에 담긴 빵
       const done = s?.phase === 'done';
-      info = empty || collapsed || done ? null : { type, seed, p, collapsed };
+      info = empty || collapsed || done ? null : { type, seed, p, collapsed, n };
       if (!info || document.hidden) peek.close();
       else peek.render(now, info, s);
       const served = done;
@@ -93,11 +97,11 @@ export function createOvenView(svg, app, theme) {
       svg.setAttribute('aria-hidden', String(done));
       svg.setAttribute('aria-expanded', String(peek.isOpen));
       if (served) {
-        const sk = `${theme().id}|${type}|${seed}|${p.toFixed(3)}`;
+        const sk = `${theme().id}|${type}|${seed}|${p.toFixed(3)}|${n}`;
         if (sk !== serveKey) {
           serveKey = sk;
           const slot = serve.querySelector('.served-bread');
-          if (slot) slot.innerHTML = theme().bread(makeTopBread(type, seed, p), 'sv');
+          if (slot) slot.innerHTML = drawBatch(theme(), topBatch({ type, seed, n, p }, inner(SERVE_TRAY)), 'sv');
         }
       } else serve.classList.remove('leaving');
 
@@ -109,14 +113,13 @@ export function createOvenView(svg, app, theme) {
       }
 
       // 빵 그림은 눈에 보이게 달라질 때만 다시 그린다
-      const k = empty ? 'empty' : `${theme().id}|${type}|${seed}|${Math.round(p * 300)}|${collapsed}`;
+      const k = empty ? 'empty' : `${theme().id}|${type}|${seed}|${Math.round(p * 300)}|${collapsed}|${n}`;
       if (k === key) return;
       key = k;
       const slot = svg.querySelector('.bread');
       if (!slot) return;
       if (empty) { slot.innerHTML = ''; return; }
-      const g = makeBread(type, seed, p, { collapsed });
-      slot.innerHTML = `<g class="loaf">${theme().bread(g, 'ov')}</g>`;
+      slot.innerHTML = `<g class="loaf">${drawBatch(theme(), frontBatch({ type, seed, n, p, collapsed }), 'ov')}</g>`;
     },
   };
   return view;

@@ -203,3 +203,5 @@ export const SERVE_VIEW = { x: -170, y: -127.5, w: 340, h: 255 };
 export const SERVE_TRAY = { x: -162, y: -114, w: 324, h: 228 };
 // 세로 화면에서 들여다볼 때 세로로 놓는 트레이
 export const TALL_TRAY = { x: -114, y: -162, w: 228, h: 324 };
+/** 트레이 B 위에 여러 개를 늘어놓을 안쪽 영역 */
+export const inner = (B, m = 26) => ({ x: B.x + m, y: B.y + m, w: B.w - 2 * m, h: B.h - 2 * m });

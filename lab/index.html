@@ -48,13 +48,16 @@
   <section class="section">
     <h2>나만의 베이커리</h2>
     <p>계산대 안쪽에서 바라본 가게예요. 창밖 하늘은 시간을 따라가고, 손님은 얼굴 없는 실루엣으로 들어와요. 진열장의 빵은 위에서 본 모습이에요.</p>
+    <p>손님이 찾는 빵을 진열장에서 눌러 건네 보세요. 원하던 빵이면 값에 팁을 얹어 사 가고, 아니면 그냥 가요. 값 = 구운 분 × 결과 배율(노릇 100%, 얼룩 80%, 일찍 70%, 덜 익음 50%, 주저앉음 30%), 묵은 빵(이틀 지남)은 절반.</p>
     <div class="shop-ctl">
       <label>시각 <input type="range" id="shopHour" min="0" max="239" value="0" /> <b id="shopHourVal"></b></label>
       <button type="button" id="shopNow">지금</button>
       <button type="button" id="shopOpen" aria-pressed="true">영업 중</button>
-      <button type="button" id="shopCome">손님 들어오기</button>
-      <button type="button" id="shopNew">다른 손님</button>
+      <button type="button" id="shopCome">다른 손님</button>
+      <button type="button" id="shopFill">진열장 채우기</button>
+      <button type="button" id="shopReset">매출 0으로</button>
     </div>
+    <p class="shop-log" id="shopLog"></p>
   </section>
   <div class="grid" id="shopgrid"></div>
 
