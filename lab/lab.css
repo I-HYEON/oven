@@ -194,13 +194,11 @@ kbd { font-family: var(--font-sans); font-size: 12px; padding: 1px 6px; border: 
 .fav-tab i { font-style: normal; opacity: .8; }
 .fav-strip figcaption { font-size: 11px; opacity: .7; }
 
-/* ---------- 모던 톤 오븐 카드: 타일 벽 + 오크 상판 (상판 = SVG 아래 끝에서 4.5cqw 위) ---------- */
-.card.theme-modern { container-type: inline-size; }
-.card.theme-modern .oven {
+/* ---------- 모던 톤 카드: 앱처럼 카드 전체가 타일 벽 ---------- */
+.card.theme-modern {
   background:
-    linear-gradient(to bottom, #d9a776 0, #b07c4f 3px, #8a5d39 12px, #6f4a2c 14px) 0 calc(100% - 4.5cqw + 14px) / 100% 14px no-repeat,
-    linear-gradient(to top, #171c1a calc(4.5cqw - 14px), transparent 0),
-    radial-gradient(ellipse 60% 45% at 50% 30%, rgba(255, 170, 100, .16), transparent 70%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26'%3E%3Crect width='26' height='26' fill='%231c2522'/%3E%3Cg fill='%232e3c37'%3E%3Crect x='.6' y='.6' width='24.8' height='11.8' rx='1.4'/%3E%3Crect x='-12.4' y='13.6' width='24.8' height='11.8' rx='1.4'/%3E%3Crect x='13.6' y='13.6' width='24.8' height='11.8' rx='1.4'/%3E%3C/g%3E%3Cg fill='%233c4d47'%3E%3Crect x='1.4' y='.8' width='23.2' height='1.6' rx='.8'/%3E%3Crect x='-11.6' y='13.8' width='23.2' height='1.6' rx='.8'/%3E%3Crect x='14.4' y='13.8' width='23.2' height='1.6' rx='.8'/%3E%3C/g%3E%3C/svg%3E") center top / 18px 18px,
-    #222b28;
+    radial-gradient(ellipse 60% 40% at 50% 22%, rgba(255, 207, 140, .26), transparent 70%),
+    radial-gradient(ellipse 120% 90% at 50% 40%, transparent 55%, rgba(30, 18, 10, .4)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Crect width='72' height='72' fill='%2394806a'/%3E%3Crect x='0.8' y='0.8' width='34.4' height='34.4' rx='1.2' fill='%23826d58'/%3E%3Crect x='36.8' y='0.8' width='34.4' height='34.4' rx='1.2' fill='%23806b56'/%3E%3Crect x='0.8' y='36.8' width='34.4' height='34.4' rx='1.2' fill='%23846f5a'/%3E%3Crect x='36.8' y='36.8' width='34.4' height='34.4' rx='1.2' fill='%237e6954'/%3E%3C/svg%3E") center top / 48px 48px,
+    #7f6a55;
 }

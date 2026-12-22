@@ -2,7 +2,7 @@ import { palette, crust } from '../../bake/bread.js';
 import { nid, f1 } from './shared.js';
 
 // ============================================================
-// Modern — 모던 주방: 타일 벽 앞 스테인리스 오븐과 오븐 불빛. 빵은 계단식 색 + 겹 레이어.
+// Modern — 해 질 녘의 따뜻한 주방: 흙빛 정사각 타일 벽 앞 스테인리스 오븐과 오븐 불빛. 빵은 계단식 색 + 겹 레이어.
 // ============================================================
 const STEPS = 6; // 갈변을 몇 단계로 나눌지
 
@@ -131,7 +131,23 @@ const panSide = (u, P, L) => L.trays.map((y, i) => `
 const front = (u, L) => `
   <rect class="cool" x="55" y="87" width="290" height="${L.winH}" rx="${WIN_R}" fill="#0b0706"/>
   <path d="M78 87 L128 87 L88 ${L.winBottom} L58 ${L.winBottom} Z" fill="#fff" opacity=".035"/>
-  <rect width="400" height="${L.H}" filter="url(#${u}-grain)" opacity=".09" style="mix-blend-mode:overlay"/>`;
+  <rect x="20" y="20" width="360" height="${L.bodyH}" rx="${BODY_R}" filter="url(#${u}-grain)" opacity=".09" style="mix-blend-mode:overlay"/>`;
+
+// 유산지: 팬이 살짝 비치는 반투명한 회백색(굽기 전 반죽보다 한 톤 어둡고 차갑게) + 구김(빛 받은 요철) + 접힌 자국 + 은은한 광택
+const paper = (/** @type {string} */ u, /** @type {string} */ d, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h) => {
+  const fold = (/** @type {string} */ p) => `<path d="${p}" stroke="#8f8676" stroke-width="1.1" opacity=".45"/><path d="${p}" stroke="#fff" stroke-width=".8" opacity=".5" transform="translate(1.1 .6)"/>`;
+  return `
+  <path d="${d}" fill="#000" opacity=".35" transform="translate(0 1.5)"/>
+  <path d="${d}" fill="url(#${u}-paper)"/>
+  <path d="${d}" fill="#fff" filter="url(#${u}-crinkle)" opacity=".4" style="mix-blend-mode:multiply"/>
+  <g fill="none" stroke-linecap="round">
+    ${fold(`M${x + 60} ${y + 22} l14 60 l-6 40`)}
+    ${fold(`M${x + w - 70} ${y + h - 21} l-10 -50 l18 -36`)}
+    ${fold(`M${x + 20} ${y + h * 0.6} l70 -8`)}
+  </g>
+  <path d="${d}" fill="url(#${u}-sheen)"/>
+  <path d="${d}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".8"/>`;
+};
 
 // 위에서 본 스테인리스 시트팬: 말린 테두리(밝은 선·어두운 선) + 바닥 + 유산지
 const tray = (P) => (u, B) => {
@@ -146,12 +162,7 @@ const tray = (P) => (u, B) => {
   <rect x="${x + 11}" y="${y + 11}" width="${w - 22}" height="${h - 22}" rx="3" fill="${P.floor}"/>
   <rect x="${x + 11}" y="${y + 11}" width="${w - 22}" height="${h - 22}" rx="3" filter="url(#${u}-brush)" opacity="${P.brush}" style="mix-blend-mode:overlay"/>
   ${P.metal ? `<rect x="${x + 11}" y="${y + 11}" width="${w - 22}" height="${h - 22}" rx="3" fill="url(#${u}-spec)"/>` : ''}
-  <path d="M${x + 22} ${y + 20} L${x + w - 18} ${y + 24} L${x + w - 22} ${y + h - 18} L${x + 18} ${y + h - 22} Z" fill="url(#${u}-paper)"/>
-  <g fill="none" stroke="#4e3a2b" stroke-width="1" opacity=".5">
-    <path d="M${x + 60} ${y + 22} l14 60 l-6 40"/>
-    <path d="M${x + w - 70} ${y + h - 21} l-10 -50 l18 -36"/>
-    <path d="M${x + 20} ${y + h * 0.6} l70 -8"/>
-  </g>`;
+  ${paper(u, `M${x + 22} ${y + 20} L${x + w - 18} ${y + 24} L${x + w - 22} ${y + h - 18} L${x + 18} ${y + h - 22} Z`, x, y, w, h)}`;
 };
 
 
@@ -159,10 +170,10 @@ export const modern = {
   id: 'modern',
   name: 'Modern',
   ko: '모던',
-  desc: '짙은 녹회색 타일 벽과 오크 상판, 스테인리스 오븐. 빵집도 같은 주방이에요.',
-  bg: '#222b28',
-  ink: '#e9d9c8',
-  sub: '#8a7262',
+  desc: '해 질 녘의 따뜻한 주방. 흙빛 타일 벽, 히노키 원목, 짙은 호두나무 문, 그리고 오븐 불빛.',
+  bg: '#7f6a55',
+  ink: '#fbf1e4',
+  sub: '#ecdcc6',
   winR: WIN_R,
   defs: (u) => steelDefs(u, STEEL) + `
     <radialGradient id="${u}-win" cx="50%" cy="68%" r="78%">
@@ -183,8 +194,16 @@ export const modern = {
       <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
     <linearGradient id="${u}-paper" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#8f7254"/><stop offset="1" stop-color="#5a4433"/>
+      <stop offset="0" stop-color="#e0d8c9"/><stop offset=".55" stop-color="#d2c9b8"/><stop offset="1" stop-color="#bdb3a1"/>
     </linearGradient>
+    <linearGradient id="${u}-sheen" x1="0" y1="0" x2="1" y2=".6">
+      <stop offset=".15" stop-color="#fff" stop-opacity="0"/><stop offset=".35" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="${u}-crinkle" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".022 .034" numOctaves="4" seed="11" result="n"/>
+      <feDiffuseLighting in="n" surfaceScale="4.5" lighting-color="#fff" result="l"><feDistantLight azimuth="235" elevation="48"/></feDiffuseLighting>
+      <feComposite in="l" in2="SourceAlpha" operator="in"/>
+    </filter>
     <radialGradient id="${u}-vig" cx="50%" cy="55%" r="72%">
       <stop offset=".45" stop-color="#0b0503" stop-opacity="0"/>
       <stop offset="1" stop-color="#0b0503" stop-opacity=".78"/>
