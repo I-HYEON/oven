@@ -18,6 +18,7 @@ export function defaults(env = {}) {
       sound: { effects: true, ambience: true },
       showTime: true,
       notify: false,
+      saver: false,    // 절전 모드: 굽는 동안 화면을 켜 두고, 손대지 않으면 어둡게
       lastType: 'croissant',
       batch: false,
       counts: { cookie: 1, croissant: 1, baguette: 1, boule: 1 },
