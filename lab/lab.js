@@ -115,7 +115,7 @@ function buildOvens() {
     const { t, u } = c;
     c.oven.setAttribute('viewBox', `0 0 400 ${L.H}`);
     c.oven.innerHTML = `
-      <defs>${t.defs(u)}<clipPath id="${u}-wc"><rect x="55" y="87" width="290" height="${L.winH}" rx="13"/></clipPath></defs>
+      <defs>${t.defs(u)}<clipPath id="${u}-wc"><rect x="55" y="87" width="290" height="${L.winH}" rx="${t.winR ?? 13}"/></clipPath></defs>
       ${t.back(u, L)}
       <g clip-path="url(#${u}-wc)">
         ${L.trays.map((y, i) => `<g class="bread" data-i="${i}" transform="translate(200 ${y})"></g>`).join('')}

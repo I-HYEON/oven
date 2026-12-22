@@ -24,7 +24,7 @@ export function ovenMarkup(theme, uid, n = 1) {
   return {
     viewBox: `0 0 400 ${L.H}`,
     html: `
-      <defs>${theme.defs(uid)}<clipPath id="${uid}-wc"><rect x="55" y="87" width="290" height="${L.winH}" rx="13"/></clipPath></defs>
+      <defs>${theme.defs(uid)}<clipPath id="${uid}-wc"><rect x="55" y="87" width="290" height="${L.winH}" rx="${theme.winR ?? 13}"/></clipPath></defs>
       ${theme.back(uid, L)}
       <g clip-path="url(#${uid}-wc)">
         ${L.trays.map((y, i) => `<g class="bread" data-i="${i}" transform="translate(200 ${y})"></g>`).join('')}
