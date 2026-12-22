@@ -26,7 +26,7 @@ let current = null;
 
 function openSheet({ id, title, render, bind }) {
   if (current) current.close(true);
-  const lastFocus = document.activeElement;
+  const lastFocus = /** @type {HTMLElement|null} */ (document.activeElement);
   const root = document.createElement('div');
   root.className = 'sheet-root';
   root.innerHTML = `
@@ -42,7 +42,7 @@ function openSheet({ id, title, render, bind }) {
   document.body.appendChild(root);
   const body = root.querySelector('.sheet-body');
   const titleEl = root.querySelector('h2');
-  const closeBtn = root.querySelector('.sheet-head [data-close]');
+  const closeBtn = /** @type {HTMLElement} */ (root.querySelector('.sheet-head [data-close]'));
 
   const sheet = {
     id,
@@ -65,7 +65,7 @@ function openSheet({ id, title, render, bind }) {
   };
   const onKey = (e) => { if (e.key === 'Escape') sheet.close(); };
   document.addEventListener('keydown', onKey);
-  root.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) sheet.close(); });
+  root.addEventListener('click', (e) => { if (/** @type {HTMLElement} */ (e.target).closest('[data-close]')) sheet.close(); });
   bind(root, sheet);
   sheet.refresh();
   current = sheet;
@@ -265,8 +265,8 @@ export function openShelf(app) {
         }
         const shelfBread = target.closest('[data-open]');
         if (shelfBread) { openCard(shelfBread.getAttribute('data-open')); return; }
-        const d = target.closest('[data-discard]');
-        const li = d?.closest('.bake');
+        const d = /** @type {HTMLElement|null} */ (target.closest('[data-discard]'));
+        const li = /** @type {HTMLElement|null} */ (d?.closest('.bake'));
         if (!d || !li?.classList.contains('arming')) disarm();
         if (d) {
           if (d.classList.contains('trash') && !li.classList.contains('arming')) { arm(li); return; }
@@ -279,9 +279,9 @@ export function openShelf(app) {
         const wasOpen = !!root.querySelector('.bake.open');
         closeAll(null);
         // 줄을 누르면 카드 (막 밀었던 손가락이나, 열린 줄을 닫는 탭은 제외)
-        const row = target.closest('.bake');
+        const row = /** @type {HTMLElement|null} */ (target.closest('.bake'));
         if (row && !justDragged && !wasOpen) { openCard(row.dataset.id); return; }
-        const b = target.closest('[data-day]');
+        const b = /** @type {HTMLButtonElement|null} */ (target.closest('[data-day]'));
         if (!b || b.disabled) return;
         day = shiftDay(day, Number(b.dataset.day));
         sheet.refresh();
@@ -289,7 +289,7 @@ export function openShelf(app) {
 
       // 키보드: 줄에 포커스를 두고 Delete
       root.addEventListener('keydown', (e) => {
-        const li = /** @type {HTMLElement} */ (e.target).closest?.('.bake');
+        const li = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (e.target).closest?.('.bake'));
         if (detail && e.key === 'Escape') {
           e.stopPropagation();
           backToList(true);

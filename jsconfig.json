@@ -10,5 +10,5 @@
     "strict": false,
     "skipLibCheck": true
   },
-  "include": ["src/types.js", "src/app/**/*.js", "src/bake/**/*.js", "src/store.js", "src/i18n/**/*.js", "src/core/**/*.js", "src/shop/**/*.js"]
+  "include": ["src/**/*.js"]
 }

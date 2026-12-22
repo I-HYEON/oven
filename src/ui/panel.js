@@ -138,7 +138,7 @@ export function createPanel(el, app, oven, theme) {
     return affordable(type, st.minutes[type], till, st.counts?.[type] ?? 1);
   };
   function drawDough(force = false) {
-    const box = el.querySelector('[data-dough]');
+    const box = /** @type {HTMLElement} */ (el.querySelector('[data-dough]'));
     if (!box) return;
     const { settings: st, till = 0 } = app.data, type = st.lastType, min = st.minutes[type];
     const n = doughNow();

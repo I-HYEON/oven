@@ -17,6 +17,7 @@ const midnight = (/** @type {string} */ day) => { const [y, m, d] = day.split('-
 // 결과별 생김새: 덜 꺼낸 빵은 덜 구워진 색으로
 const LOOK_P = { golden: 1, uneven: 1, early: 0.8, underbaked: 0.45, collapsed: 0.6, raw: 0.1 };
 // 손님이 들어오는 단계 (ms): 창밖을 지나 → 문 유리 너머 → 문을 열고 → 계산대
+/** @type {[string, number][]} */
 const STEPS = [['street', 2600], ['door', 1500], ['enter', 1600]];
 
 /**
@@ -147,7 +148,7 @@ export function createShopView(root, app, theme, nav) {
       phase = 'happy';
       for (const [id, v] of byBake) app.dispatch({ type: 'sell', id, to: cust.regular ? cust.id : 'passer', amount: v.amount, n: v.n });
     } else {
-      line = say(cust).no(res.reason);
+      line = say(cust).no(/** @type {{ reason: string }} */ (res).reason);
       phase = 'decline';
     }
     draw();

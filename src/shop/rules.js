@@ -15,6 +15,7 @@
  * @property {BakeResult} result
  * @property {number} bakedMs
  * @property {number} ageDays   구운 날로부터 지난 날 수 (0 = 오늘)
+ * @property {number} [seed]    빵 모양 시드 (한 판의 몇 번째 빵인지에 따라 다르다)
  */
 
 /**

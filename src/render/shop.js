@@ -24,6 +24,7 @@ const TRAYS = [0, 1, 2, 3].map((i) => ({ x: CASE.x + i * (TRAY_W + TRAY_GAP), y:
 const TOP_SIZE = { cookie: [258, 87, 0], croissant: [214, 129, -17], baguette: [229, 62, 0], boule: [189, 183, 0] };
 
 // ---------- 하늘: 시간(0~24)에 따라 ----------
+/** @type {[number, string, string][]} */
 const SKY = [
   [0, '#0f1630', '#1d2747'],
   [5, '#1c2342', '#4a3d5c'],

@@ -5,14 +5,19 @@ import { BREADS } from './bake/bread.js';
 const KEY = 'oven:v1';
 export const SCHEMA = 1;
 
+// 빵 종류마다 값 하나씩: { cookie: …, croissant: …, … }
+/** @returns {Record<import('./types.js').BreadType, number>} */
+const perBread = (fn) => /** @type {any} */ (Object.fromEntries(Object.entries(BREADS).map(([k, b]) => [k, fn(b)])));
+
+/** @returns {import('./types.js').Data} */
 export function defaults(env = {}) {
   return {
     schema: SCHEMA,
     settings: {
       theme: env.dark === false ? 'line' : 'ember',
       lang: env.lang || 'en',
-      minutes: Object.fromEntries(Object.entries(BREADS).map(([k, b]) => [k, b.minutes])),
-      coolMinutes: Object.fromEntries(Object.entries(BREADS).map(([k, b]) => [k, b.cool])),
+      minutes: perBread((b) => b.minutes),
+      coolMinutes: perBread((b) => b.cool),
       door: 'normal',
       sound: { effects: true, ambience: true },
       showTime: true,

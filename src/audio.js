@@ -7,7 +7,7 @@ let hum = null;
 
 function ac() {
   if (!ctx) {
-    const C = window.AudioContext || window.webkitAudioContext;
+    const C = window.AudioContext || /** @type {any} */ (window).webkitAudioContext;
     if (!C) return null;
     ctx = new C();
     master = ctx.createGain();
