@@ -7,6 +7,7 @@ import { BREAD_TYPES, minutesOf, coolOf, defaultOf } from '../bake/bread.js';
 import { localDay } from '../bake/session.js';
 import { exportBackup, parseBackup } from '../store.js';
 import { COOLING, soldOf } from '../app/reduce.js';
+import { installState, promptInstall } from '../pwa.js';
 
 /**
  * 시트가 쓰는 앱 기능 (main.js의 sheetCtx). 상태는 set/importData/eraseAll로만 바꾼다.
@@ -374,6 +375,25 @@ const STEP = {
   minutes: { by: 5, min: 5, max: 180 },
   coolMinutes: { by: 1, min: 0, max: 30 },
 };
+// 홈 화면에 추가: 이미 앱으로 열었으면 숨긴다. iOS는 공유 메뉴로 추가하는 순서를 펼쳐 보인다
+function installGroup(open) {
+  const kind = installState();
+  if (kind === 'installed') return '';
+  const prompt = kind === 'prompt';
+  const steps = kind === 'ios'
+    ? [t('s.install.ios1', { icon: icons.share }), t('s.install.ios2', { icon: icons.addBox }), t('s.install.ios3')]
+    : [t('s.install.manual')];
+  return `
+        <h3 class="group-title">${t('s.install')}</h3>
+        <div class="group">
+          <button class="row row-btn${prompt ? '' : ' disclose'}" type="button" data-act="install"${prompt ? '' : ` aria-expanded="${open}"`}>
+            <span>${t('s.install.row')}</span>${prompt ? '' : `<span class="value">${icons.chevron}</span>`}
+          </button>
+          ${open && !prompt ? `<ol class="choices install-steps">${steps.map((x) => `<li>${x}</li>`).join('')}</ol>` : ''}
+        </div>
+        <p class="note">${t('s.install.d')}</p>`;
+}
+
 // 바꾼 시간이 하나라도 있으면 안내 문구 끝에 "기본 시간으로 되돌리기"
 const resetLink = (/** @type {'minutes'|'coolMinutes'} */ name, s) => Object.keys(s[name] || {}).length
   ? ` <button type="button" class="note-link" data-reset="${name}">${t('s.times.reset')}</button>` : '';
@@ -382,6 +402,7 @@ const resetLink = (/** @type {'minutes'|'coolMinutes'} */ name, s) => Object.key
 export function openSettings(app) {
   let notifyNote = '';
   let langOpen = false; // 언어 목록 펼침
+  let howOpen = false;  // 홈 화면에 추가: 방법 안내 펼침
   return openSheet({
     id: 'settings',
     title: () => t('settings.title'),
@@ -445,6 +466,7 @@ export function openSettings(app) {
           <label class="row"><span>${t('s.notify')}</span>${sw('notify', s.notify, t('s.notify'))}</label>
         </div>
         <p class="note">${notifyNote || t('s.notify.d')}</p>
+${installGroup(howOpen)}
 
         <h3 class="group-title">${t('s.data')}</h3>
         <div class="group">
@@ -496,6 +518,14 @@ export function openSettings(app) {
           return;
         }
         const act = e.target.closest('[data-act]')?.dataset.act;
+        if (act === 'install') {
+          // 크롬 등은 설치 창을 바로, iOS·그 밖은 방법 안내를 펼친다
+          if (installState() === 'prompt') { if (await promptInstall()) app.toast(t('s.install.done')); }
+          else howOpen = !howOpen;
+          sheet.refresh();
+          root.querySelector('[data-act="install"]')?.focus({ preventScroll: true });
+          return;
+        }
         if (act === 'lang') {
           langOpen = !langOpen;
           sheet.refresh();
