@@ -2,6 +2,7 @@
 
 import { SERVE_VIEW, SERVE_TRAY, inner } from '../bake/top.js';
 import { frontBatch, topBatch, drawBatch, affordable } from '../bake/batch.js';
+import { minutesOf } from '../bake/bread.js';
 import * as S from '../bake/session.js';
 import { ovenMarkup, dialAngle } from '../render/oven.js';
 import { t } from '../i18n/index.js';
@@ -80,7 +81,7 @@ export function createOvenView(svg, app, theme) {
       if (!s) {
         // 고르는 중: 올릴 반죽 수만큼 트레이에 (여러 개 굽기를 켠 사람만)
         type = settings.lastType; seed = view.seedFor(type);
-        if (settings.batch) n = affordable(type, settings.minutes[type], app.data.till || 0, settings.counts?.[type] ?? 1);
+        if (settings.batch) n = affordable(type, minutesOf(settings, type), app.data.till || 0, settings.counts?.[type] ?? 1);
       }
       else if (s.phase === 'cooling' || s.phase === 'cooled') empty = true;
       else {

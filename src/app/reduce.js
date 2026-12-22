@@ -3,6 +3,7 @@
 
 import * as S from '../bake/session.js';
 import { affordable, batchCost } from '../bake/batch.js';
+import { minutesOf, coolOf } from '../bake/bread.js';
 
 /** @typedef {import('../types.js').Data} Data */
 /** @typedef {import('../types.js').Action} Action */
@@ -41,8 +42,8 @@ export function reduce(data, action, now) {
       const type = st.lastType;
       // 여러 개 굽기는 켠 사람만. 반죽값은 굽기를 시작할 때 금고에서 빠진다 (모자라면 살 수 있는 만큼만)
       const till = data.till || 0;
-      const count = st.batch ? affordable(type, st.minutes[type], till, Math.round(action.count || 1)) : 1;
-      const cost = batchCost(st.minutes[type], count);
+      const count = st.batch ? affordable(type, minutesOf(st, type), till, Math.round(action.count || 1)) : 1;
+      const cost = batchCost(minutesOf(st, type), count);
       next = {
         ...data,
         till: till - cost,
@@ -51,8 +52,8 @@ export function reduce(data, action, now) {
           type,
           seed: action.seed,
           label: (action.label || '').trim(),
-          plannedMs: st.minutes[type] * 60e3,
-          coolMs: st.coolMinutes[type] * 60e3,
+          plannedMs: minutesOf(st, type) * 60e3,
+          coolMs: coolOf(st, type) * 60e3,
         }, now),
       };
       fx('dial');

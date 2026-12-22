@@ -579,3 +579,7 @@ html[data-theme="modern"] body {
     #7f6a55;
 }
 html[data-theme="modern"] #oven { filter: drop-shadow(0 16px 26px rgba(0, 0, 0, .45)); }
+
+/* 안내 문구 안의 텍스트 버튼 (예: 기본 시간으로 되돌리기) */
+.note-link { display: inline; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.note-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }

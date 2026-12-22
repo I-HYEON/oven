@@ -66,8 +66,8 @@
  * @typedef {object} Settings
  * @property {'modern'|'line'} theme
  * @property {string} lang
- * @property {Record<BreadType, number>} minutes
- * @property {Record<BreadType, number>} coolMinutes
+ * @property {Partial<Record<BreadType, number>>} minutes  사용자가 바꾼 굽는 시간만 (없으면 기본값, minutesOf로 읽는다)
+ * @property {Partial<Record<BreadType, number>>} coolMinutes  사용자가 바꾼 식히는 시간만 (coolOf로 읽는다)
  * @property {DoorMode} door
  * @property {{ effects: boolean, ambience: boolean }} sound
  * @property {boolean} showTime

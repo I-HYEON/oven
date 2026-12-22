@@ -3,7 +3,7 @@
 import { t, LANGS, fmtDuration, fmtDay, fmtTime, fmtSpan } from '../i18n/index.js';
 import { icons } from './icons.js';
 import { shelfRows, emptyShelf, bakeIcon, bakeTray, esc } from './art.js';
-import { BREAD_TYPES } from '../bake/bread.js';
+import { BREAD_TYPES, minutesOf, coolOf, defaultOf } from '../bake/bread.js';
 import { localDay } from '../bake/session.js';
 import { exportBackup, parseBackup } from '../store.js';
 import { COOLING, soldOf } from '../app/reduce.js';
@@ -374,6 +374,9 @@ const STEP = {
   minutes: { by: 5, min: 5, max: 180 },
   coolMinutes: { by: 1, min: 0, max: 30 },
 };
+// 바꾼 시간이 하나라도 있으면 안내 문구 끝에 "기본 시간으로 되돌리기"
+const resetLink = (/** @type {'minutes'|'coolMinutes'} */ name, s) => Object.keys(s[name] || {}).length
+  ? ` <button type="button" class="note-link" data-reset="${name}">${t('s.times.reset')}</button>` : '';
 
 /** @param {SheetCtx} app */
 export function openSettings(app) {
@@ -402,13 +405,15 @@ export function openSettings(app) {
 
         <h3 class="group-title">${t('s.times')}</h3>
         <div class="group">
-          ${BREAD_TYPES.map((k) => `<div class="row"><span>${t('bread.' + k)}</span>${stepper('minutes', k, s.minutes[k])}</div>`).join('')}
+          ${BREAD_TYPES.map((k) => `<div class="row"><span>${t('bread.' + k)}</span>${stepper('minutes', k, minutesOf(s, k))}</div>`).join('')}
         </div>
+        <p class="note">${t('s.times.d')}${resetLink('minutes', s)}</p>
 
         ${COOLING ? `<h3 class="group-title">${t('s.cool')}</h3>
         <div class="group">
-          ${BREAD_TYPES.map((k) => `<div class="row"><span>${t('bread.' + k)}</span>${stepper('coolMinutes', k, s.coolMinutes[k])}</div>`).join('')}
-        </div>` : ''}
+          ${BREAD_TYPES.map((k) => `<div class="row"><span>${t('bread.' + k)}</span>${stepper('coolMinutes', k, coolOf(s, k))}</div>`).join('')}
+        </div>
+        <p class="note">${t('s.cool.d')}${resetLink('coolMinutes', s)}</p>` : ''}
 
         <h3 class="group-title">${t('s.door')}</h3>
         <div class="group">
@@ -456,10 +461,24 @@ export function openSettings(app) {
         const st = e.target.closest('[data-step]');
         if (st) {
           const { step: name, type, d } = st.dataset;
-          const cfg = STEP[name];
-          const cur = app.data.settings[name][type];
-          app.set(`${name}.${type}`, Math.min(cfg.max, Math.max(cfg.min, cur + cfg.by * Number(d))));
+          const cfg = STEP[name], s = app.data.settings;
+          const cur = name === 'minutes' ? minutesOf(s, type) : coolOf(s, type);
+          const next = Math.min(cfg.max, Math.max(cfg.min, cur + cfg.by * Number(d)));
+          // 기본값과 같아지면 바꾼 값에서 빼서 다시 기본값을 따르게 한다
+          const { [type]: _, ...rest } = s[name] || {};
+          app.set(name, next === defaultOf(name, type) ? rest : { ...rest, [type]: next });
           sheet.refresh();
+          return;
+        }
+        const reset = e.target.closest('[data-reset]');
+        if (reset) {
+          const name = reset.dataset.reset, prev = app.data.settings[name];
+          app.set(name, {});
+          sheet.refresh();
+          app.toast(t('s.times.resetDone'), 5000, {
+            label: t('shelf.undo'),
+            run: () => { app.set(name, prev); sheet.refresh(); },
+          });
           return;
         }
         const langBtn = e.target.closest('[data-lang]');
