@@ -16,6 +16,7 @@ import { updateTab, toast, notify, askNotify, scheduleDoorNotices, clearDoorNoti
 import { doorRule } from './app/reduce.js';
 import { openShelf, openSettings, refreshSheet } from './ui/sheets.js';
 import { createShopView } from './ui/shop-view.js';
+import { registerSW } from './pwa.js';
 
 const env = { lang: detectLang() };
 
@@ -151,3 +152,6 @@ document.body.dataset.page = 'oven';
 applyLook();
 frame();
 setInterval(frame, 250);
+
+// ---------- 홈 화면 앱: 인터넷 없이도 열리게 ----------
+registerSW();
