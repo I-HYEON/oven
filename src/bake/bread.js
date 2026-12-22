@@ -188,8 +188,12 @@ function boule(rng, st) {
 }
 
 function croissant(rng, st) {
-  const N = rng() < 0.5 ? 5 : 7;
-  const R = 220, theta = 0.47;
+  // 덩어리는 5개. 7개면 옆으로 너무 길어진다.
+  // 덩어리 크기(간격)는 예전 7개짜리와 같게 두고, 개수가 줄어든 만큼 호를 짧게 한다.
+  // R: 덩어리들이 놓이는 호의 반지름, theta: 호의 반각. 너비 ≈ 2·R·sin(theta)
+  rng(); // 예전에 개수를 고르던 난수. 다른 값들이 같은 반죽에서 그대로 나오도록 자리만 지킨다
+  const N = 5;
+  const R = 160, theta = 0.43;
   const g = lerp(0.72, 1, st.rise);
   const ryMid = 29 * g * range(rng, 0.95, 1.05);
   const cyArc = -ryMid * 0.86 + R;
@@ -201,7 +205,7 @@ function croissant(rng, st) {
     const cx = R * Math.cos(ang), cy = cyArc + R * Math.sin(ang);
     const shrink = 1 - 0.7 * Math.pow(Math.abs(u), 1.4);
     const ry = ryMid * shrink;
-    const rx = spacing * (N === 5 ? 0.62 : 0.78) * (1 - 0.4 * Math.abs(u)) * lerp(0.85, 1, st.rise);
+    const rx = spacing * 0.78 * (1 - 0.4 * Math.abs(u)) * lerp(0.85, 1, st.rise);
     const wob = makeWobble(rng, 0.05);
     const local = blob({ a: rx, b: ry, n: 2.35, flat: 0.8, wobble: wob, N: 48 });
     const phi = ang + Math.PI / 2 + u * 0.38;
