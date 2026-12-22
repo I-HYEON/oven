@@ -4,6 +4,7 @@ import { THEME_LIST as THEMES } from '../src/render/themes/index.js';
 import { layout, MAX_TRAYS, TRAY_GAP } from '../src/render/oven.js';
 import { clamp, mulberry32 } from '../src/core/util.js';
 import { shopMarkup, typeOut, SHOP_VIEW } from '../src/render/shop.js';
+import { person } from '../src/render/people.js';
 import { nextCustomer, offer, isStale, groupCase } from '../src/shop/rules.js';
 import { favicon, FAV_STATES, favUrl } from '../src/ui/favicon.js';
 
@@ -457,3 +458,32 @@ const strip = (cls) => `<div class="fav-strip ${cls}">${FAV_STATES.map((st) => `
     <figure><span class="fav-tab"><img src="${favUrl(favicon(st))}" width="16" height="16" alt=""><i>oven</i></span>
     <img class="fav-big" src="${favUrl(favicon(st))}" width="48" height="48" alt="${FAV_LABEL[st]}"><figcaption>${FAV_LABEL[st]}</figcaption></figure>`).join('')}</div>`;
 document.querySelector('#favgrid').innerHTML = `<article class="fav-card">${strip('light')}${strip('dark')}</article>`;
+
+// ---------- 손님 캐릭터 ----------
+// 단골 여섯 명과 지나가는 손님 몇 명: 계산대 앞 상반신, 문간 전신, 창밖을 걷는 옆모습
+const PEOPLE = [
+  { seed: 11, hat: 0 }, { seed: 23, hat: 3, hair: '#e4dfd8', elder: 'm' }, { seed: 37, hat: 1 },
+  { seed: 53, hat: 2, hair: '#e8e3dc', elder: 'f' }, { seed: 67, hat: 0 }, { seed: 88, hat: 0 },
+];
+const WOB = (u) => `<filter id="${u}-wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="5" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>`;
+function peopleCard(tone) {
+  const line = tone === 'line', modern = !line, u = `pp${tone}`;
+  const W = 600, step = W / PEOPLE.length, ink = '#2b2521';
+  const wall = (h) => line ? `<rect width="${W}" height="${h}" fill="#f6f0e5"/>`
+    : `<rect width="${W}" height="${h}" fill="#8f7a64"/><ellipse cx="${W / 2}" cy="0" rx="${W * 0.6}" ry="${h * 0.7}" fill="#ffcf8c" opacity=".25"/>`;
+  const counter = line
+    ? `<rect y="176" width="${W}" height="34" fill="#efe6d6"/><g filter="url(#${u}-wob)" stroke="${ink}" fill="none"><path d="M-4 170 H${W + 4} M-4 184 H${W + 4}" stroke-width="1.6"/></g>`
+    : `<rect y="176" width="${W}" height="34" fill="#2a221d"/><rect y="166" width="${W}" height="14" fill="#d7b98c"/><rect y="166" width="${W}" height="1.4" fill="#fff" opacity=".45"/>`;
+  const floor = (y) => line ? `<g filter="url(#${u}-wob)"><path d="M-4 ${y} H${W + 4}" stroke="${ink}" stroke-width="1.4"/></g>` : `<rect y="${y}" width="${W}" height="30" fill="#4a3a2f"/>`;
+  const svg = (h, inner) => `<svg viewBox="0 0 ${W} ${h}" class="people-svg"><defs>${WOB(u)}</defs>${inner}</svg>`;
+  const row = (pose, y, s, sil) => PEOPLE.map((look, i) => `<g transform="translate(${(step * (i + 0.5)).toFixed(1)} ${y}) scale(${s})">${person(modern, look, pose, u, { key: String(i), sil })}</g>`).join('');
+  const T = THEMES.find((t) => t.id === tone);
+  return `<article class="card theme-${tone} people-card">
+    <header><h2>${T.name}<span>${T.ko}</span></h2></header>
+    <div class="label">계산대 (여기서 얼굴이 보여요)</div>${svg(210, wall(210) + row('bust', 200, 0.9) + counter)}
+    <div class="label">전신 (참고)</div>${svg(240, wall(240) + floor(222) + row('stand', 222, 0.85))}
+    <div class="label">문간 (${modern ? '역광 ' : ''}실루엣)</div>${svg(240, wall(240) + floor(222) + row('stand', 222, 0.85, modern ? 'rim' : 'flat'))}
+    <div class="label">창밖 (걷는 실루엣)</div>${svg(120, wall(120) + floor(104) + row('walk', 104, 0.5, 'flat'))}
+  </article>`;
+}
+document.querySelector('#peoplegrid').innerHTML = peopleCard('line') + peopleCard('modern');

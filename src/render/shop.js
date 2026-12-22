@@ -1,9 +1,10 @@
 // 나만의 베이커리: 계산대 안쪽에서 바라본 가게 한 장면.
-// 위: 가게 창문과 문 (창밖 하늘은 실제 시간을 따른다), 손님은 얼굴 없는 실루엣.
+// 위: 가게 창문과 문 (창밖 하늘은 실제 시간을 따른다), 손님은 멀리서는 실루엣, 계산대 앞에서 얼굴이 보이는 캐릭터 (render/people.js).
 // 아래: 계산대와 유리 진열장, 그 안의 빵은 위에서 본 모습.
 // 좌표: viewBox 0 0 400 584. 톤(modern/line)마다 같은 구도를 자기 방식으로 그린다.
 // 모던 톤의 벽·창·문·계산대·진열 팬은 shop-modern.js가 그린다.
 
+import { person, BUST_TOP } from './people.js';
 import { mulberry32, lerp, clamp } from '../core/util.js';
 import { makeTopBread } from '../bake/top.js';
 import { modernRoom } from './shop-modern.js';
@@ -71,79 +72,6 @@ export function skyAt(hour) {
   const night = h < 6 || h >= 19;
   const dusk = (h >= 17.5 && h < 19) || (h >= 5.5 && h < 7);
   return { top: mix(t0, t1, k), bottom: mix(b0, b1, k), lamps: night || dusk, night, hour: h };
-}
-
-// ---------- 손님 실루엣 ----------
-// 같은 손님은 어디서 보든(창밖·문간·계산대) 체격과 모자가 같다: seed로 정한다
-function build(seed, hat) {
-  const rng = mulberry32(seed);
-  const w = lerp(50, 62, rng());           // 어깨 반폭 (계산대 앞 상반신 기준)
-  const neck = lerp(-86, -80, rng());
-  const head = lerp(19, 23, rng());
-  const roll = Math.floor(rng() * 4);
-  return { w, neck, head, kind: hat ?? roll };
-}
-// 머리와 모자·머리 모양: 없음 / 베레모 / 올림머리 / 챙모자. (cx, hy)는 머리 가운데
-function headAndCap(kind, head, cx, hy) {
-  const H = `M${cx} ${hy - head} a${head} ${head * 1.08} 0 1 0 0.01 0 Z`;
-  let cap = '';
-  if (kind === 1) cap = `M${cx - head * 1.15} ${hy - head * 0.55} C${cx - head * 1.2} ${hy - head * 1.5} ${cx + head * 1.3} ${hy - head * 1.6} ${cx + head * 1.2} ${hy - head * 0.6} Z`;
-  if (kind === 2) cap = `M${cx} ${hy - head * 1.55} a${head * 0.5} ${head * 0.45} 0 1 0 0.01 0 Z`;
-  if (kind === 3) cap = `M${cx - head * 1.7} ${hy - head * 0.7} L${cx + head * 1.7} ${hy - head * 0.7} L${cx + head * 1.05} ${hy - head * 0.95} C${cx + head * 0.9} ${hy - head * 1.9} ${cx - head * 0.9} ${hy - head * 1.9} ${cx - head * 1.05} ${hy - head * 0.95} Z`;
-  return H + cap;
-}
-
-// 계산대 앞 상반신. 기준점 (0,0)은 몸의 아랫단 가운데, 머리 꼭대기 y≈-150
-export function personPath(seed, hat) {
-  const { w, neck, head, kind } = build(seed, hat);
-  const hy = neck - head * 0.95;
-  const body = `M${-w} 0 C${-w} -40 ${-w + 4} -62 ${-w * 0.55} ${neck + 8} C-14 ${neck + 2} -10 ${neck} -8 ${neck} L8 ${neck} C10 ${neck} 14 ${neck + 2} ${w * 0.55} ${neck + 8} C${w - 4} -62 ${w} -40 ${w} 0 Z`;
-  return { d: body + headAndCap(kind, head, 0, hy), top: hy - head * 1.6 };
-}
-
-// 문간에 선 전신 (앞모습). 기준점은 두 발 사이 바닥, 키 약 175.
-// 사람 비례에 맞춘다: 머리는 키의 1/7쯤, 코트는 허벅지 중간까지, 다리는 키의 절반 가까이.
-export function standingPath(seed, hat) {
-  const { w, head, kind } = build(seed, hat);
-  const r = head * 0.6, sw = w * 0.42;   // 머리 반지름, 어깨 반폭
-  const N = -146, hy = N - r - 2, HEM = -70;
-  const neck = `M-4 ${N - 5} L4 ${N - 5} L4 ${N + 3} L-4 ${N + 3} Z`;
-  const coat = `M-6 ${N} L6 ${N} C10 ${N + 1} ${sw - 4} ${N + 3} ${sw} ${N + 8} C${sw + 2} ${N + 12} ${sw + 1} ${N + 22} ${sw} ${N + 34}`
-    + ` L${sw + 2} ${HEM} L${-sw - 2} ${HEM} L${-sw} ${N + 34} C${-sw - 1} ${N + 22} ${-sw - 2} ${N + 12} ${-sw} ${N + 8} C${-sw + 4} ${N + 3} -10 ${N + 1} -6 ${N} Z`;
-  // 팔: 어깨에서 엉덩이께까지 내려온 소매와 손
-  const arm = (k) => `M${k * (sw - 2)} ${N + 9} C${k * (sw + 5)} ${N + 10} ${k * (sw + 8)} ${N + 20} ${k * (sw + 8)} ${N + 40}`
-    + ` L${k * (sw + 7)} -84 L${k * (sw + 1)} -84 L${k * (sw + 1)} ${N + 40} Z M${k * (sw + 4)} -79 a4.5 5 0 1 0 0.01 0 Z`;
-  // 다리: 위는 굵고 발목으로 갈수록 가늘게, 두 다리 사이 틈
-  const leg = (k) => `M${k * sw * 0.8} ${HEM - 2} L${k * 1.5} ${HEM - 2} L${k * 2.5} -6 L${k * (sw * 0.8 - 5)} -6 Z`;
-  const shoe = (k) => `M${k * 2} 0 L${k * 2} -7 L${k * 9} -7 Q${k * 17} -7 ${k * 17} 0 Z`;
-  const detail = `M0 ${N + 4} L0 ${HEM} M${sw + 1} ${N + 40} L${sw + 1} -84 M${-sw - 1} ${N + 40} L${-sw - 1} -84`;
-  return { d: neck + coat + arm(1) + arm(-1) + leg(1) + leg(-1) + shoe(1) + shoe(-1) + headAndCap(kind, r, 0, hy), detail };
-}
-
-// 창밖을 걷는 옆모습 (오른쪽으로). 걸음 두 장면을 번갈아 보여 준다. 기준점은 발 밑, 키 약 170
-export function walkerFrames(seed, hat) {
-  const { head, kind } = build(seed, hat);
-  const N = -124, hy = N - head * 0.9;
-  const headD = headAndCap(kind, head, 3, hy) + `M${3 + head * 0.9} ${hy + 1} a3.2 3.2 0 1 0 0.01 0 Z`; // 코
-  const body = `M-9 ${N + 2} C6 ${N - 2} 16 ${N + 4} 17 ${N + 20} L19 -64 C19 -57 -17 -57 -17 -64 L-14 ${N + 20} C-14 ${N + 8} -12 ${N + 4} -9 ${N + 2} Z`
-    + `M-3 ${N - 4} L7 ${N - 4} L7 ${N + 4} L-3 ${N + 4} Z`;
-  const leg = (hx, kx, ky, fx) => `M${hx} -62 Q${kx} ${ky} ${fx} -3 L${fx + 9} -2`;
-  const arm = (ex, ey, hx, hy2) => `M3 ${N + 12} Q${ex} ${ey} ${hx} ${hy2}`;
-  return {
-    body, head: headD,
-    a: { legs: leg(3, 13, -32, 20) + leg(-3, -9, -30, -20), arms: arm(-8, -96, -15, -78) + arm(14, -98, 18, -80), lift: 0 },
-    b: { legs: leg(2, 6, -32, 2) + leg(-2, -4, -30, -7), arms: arm(4, -92, 6, -72) + arm(0, -92, 2, -72), lift: -2 },
-  };
-}
-
-function walker(who, color) {
-  const f = walkerFrames(who.seed, who.hat);
-  const frame = (k, x) => `<g class="wf wf-${k}" transform="translate(0 ${x.lift})">
-      <path d="${f.body}${f.head}" fill="${color}"/>
-      <path d="${x.legs}" fill="none" stroke="${color}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="${x.arms}" fill="none" stroke="${color}" stroke-width="7.5" stroke-linecap="round"/>
-    </g>`;
-  return frame('a', f.a) + frame('b', f.b);
 }
 
 // ---------- 공통 조각 ----------
@@ -222,7 +150,7 @@ function sayNo(label, modern, ink, u) {
  * @param {string} u   이 SVG 안에서 쓸 고유 id 앞부분
  * @param {{ hour: number, open: boolean,
  *   trays?: { type: string, piles: { key: string, type: string, stale: boolean, n: number, label?: string, breads: { type: string, seed: number, p: number, collapsed?: boolean }[] }[] }[],
- *   who?: { seed: number, hat?: number, size?: number }, line?: string, till?: number, gain?: number, noLabel?: string,
+ *   who?: { seed: number, hat?: number, hair?: string, elder?: 'f'|'m', size?: number }, line?: string, till?: number, gain?: number, noLabel?: string,
  *   view?: { x: number, y: number, w: number, h: number } }} o   view: 그릴 범위 (sceneView). 없으면 핵심 구도만
  */
 export function shopMarkup(theme, u, o) {
@@ -234,7 +162,6 @@ export function shopMarkup(theme, u, o) {
   const rng = mulberry32(7);
   const bld = buildings(rng);
   const ink = modern ? '#e9d9c8' : '#2b2521';
-  const sil = modern ? '#0b0705' : '#2b2521';
 
   // 창밖: 하늘 → 건물 → 가로등 → 길
   const outside = (clip) => `
@@ -261,7 +188,7 @@ export function shopMarkup(theme, u, o) {
       </g>
       ${sky.lamps ? `<circle cx="192" cy="${WIN.y + 30}" r="${modern ? 34 : 26}" fill="url(#${u}-slamp)"/>` : ''}
       <!-- 지나가는 손님 (창밖) -->
-      <g class="cust cust-street"><g transform="translate(0 ${STREET_Y + 1}) scale(${0.3 * size})" ${modern ? '' : 'opacity=".85"'}>${walker(who, sil)}</g></g>
+      <g class="cust cust-street"><g transform="translate(0 ${STREET_Y + 1}) scale(${0.3 * size})">${person(modern, who, 'walk', u, { sil: 'flat' })}</g></g>
     </g>`;
 
   const f = (n) => n.toFixed(1);
@@ -363,31 +290,25 @@ export function shopMarkup(theme, u, o) {
     </g>`;
 
   // 계산대 앞에 선 손님 (계산대 뒤로 아랫몸이 가려진다)
-  const P = personPath(who.seed, who.hat), SP = standingPath(who.seed, who.hat);
   const atCounter = `<g class="cust cust-counter" transform="translate(150 ${COUNTER_Y + 8}) scale(${size})">
-      ${modern
-        ? `<path d="${P.d}" fill="${sil}"/><path d="${P.d}" fill="none" stroke="url(#${u}-srim)" stroke-width="2.6"/>`
-        : `<g filter="url(#${u}-wob)"><path d="${P.d}" fill="#e9e0d1" stroke="${ink}" stroke-width="1.6"/></g>`}
+      ${person(modern, who, 'bust', u)}
     </g>`;
-  // 문을 열고 막 들어선 손님: 문이 안쪽으로 열리고, 문간에 선 실루엣 (계산대보다 멀어서 작다)
+  // 문을 열고 막 들어선 손님: 문이 안쪽으로 열리고, 빛을 등지고 문간에 선 실루엣 (계산대보다 멀어서 작다)
   const DW = { x: DOOR.x, y: DOOR.y, w: DOOR.w, h: DOOR.h, r: 5 };
   const leaf = `M${DOOR.x} ${DOOR.y - 2} L${DOOR.x + 30} ${DOOR.y + 14} L${DOOR.x + 30} ${DOOR.y + DOOR.h - 6} L${DOOR.x} ${DOOR.y + DOOR.h}`;
   const atDoorway = `<g class="cust cust-in">
       ${outside('dw')}
       <rect x="${DOOR.x}" y="${DOOR.y}" width="${DOOR.w}" height="${DOOR.h}" fill="${modern ? '#000' : '#f6f0e5'}" opacity="${modern ? 0.12 : 0.25}"/>
       <g transform="translate(${DOOR.x + 60} ${DOOR.y + DOOR.h - 3}) scale(${0.98 * size})">
-        ${modern
-          ? `<path d="${SP.d}" fill="${sil}"/><path d="${SP.d}" fill="none" stroke="url(#${u}-srim)" stroke-width="2.6"/>`
-          : `<g filter="url(#${u}-wob)"><path d="${SP.d}" fill="#e9e0d1" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/>
-             <path d="${SP.detail}" fill="none" stroke="${ink}" stroke-width="1.2" opacity=".6"/></g>`}
+        ${person(modern, who, 'stand', u, { sil: modern ? 'rim' : 'flat' })}
       </g>
       ${M
         ? `<path d="${leaf} Z" fill="${M.doorLeaf}"/><path d="${leaf} Z" fill="#000" opacity=".25"/><path d="M${DOOR.x + 30} ${DOOR.y + 14} V${DOOR.y + DOOR.h - 6}" stroke="${M.doorLeafHi}" stroke-width="1.2" opacity=".6"/>`
         : `<path d="${leaf} Z" fill="#fbf7ef" stroke="${ink}" stroke-width="1.5" stroke-linejoin="round" filter="url(#${u}-wob)"/>`}
     </g>`;
-  // 문 유리 너머로 들어오는 손님
+  // 문 유리 너머로 들어오는 손님 (실루엣)
   const atDoor = `<g clip-path="url(#${u}-sdg)"><g class="cust cust-door" transform="translate(${DOOR.x + 54} ${DOOR_GLASS.y + DOOR_GLASS.h + 30}) scale(${0.62 * size})">
-      <path d="${P.d}" fill="${sil}" ${modern ? '' : 'opacity=".85"'}/></g></g>`;
+      ${person(modern, who, 'bust', u, { key: 'door', sil: 'flat' })}</g></g>`;
 
   // 계산대와 유리 진열장
   const counter = M ? M.counter : `<rect x="${f(V.x)}" y="${COUNTER_Y}" width="${f(V.w)}" height="${f(VB - COUNTER_Y)}" fill="#efe6d6"/>
@@ -435,7 +356,7 @@ export function shopMarkup(theme, u, o) {
 
   // 손님의 말: 머리 옆 말풍선 (꼬리는 머리 쪽으로)
   // 문장이 여럿이면 말풍선도 여럿: 같은 자리에 차례로 하나씩 (typeOut이 넘긴다)
-  const say = o.line ? sentences(o.line).map((t, i) => bubble(t, 150, COUNTER_Y + 8 + P.top * size, modern, u, ink, i)).join('') : '';
+  const say = o.line ? sentences(o.line).map((t, i) => bubble(t, 150, COUNTER_Y + 8 + BUST_TOP * size, modern, u, ink, i)).join('') : '';
 
   // 천장 조명. 줄은 천장(또는 화면 위 끝)에서 내려온다
   const cordTop = V.y < CEIL ? CY + 7 : V.y;
@@ -449,7 +370,6 @@ export function shopMarkup(theme, u, o) {
       </linearGradient>
       <radialGradient id="${u}-slamp"><stop offset="0" stop-color="#ffd08a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd08a" stop-opacity="0"/></radialGradient>
       <radialGradient id="${u}-sroom" gradientUnits="userSpaceOnUse" cx="200" cy="0" r="360" gradientTransform="translate(200 0) scale(1 .8) translate(-200 0)"><stop offset="0" stop-color="#f2c79a"/><stop offset="1" stop-color="#f6f0e5"/></radialGradient>
-      <linearGradient id="${u}-srim" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffb867" stop-opacity=".55"/><stop offset=".35" stop-color="#ffb867" stop-opacity="0"/></linearGradient>
       <radialGradient id="${u}-svig" gradientUnits="userSpaceOnUse" cx="200" cy="292" r="${f(vigR)}">
         <stop offset="${Math.min(0.9, 380 / vigR).toFixed(3)}" stop-color="#0b0705" stop-opacity="0"/><stop offset="1" stop-color="#0b0705" stop-opacity=".6"/></radialGradient>
       <clipPath id="${u}-swin">${R(WIN)}</clipPath>

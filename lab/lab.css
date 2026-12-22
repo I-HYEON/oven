@@ -202,3 +202,9 @@ kbd { font-family: var(--font-sans); font-size: 12px; padding: 1px 6px; border: 
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Crect width='72' height='72' fill='%2394806a'/%3E%3Crect x='0.8' y='0.8' width='34.4' height='34.4' rx='1.2' fill='%23826d58'/%3E%3Crect x='36.8' y='0.8' width='34.4' height='34.4' rx='1.2' fill='%23806b56'/%3E%3Crect x='0.8' y='36.8' width='34.4' height='34.4' rx='1.2' fill='%23846f5a'/%3E%3Crect x='36.8' y='36.8' width='34.4' height='34.4' rx='1.2' fill='%237e6954'/%3E%3C/svg%3E") center top / 48px 48px,
     #7f6a55;
 }
+
+/* ---------- 손님 캐릭터 시안 ---------- */
+.people-card { padding: 18px 20px 8px; }
+.people-card .people-svg { display: block; width: 100%; height: auto; border-radius: 10px; margin: 4px 0 12px; }
+.people-card .label { font-size: 12px; opacity: .7; margin-top: 6px; }
+.people-svg .wf-b { display: none; }
