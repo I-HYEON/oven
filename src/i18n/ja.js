@@ -95,7 +95,7 @@ export default {
   'settings.title': '設定',
   's.look': '見た目',
   's.theme': 'トーン',
-  'theme.ember': '熾火',
+  'theme.modern': 'モダン',
   'theme.line': '線画',
   's.language': '言語',
   's.times': '焼き時間',

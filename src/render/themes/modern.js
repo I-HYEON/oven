@@ -2,13 +2,13 @@ import { palette, crust } from '../../bake/bread.js';
 import { nid, f1 } from './shared.js';
 
 // ============================================================
-// Ember — 어두운 주방과 오븐 불빛. 빵은 계단식 색 + 겹 레이어.
+// Modern — 모던 주방: 타일 벽 앞 스테인리스 오븐과 오븐 불빛. 빵은 계단식 색 + 겹 레이어.
 // ============================================================
 const STEPS = 6; // 갈변을 몇 단계로 나눌지
 
 // 몸체 안쪽에 겹쳐 올리는 레이어들 (아래 → 위)
 //   dy: 위로 올리는 정도(높이 비율), sx/sy: 축소 비율, dx: 빛 방향(왼쪽 위) 쏠림, step: 밝기 단계 차
-const EMBER_LAYERS = [
+const LAYERS = [
   { sx: 1, sy: 1, dy: 0.2, dx: 0, step: 0 },
   { sx: 0.8, sy: 0.66, dy: 0.16, dx: -0.03, step: -1 },
   { sx: 0.5, sy: 0.34, dy: 0.26, dx: -0.08, step: -2 },
@@ -155,12 +155,12 @@ const tray = (P) => (u, B) => {
 };
 
 
-export const ember = {
-  id: 'ember',
-  name: 'Ember',
-  ko: '불빛',
-  desc: '어두운 주방에 스테인리스 오븐과 불빛만. 빵은 색종이를 겹친 듯 계단식으로 익어요.',
-  bg: '#16100d',
+export const modern = {
+  id: 'modern',
+  name: 'Modern',
+  ko: '모던',
+  desc: '짙은 녹회색 타일 벽과 오크 상판, 스테인리스 오븐. 빵집도 같은 주방이에요.',
+  bg: '#222b28',
   ink: '#e9d9c8',
   sub: '#8a7262',
   winR: WIN_R,
@@ -205,7 +205,6 @@ export const ember = {
       <feColorMatrix type="saturate" values="0"/>
     </filter>`,
   back: (u, L) => `
-    <rect width="400" height="${L.H}" fill="#16100d"/>
     ${steelBody(u, STEEL, L)}
     <line x1="21" x2="379" y1="66.5" y2="66.5" stroke="#000" stroke-opacity=".45"/>
     <line x1="21" x2="379" y1="67.5" y2="67.5" stroke="${STEEL.hi}" stroke-opacity="${STEEL.seam}"/>
@@ -255,7 +254,7 @@ export const ember = {
         const bx = p.box, cid = nid(u + 'b');
         // 가장 진한 단계가 바닥 띠가 되고, 위로 갈수록 한 단계씩 밝아진다
         let layers = '';
-        for (const Ly of EMBER_LAYERS) {
+        for (const Ly of LAYERS) {
           const cx = bx.cx + bx.w * Ly.dx, cy = bx.cy - bx.h * Ly.dy;
           const tf = `translate(${f1(cx)} ${f1(cy)}) scale(${Ly.sx} ${Ly.sy}) translate(${f1(-bx.cx)} ${f1(-bx.cy)})`;
           layers += `<path d="${p.d}" fill="${at(Ly.step)}" transform="${tf}" filter="url(#${u}-ds)"/>`;

@@ -14,7 +14,7 @@ export function defaults(env = {}) {
   return {
     schema: SCHEMA,
     settings: {
-      theme: env.dark === false ? 'line' : 'ember',
+      theme: 'line', // 처음 온 사람은 선으로 시작한다 (기기 다크 모드와 상관없이)
       lang: env.lang || 'en',
       minutes: perBread((b) => b.minutes),
       coolMinutes: perBread((b) => b.cool),
@@ -57,12 +57,19 @@ function merge(base, saved) {
   return out;
 }
 
+// 톤 이름 정리: 예전 'ember'는 'modern'으로, 모르는 값은 기본 톤(선)으로
+const TONES = ['line', 'modern'];
+function tidy(data) {
+  const theme = data.settings.theme === 'ember' ? 'modern' : data.settings.theme;
+  return { ...data, settings: { ...data.settings, theme: TONES.includes(theme) ? theme : 'line' } };
+}
+
 export function load(env) {
   const base = defaults(env);
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return { data: base, fresh: true };
-    return { data: merge(base, migrate(JSON.parse(raw))), fresh: false };
+    return { data: tidy(merge(base, migrate(JSON.parse(raw)))), fresh: false };
   } catch {
     return { data: base, fresh: true };
   }
@@ -90,7 +97,7 @@ export function parseBackup(text, env) {
   const parsed = JSON.parse(text);
   if (!parsed || parsed.app !== 'oven' || !Array.isArray(parsed.bakes)) throw new Error('not an oven backup');
   const { app, ...rest } = parsed;
-  return merge(defaults(env), migrate(rest));
+  return tidy(merge(defaults(env), migrate(rest)));
 }
 
 export function erase() {

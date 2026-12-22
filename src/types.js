@@ -64,7 +64,7 @@
 
 /**
  * @typedef {object} Settings
- * @property {'ember'|'line'} theme
+ * @property {'modern'|'line'} theme
  * @property {string} lang
  * @property {Record<BreadType, number>} minutes
  * @property {Record<BreadType, number>} coolMinutes

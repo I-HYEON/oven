@@ -2,13 +2,15 @@
 
 import * as S from '../bake/session.js';
 import { t, fmtClock } from '../i18n/index.js';
+import { favicon, favUrl } from './favicon.js';
 
-const FAV = { idle: '#6b5244', baking: '#ff8f4d', door: '#56687a', cooling: '#d1a77c', collapsed: '#3b2e27' };
 let faviconKey = '';
 
 /** @param {import('../types.js').Session|null} s @param {number} now */
 export function updateTab(s, now) {
-  let title = 'oven', fav = 'idle';
+  let title = 'oven';
+  /** @type {import('./favicon.js').FavState} */
+  let fav = 'idle';
   if (s && s.phase === 'door') { title = '🔥 ' + t('title.door'); fav = 'door'; }
   else if (s && S.isBaking(s)) { title = t('title.baking', { time: fmtClock(S.remainingMs(s)), bread: t('bread.' + s.type) }); fav = 'baking'; }
   else if (s && s.phase === 'done') { title = t('title.done'); fav = 'cooling'; }
@@ -18,9 +20,8 @@ export function updateTab(s, now) {
   if (document.title !== title) document.title = title;
   if (fav !== faviconKey) {
     faviconKey = fav;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect x="2" y="4" width="28" height="25" rx="7" fill="#241a15"/><rect x="6.5" y="11" width="19" height="13.5" rx="3.5" fill="${FAV[fav]}"/><circle cx="23" cy="7.6" r="1.4" fill="${FAV[fav]}"/></svg>`;
     const link = /** @type {HTMLLinkElement|null} */ (document.getElementById('favicon'));
-    if (link) link.href = 'data:image/svg+xml,' + encodeURIComponent(svg);
+    if (link) link.href = favUrl(favicon(fav));
   }
 }
 

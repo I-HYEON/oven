@@ -95,7 +95,7 @@ export default {
   'settings.title': '设置',
   's.look': '外观',
   's.theme': '风格',
-  'theme.ember': '炉火',
+  'theme.modern': '现代',
   'theme.line': '线描',
   's.language': '语言',
   's.times': '烘烤时间',

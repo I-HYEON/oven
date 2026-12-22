@@ -180,3 +180,27 @@ kbd { font-family: var(--font-sans); font-size: 12px; padding: 1px 6px; border: 
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ring { 0%,100% { transform: rotate(0); } 20% { transform: rotate(16deg); } 45% { transform: rotate(-12deg); } 70% { transform: rotate(6deg); } }
 @media (prefers-reduced-motion: reduce) { .shop-card .cust, .shop-card .say, .shop-card .gain, .bell { animation: none !important; } }
+
+/* ---------- 탭 아이콘 ---------- */
+.fav-grid { display: grid; gap: 18px; }
+.fav-card { border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; background: #fffdf9; }
+.fav-strip { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px; border-radius: 12px; margin-top: 8px; }
+.fav-strip.light { background: #e9e6e1; color: #3a3632; }
+.fav-strip.dark { background: #202124; color: #e8eaed; }
+.fav-strip figure { margin: 0; display: grid; justify-items: center; gap: 8px; min-width: 96px; }
+.fav-tab { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px 8px 0 0; font-size: 12px; }
+.fav-strip.light .fav-tab { background: #fff; }
+.fav-strip.dark .fav-tab { background: #35363a; }
+.fav-tab i { font-style: normal; opacity: .8; }
+.fav-strip figcaption { font-size: 11px; opacity: .7; }
+
+/* ---------- 모던 톤 오븐 카드: 타일 벽 + 오크 상판 (상판 = SVG 아래 끝에서 4.5cqw 위) ---------- */
+.card.theme-modern { container-type: inline-size; }
+.card.theme-modern .oven {
+  background:
+    linear-gradient(to bottom, #d9a776 0, #b07c4f 3px, #8a5d39 12px, #6f4a2c 14px) 0 calc(100% - 4.5cqw + 14px) / 100% 14px no-repeat,
+    linear-gradient(to top, #171c1a calc(4.5cqw - 14px), transparent 0),
+    radial-gradient(ellipse 60% 45% at 50% 30%, rgba(255, 170, 100, .16), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26'%3E%3Crect width='26' height='26' fill='%231c2522'/%3E%3Cg fill='%232e3c37'%3E%3Crect x='.6' y='.6' width='24.8' height='11.8' rx='1.4'/%3E%3Crect x='-12.4' y='13.6' width='24.8' height='11.8' rx='1.4'/%3E%3Crect x='13.6' y='13.6' width='24.8' height='11.8' rx='1.4'/%3E%3C/g%3E%3Cg fill='%233c4d47'%3E%3Crect x='1.4' y='.8' width='23.2' height='1.6' rx='.8'/%3E%3Crect x='-11.6' y='13.8' width='23.2' height='1.6' rx='.8'/%3E%3Crect x='14.4' y='13.8' width='23.2' height='1.6' rx='.8'/%3E%3C/g%3E%3C/svg%3E") center top / 18px 18px,
+    #222b28;
+}

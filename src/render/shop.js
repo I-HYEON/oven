@@ -1,10 +1,12 @@
 // 나만의 베이커리: 계산대 안쪽에서 바라본 가게 한 장면.
 // 위: 가게 창문과 문 (창밖 하늘은 실제 시간을 따른다), 손님은 얼굴 없는 실루엣.
 // 아래: 계산대와 유리 진열장, 그 안의 빵은 위에서 본 모습.
-// 좌표: viewBox 0 0 400 584. 톤(ember/line)마다 같은 구도를 자기 방식으로 그린다.
+// 좌표: viewBox 0 0 400 584. 톤(modern/line)마다 같은 구도를 자기 방식으로 그린다.
+// 모던 톤의 벽·창·문·계산대·진열 팬은 shop-modern.js가 그린다.
 
 import { mulberry32, lerp, clamp } from '../core/util.js';
 import { makeTopBread } from '../bake/top.js';
+import { modernRoom } from './shop-modern.js';
 
 export const SHOP_VIEW = { w: 400, h: 584 };
 const H = SHOP_VIEW.h;
@@ -176,7 +178,7 @@ function wrap(text, maxEm) {
 /** 문장 나누기: 마침표·물음표·느낌표 뒤 띄어쓰기에서, 。！？ 뒤에서는 바로 끊는다. 말줄임표(… ...) 뒤에서는 끊지 않는다 */
 export const sentences = (text) => text.split(/(?<=[^.…][.?!]|[?!])\s+|(?<=[。！？])(?=[^。！？」』）])/).map((x) => x.trim()).filter(Boolean);
 
-function bubble(text, headX, headTop, ember, u, ink, k = 0) {
+function bubble(text, headX, headTop, modern, u, ink, k = 0) {
   const fs = 13, lh = 18, lines = wrap(text, 14.5);
   const w = Math.max(...lines.map(em)) * fs + 30;
   const h = lines.length * lh + 18;
@@ -186,37 +188,37 @@ function bubble(text, headX, headTop, ember, u, ink, k = 0) {
     + ` H${tx + 18} L${tx} ${ty} L${tx + 6} ${y + h} H${x + 12} Q${x} ${y + h} ${x} ${y + h - 12} V${y + 12} Q${x} ${y} ${x + 12} ${y} Z`;
   const text_ = lines.map((l, i) => `<tspan x="${(x + w / 2).toFixed(1)}" y="${(y + 9 + lh * (i + 0.78)).toFixed(1)}">${l}</tspan>`).join('');
   return `<g class="say" data-k="${k}" ${k ? 'visibility="hidden"' : ''}>
-    ${ember
+    ${modern
       ? `<path d="${body}" fill="#f4e6d2" transform="translate(0 2)" opacity=".25" style="filter:blur(2px)"/><path d="${body}" fill="#f4e6d2"/>`
       : `<path d="${body}" fill="#fffdf8" stroke="${ink}" stroke-width="1.4" stroke-linejoin="round" filter="url(#${u}-wob)"/>`}
-    <text text-anchor="middle" font-size="${fs}" font-family="var(--font-serif)" fill="${ember ? '#3a2418' : ink}">${text_}</text>
+    <text text-anchor="middle" font-size="${fs}" font-family="var(--font-serif)" fill="${modern ? '#3a2418' : ink}">${text_}</text>
   </g>`;
 }
 
 // 금고: 동전 하나와 매출 숫자. 팔면 "+값"이 떠올랐다 사라진다
-function till(total, gain, ember, ink) {
+function till(total, gain, modern, ink) {
   const y = COUNTER_Y + 17, x = 374;
-  const coin = ember ? '#e0b26a' : '#f2d9a8';
+  const coin = modern ? '#e0b26a' : '#f2d9a8';
   return `<g class="till">
-    <text x="${x}" y="${y}" text-anchor="end" font-size="13" font-family="var(--font-serif)" fill="${ember ? '#f2e3cf' : ink}" style="font-variant-numeric:tabular-nums">${total.toLocaleString()}</text>
-    <circle cx="${x - String(total.toLocaleString()).length * 7.6 - 12}" cy="${y - 4.5}" r="5.5" fill="${coin}" ${ember ? '' : `stroke="${ink}" stroke-width="1"`}/>
-    <circle cx="${x - String(total.toLocaleString()).length * 7.6 - 12}" cy="${y - 4.5}" r="2.6" fill="none" stroke="${ember ? '#a8783e' : ink}" stroke-width=".8" opacity=".7"/>
-    ${gain ? `<text class="gain" x="${x}" y="${y - 16}" text-anchor="end" font-size="14" font-style="italic" font-family="var(--font-serif)" fill="${ember ? '#ffc98a' : '#c0562a'}">+${gain}</text>` : ''}
+    <text x="${x}" y="${y}" text-anchor="end" font-size="13" font-family="var(--font-serif)" fill="${modern ? '#f2e3cf' : ink}" style="font-variant-numeric:tabular-nums">${total.toLocaleString()}</text>
+    <circle cx="${x - String(total.toLocaleString()).length * 7.6 - 12}" cy="${y - 4.5}" r="5.5" fill="${coin}" ${modern ? '' : `stroke="${ink}" stroke-width="1"`}/>
+    <circle cx="${x - String(total.toLocaleString()).length * 7.6 - 12}" cy="${y - 4.5}" r="2.6" fill="none" stroke="${modern ? '#a8783e' : ink}" stroke-width=".8" opacity=".7"/>
+    ${gain ? `<text class="gain" x="${x}" y="${y - 16}" text-anchor="end" font-size="14" font-style="italic" font-family="var(--font-serif)" fill="${modern ? '#ffc98a' : '#c0562a'}">+${gain}</text>` : ''}
   </g>`;
 }
 
 // "지금은 없어요": 찾는 빵이 없을 때 손님에게 답하는 말. 계산대 띠 왼쪽의 작은 알약
-function sayNo(label, ember, ink, u) {
+function sayNo(label, modern, ink, u) {
   const w = em(label) * 13 + 34, h = 28, x = 200 - w / 2, y = CASE.y + CASE.h + 18;
   return `<g class="say-no" role="button" tabindex="-1">
-    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="${ember ? 'rgba(244,230,210,.12)' : '#fbf7ef'}" ${ember ? '' : `stroke="${ink}" stroke-width="1.1" filter="url(#${u}-wob)"`}/>
-    <text x="200" y="${y + 18.5}" text-anchor="middle" font-size="13" font-family="var(--font-sans)" fill="${ember ? '#f2e3cf' : ink}">${label}</text>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="${modern ? 'rgba(244,230,210,.12)' : '#fbf7ef'}" ${modern ? '' : `stroke="${ink}" stroke-width="1.1" filter="url(#${u}-wob)"`}/>
+    <text x="200" y="${y + 18.5}" text-anchor="middle" font-size="13" font-family="var(--font-sans)" fill="${modern ? '#f2e3cf' : ink}">${label}</text>
   </g>`;
 }
 
 /**
  * 가게 장면.
- * @param {any} theme  ember | line 톤 객체 (defs, bread 사용)
+ * @param {any} theme  modern | line 톤 객체 (defs, bread 사용)
  * @param {string} u   이 SVG 안에서 쓸 고유 id 앞부분
  * @param {{ hour: number, open: boolean,
  *   trays?: { type: string, piles: { key: string, type: string, stale: boolean, n: number, label?: string, breads: { type: string, seed: number, p: number, collapsed?: boolean }[] }[] }[],
@@ -227,63 +229,49 @@ export function shopMarkup(theme, u, o) {
   const V = o.view ?? { x: 0, y: 0, w: SHOP_VIEW.w, h: H };
   const VR = V.x + V.w, VB = V.y + V.h;
   const sky = skyAt(o.hour);
-  const ember = theme.id === 'ember';
+  const modern = theme.id === 'modern';
   const who = o.who ?? { seed: 1 }, size = who.size ?? 1;
   const rng = mulberry32(7);
   const bld = buildings(rng);
-  const ink = ember ? '#e9d9c8' : '#2b2521';
-  // Ember 재료색: 회벽(밝은 갈색) / 나무틀(붉은 나무) / 하단 판벽(어두운 나무) / 놋쇠
-  const E = { wall: '#5a3d2c', wallHi: '#7d5640', panel: '#2f2018', board: '#26190f', wood: '#8a5a3a', woodHi: '#b98253', woodLo: '#5c3a25', brass: '#c79a5e', glassIn: '#3a2a20' };
-  const sil = ember ? '#0b0705' : '#2b2521';
+  const ink = modern ? '#e9d9c8' : '#2b2521';
+  const sil = modern ? '#0b0705' : '#2b2521';
 
   // 창밖: 하늘 → 건물 → 가로등 → 길
   const outside = (clip) => `
     <g clip-path="url(#${u}-s${clip})">
       <rect x="0" y="0" width="400" height="${COUNTER_Y}" fill="url(#${u}-ssky)"/>
       ${!sky.night ? '' : `<g fill="#fff" opacity=".7">${[[60, 70], [120, 58], [190, 82], [300, 90], [340, 66], [90, 100]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".9"/>`).join('')}</g>`}
-      <g fill="${ember ? mix(sky.bottom, '#0b0807', 0.72) : mix(sky.bottom, '#f6f0e5', 0.35)}" ${ember ? '' : `stroke="${ink}" stroke-width="1" filter="url(#${u}-wob)"`}>
+      <g fill="${modern ? mix(sky.bottom, '#0b0807', 0.72) : mix(sky.bottom, '#f6f0e5', 0.35)}" ${modern ? '' : `stroke="${ink}" stroke-width="1" filter="url(#${u}-wob)"`}>
         ${bld.map((b) => `<rect x="${b.x.toFixed(1)}" y="${(STREET_Y - b.h).toFixed(1)}" width="${b.w.toFixed(1)}" height="${(b.h + 40).toFixed(1)}"/>`).join('')}
       </g>
       ${bld.map((b) => b.lit.map((on, i) => {
         const cx = b.x + 8 + (i % 2) * (b.w - 22), cy = STREET_Y - b.h + 12 + Math.floor(i / 2) * 22;
         if (cy > STREET_Y - 10) return '';
         const lit = sky.lamps && on;
-        return ember
+        return modern
           ? `<rect x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" width="7" height="9" fill="${lit ? '#ffc97a' : mix(sky.bottom, '#000000', 0.55)}" opacity="${lit ? 0.9 : 0.5}"/>`
           : `<rect x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" width="7" height="9" fill="${lit ? '#f2b45c' : 'none'}" stroke="${ink}" stroke-width=".7" opacity=".8"/>`;
       }).join('')).join('')}
-      <rect x="0" y="${STREET_Y}" width="400" height="60" fill="${ember ? mix(sky.bottom, '#090605', 0.8) : mix(sky.bottom, '#f6f0e5', 0.55)}"/>
-      ${ember ? '' : `<path d="M0 ${STREET_Y} H400" stroke="${ink}" stroke-width="1.1" filter="url(#${u}-wob)"/>`}
+      <rect x="0" y="${STREET_Y}" width="400" height="60" fill="${modern ? mix(sky.bottom, '#090605', 0.8) : mix(sky.bottom, '#f6f0e5', 0.55)}"/>
+      ${modern ? '' : `<path d="M0 ${STREET_Y} H400" stroke="${ink}" stroke-width="1.1" filter="url(#${u}-wob)"/>`}
       <!-- 가로등 -->
-      <g ${ember ? '' : `filter="url(#${u}-wob)"`}>
-        <path d="M206 ${STREET_Y} V${WIN.y + 34} q0 -10 -12 -10" fill="none" stroke="${ember ? '#0b0807' : ink}" stroke-width="2.4"/>
-        <circle cx="192" cy="${WIN.y + 28}" r="4.5" fill="${sky.lamps ? '#ffd08a' : (ember ? '#2a1f19' : '#f6f0e5')}" ${ember ? '' : `stroke="${ink}" stroke-width="1"`}/>
+      <g ${modern ? '' : `filter="url(#${u}-wob)"`}>
+        <path d="M206 ${STREET_Y} V${WIN.y + 34} q0 -10 -12 -10" fill="none" stroke="${modern ? '#0b0807' : ink}" stroke-width="2.4"/>
+        <circle cx="192" cy="${WIN.y + 28}" r="4.5" fill="${sky.lamps ? '#ffd08a' : (modern ? '#2a1f19' : '#f6f0e5')}" ${modern ? '' : `stroke="${ink}" stroke-width="1"`}/>
       </g>
-      ${sky.lamps ? `<circle cx="192" cy="${WIN.y + 30}" r="${ember ? 34 : 26}" fill="url(#${u}-slamp)"/>` : ''}
+      ${sky.lamps ? `<circle cx="192" cy="${WIN.y + 30}" r="${modern ? 34 : 26}" fill="url(#${u}-slamp)"/>` : ''}
       <!-- 지나가는 손님 (창밖) -->
-      <g class="cust cust-street"><g transform="translate(0 ${STREET_Y + 1}) scale(${0.3 * size})" ${ember ? '' : 'opacity=".85"'}>${walker(who, sil)}</g></g>
+      <g class="cust cust-street"><g transform="translate(0 ${STREET_Y + 1}) scale(${0.3 * size})" ${modern ? '' : 'opacity=".85"'}>${walker(who, sil)}</g></g>
     </g>`;
 
   const f = (n) => n.toFixed(1);
-  // 판벽 한 구간: x0~x1, 창 아래부터 계산대까지 (널빤지 간격은 장면 좌표에 맞춰 이어진다)
-  const PW_Y = WIN.y + WIN.h + 8;
-  const wainscot = (x0, x1) => {
-    const first = Math.ceil((x0 - 12) / 20) * 20 + 12;
-    const slats = [];
-    for (let x = first; x < x1 - 2; x += 20) slats.push(`M${x} ${PW_Y + 2} V${COUNTER_Y}`);
-    return `<rect x="${f(x0)}" y="${PW_Y}" width="${f(x1 - x0)}" height="${COUNTER_Y - PW_Y}" fill="${E.panel}"/>
-       <path d="${slats.join(' ')}" stroke="#1c120c" stroke-width="1.4"/>
-       <rect x="${f(x0)}" y="${PW_Y}" width="${f(x1 - x0)}" height="3" fill="${E.woodLo}"/>`;
-  };
-
   // 장면이 위로 이어지면: 천장과 몰딩 (상단 바 바로 아래쯤)
   const CY = Math.min(CEIL, V.y + 64);
-  const ceiling = V.y >= CEIL ? '' : ember
-    ? `<rect x="${f(V.x)}" y="${f(V.y)}" width="${f(V.w)}" height="${f(CY - V.y)}" fill="#2a1b13"/>
-       <rect x="${f(V.x)}" y="${f(CY - 2)}" width="${f(V.w)}" height="9" fill="${E.woodLo}"/>
-       <rect x="${f(V.x)}" y="${f(CY - 2)}" width="${f(V.w)}" height="1.6" fill="${E.woodHi}" opacity=".5"/>
-       <rect x="${f(V.x)}" y="${f(CY + 7)}" width="${f(V.w)}" height="6" fill="#000" opacity=".18"/>`
-    : `<g filter="url(#${u}-wob)" stroke="${ink}" fill="none" stroke-linecap="round">
+  // 모던 톤: 장면 조각(벽·천장·창틀·문·계산대·진열 팬…)을 shop-modern.js에서 가져온다
+  const M = modern
+    ? modernRoom({ u, V, VR, VB, CY, cordTop: V.y < CEIL ? CY + 7 : V.y, CEIL, WIN, DOOR, DOOR_GLASS, COUNTER_Y, R, outside, open: o.open })
+    : null;
+  const ceiling = M ? M.ceiling : V.y >= CEIL ? '' : `<g filter="url(#${u}-wob)" stroke="${ink}" fill="none" stroke-linecap="round">
         <path d="M${f(V.x - 4)} ${f(CY)} H${f(VR + 4)}" stroke-width="1.5"/><path d="M${f(V.x - 4)} ${f(CY + 6)} H${f(VR + 4)}" stroke-width=".8" opacity=".5"/></g>`;
 
   // 장면이 옆으로 넓어지면: 왼쪽 벽에 메뉴판, 오른쪽 벽에 선반 (자리가 있을 때만)
@@ -292,20 +280,15 @@ export function shopMarkup(theme, u, o) {
     const x = -24 - menuW, y = 64, h = 150;
     const rows = [0, 1, 2, 3].map((i) => {
       const ry = y + 52 + i * 22, w1 = [0.42, 0.5, 0.36, 0.46][i] * (menuW - 28);
-      return ember
+      return modern
         ? `<path d="M${f(x + 14)} ${ry} h${f(w1)}" stroke="#efe4d2" stroke-width="2" stroke-linecap="round" opacity=".55"/>
            <path d="M${f(x + 20 + w1)} ${ry} H${f(x + menuW - 30)}" stroke="#efe4d2" stroke-width="1" stroke-dasharray="1 4" opacity=".35"/>
            <circle cx="${f(x + menuW - 20)}" cy="${ry}" r="3" fill="none" stroke="#e6b77c" stroke-width="1.4" opacity=".7"/>`
         : `<path d="M${f(x + 14)} ${ry} h${f(w1)}" stroke-width="1.2"/><path d="M${f(x + 20 + w1)} ${ry} H${f(x + menuW - 30)}" stroke-width=".7" stroke-dasharray="1 4" opacity=".5"/>
            <circle cx="${f(x + menuW - 20)}" cy="${ry}" r="3" stroke-width="1"/>`;
     }).join('');
-    return ember
-      ? `<g class="decor"><rect x="${f(x - 6)}" y="${y - 6}" width="${f(menuW + 12)}" height="${h + 12}" rx="4" fill="${E.wood}"/>
-         <rect x="${f(x)}" y="${y}" width="${f(menuW)}" height="${h}" rx="2" fill="#1f1a16"/>
-         <rect x="${f(x)}" y="${y}" width="${f(menuW)}" height="${h}" rx="2" fill="#fff" opacity=".03"/>
-         <path d="M${f(x + 14)} ${y + 24} q${f(menuW / 4 - 7)} -8 ${f(menuW / 2 - 14)} 0 t${f(menuW / 2 - 14)} 0" fill="none" stroke="#efe4d2" stroke-width="2.4" stroke-linecap="round" opacity=".65"/>
-         ${rows}</g>`
-      : `<g class="decor" filter="url(#${u}-wob)" stroke="${ink}" fill="none" stroke-linecap="round">
+    if (M) return M.menu(x, y, menuW, h, rows);
+    return `<g class="decor" filter="url(#${u}-wob)" stroke="${ink}" fill="none" stroke-linecap="round">
          <rect x="${f(x)}" y="${y}" width="${f(menuW)}" height="${h}" rx="4" fill="#fbf7ef" stroke-width="1.6"/>
          <path d="M${f(x + 14)} ${y + 24} q${f(menuW / 4 - 7)} -8 ${f(menuW / 2 - 14)} 0 t${f(menuW / 2 - 14)} 0" stroke-width="1.6"/>
          ${rows}</g>`;
@@ -313,26 +296,14 @@ export function shopMarkup(theme, u, o) {
   const shelfW = Math.min(150, VR - 446);
   const shelf = shelfW < 90 ? '' : (() => {
     const x = 424, y = 176;
-    const jar = (jx, jh, fill) => ember
-      ? `<rect x="${f(jx)}" y="${y - jh}" width="22" height="${jh}" rx="5" fill="${E.glassIn}" opacity=".9"/>
-         <rect x="${f(jx + 3)}" y="${y - jh * 0.6}" width="16" height="${f(jh * 0.6 - 3)}" rx="3" fill="${fill}" opacity=".75"/>
-         <rect x="${f(jx - 1)}" y="${y - jh - 4}" width="24" height="5" rx="2" fill="${E.brass}" opacity=".85"/>
-         <path d="M${f(jx + 4)} ${y - jh + 4} v${f(jh - 10)}" stroke="#fff" stroke-width="1.4" opacity=".14"/>`
-      : `<rect x="${f(jx)}" y="${y - jh}" width="22" height="${jh}" rx="5" fill="#fbf7ef"/>
+    const jar = (jx, jh, fill) => `<rect x="${f(jx)}" y="${y - jh}" width="22" height="${jh}" rx="5" fill="#fbf7ef"/>
          <path d="M${f(jx + 3)} ${f(y - jh * 0.55)} h16" stroke-width=".8" opacity=".6"/>
          <rect x="${f(jx - 1)}" y="${y - jh - 4}" width="24" height="5" rx="2" fill="#f2d9a8"/>`;
-    const pot = (px) => ember
-      ? `<path d="M${f(px)} ${y} l3 -16 h18 l3 16 Z" fill="${E.woodLo}"/>
-         <g fill="#4f6b3a"><ellipse cx="${f(px + 8)}" cy="${y - 24}" rx="7" ry="10" transform="rotate(-24 ${f(px + 8)} ${y - 24})"/><ellipse cx="${f(px + 17)}" cy="${y - 26}" rx="6" ry="11" transform="rotate(20 ${f(px + 17)} ${y - 26})"/></g>`
-      : `<path d="M${f(px)} ${y} l3 -16 h18 l3 16 Z" fill="#f2e3c8"/>
+    const pot = (px) => `<path d="M${f(px)} ${y} l3 -16 h18 l3 16 Z" fill="#f2e3c8"/>
          <ellipse cx="${f(px + 8)}" cy="${y - 24}" rx="7" ry="10" transform="rotate(-24 ${f(px + 8)} ${y - 24})"/><ellipse cx="${f(px + 17)}" cy="${y - 26}" rx="6" ry="11" transform="rotate(20 ${f(px + 17)} ${y - 26})"/>`;
+    if (M) return M.shelf(x, y, shelfW);
     const items = jar(x + 10, 34, '#c98a4a') + jar(x + 40, 26, '#e8d6b0') + (shelfW > 118 ? pot(x + shelfW - 34) : '');
-    return ember
-      ? `<g class="decor">${items}
-         <rect x="${x}" y="${y}" width="${f(shelfW)}" height="7" rx="2" fill="${E.wood}"/>
-         <rect x="${x}" y="${y}" width="${f(shelfW)}" height="1.6" fill="${E.woodHi}" opacity=".6"/>
-         <path d="M${x + 14} ${y + 7} v12 l10 -12 M${f(x + shelfW - 14)} ${y + 7} v12 l-10 -12" fill="none" stroke="${E.woodLo}" stroke-width="3"/></g>`
-      : `<g class="decor" filter="url(#${u}-wob)" stroke="${ink}" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.2">${items}
+    return `<g class="decor" filter="url(#${u}-wob)" stroke="${ink}" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.2">${items}
          <path d="M${x} ${y} H${f(x + shelfW)} M${x} ${y + 6} H${f(x + shelfW)}" stroke-width="1.5"/>
          <path d="M${x + 14} ${y + 6} v12 l10 -12 M${f(x + shelfW - 14)} ${y + 6} v12 l-10 -12"/></g>`;
   })();
@@ -340,46 +311,31 @@ export function shopMarkup(theme, u, o) {
   // 장면이 아래로 이어지면: 계산대 안쪽 선반에 종이봉투와 빵 상자
   const SY = CASE.y + CASE.h + 72; // 선반 윗면 (물건 꼭대기가 진열장 아래에 오게)
   const under = VB < SY + 14 ? '' : (() => {
-    const bag = (x, w, h) => ember
+    const bag = (x, w, h) => modern
       ? `<path d="M${x} ${SY} V${SY - h + 8} l4 -8 H${x + w - 4} l4 8 V${SY} Z" fill="#9c7046"/>
          <path d="M${x} ${SY - h + 8} H${x + w}" stroke="#6e4c2e" stroke-width="1.2"/>
          <path d="M${x + w * 0.62} ${SY - h + 8} V${SY}" stroke="#000" stroke-opacity=".12" stroke-width="${f(w * 0.38)}"/>`
       : `<path d="M${x} ${SY} V${SY - h + 8} l4 -8 H${x + w - 4} l4 8 V${SY} Z" fill="#f2e3c8"/><path d="M${x} ${SY - h + 8} H${x + w}" stroke-width=".9"/>`;
-    const box = (x, y, w, h) => ember
+    const box = (x, y, w, h) => modern
       ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#d9c8ad"/><rect x="${x}" y="${y}" width="${w}" height="4" fill="#bfa98a"/>
          <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#000" opacity=".28"/>`
       : `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#fbf7ef"/><path d="M${x} ${y + 4} H${x + w}" stroke-width=".8"/>`;
     const items = bag(24, 30, 46) + bag(50, 26, 40) + bag(72, 30, 48)
       + box(298, SY - 22, 76, 22) + box(304, SY - 40, 64, 18) + box(310, SY - 56, 52, 16);
-    return ember
-      ? `<g class="decor"><rect x="${f(V.x)}" y="${SY}" width="${f(V.w)}" height="${f(VB - SY)}" fill="#1d130c"/>
-         ${items}
-         <rect x="${f(V.x)}" y="${SY}" width="${f(V.w)}" height="6" fill="${E.woodLo}"/>
-         <rect x="${f(V.x)}" y="${SY}" width="${f(V.w)}" height="1.4" fill="${E.woodHi}" opacity=".35"/></g>`
-      : `<g class="decor" filter="url(#${u}-wob)" stroke="${ink}" fill="none" stroke-linejoin="round" stroke-width="1.2">${items}
+    if (M) return M.under(SY, items);
+    return `<g class="decor" filter="url(#${u}-wob)" stroke="${ink}" fill="none" stroke-linejoin="round" stroke-width="1.2">${items}
          <path d="M${f(V.x - 4)} ${SY} H${f(VR + 4)} M${f(V.x - 4)} ${SY + 5} H${f(VR + 4)}" stroke-width="1.4"/></g>`;
   })();
 
   // 가장자리를 어둡게 (불빛 톤, 장면이 핵심 구도보다 넓을 때만): 가운데로 눈이 가게
   const vigR = Math.hypot(Math.max(200 - V.x, VR - 200), Math.max(292 - V.y, VB - 292));
-  const vignette = !ember || vigR < 440 ? '' : `<rect x="${f(V.x)}" y="${f(V.y)}" width="${f(V.w)}" height="${f(V.h)}" fill="url(#${u}-svig)" pointer-events="none"/>`;
+  const vignette = !modern || vigR < 440 ? '' : `<rect x="${f(V.x)}" y="${f(V.y)}" width="${f(V.w)}" height="${f(V.h)}" fill="url(#${u}-svig)" pointer-events="none"/>`;
 
   // 가게 안쪽 벽과 천장 조명
-  const wall = ember
-    ? `<rect x="${f(V.x)}" y="${f(V.y)}" width="${f(V.w)}" height="${f(V.h)}" fill="${E.board}"/>
-       <rect x="${f(V.x)}" y="${f(V.y)}" width="${f(V.w)}" height="${f(COUNTER_Y - V.y)}" fill="url(#${u}-sroom)"/>
-       <!-- 창 아래 판벽: 세로 널빤지 (문 오른쪽 벽에도 이어진다) -->
-       ${wainscot(V.x, DOOR.x - 8)}${VR > DOOR.x + DOOR.w + 14 ? wainscot(DOOR.x + DOOR.w + 8, VR) : ''}`
-    : `<rect x="${f(V.x)}" y="${f(V.y)}" width="${f(V.w)}" height="${f(V.h)}" fill="#f6f0e5"/>
+  const wall = M ? M.wall : `<rect x="${f(V.x)}" y="${f(V.y)}" width="${f(V.w)}" height="${f(V.h)}" fill="#f6f0e5"/>
        <rect x="${f(V.x)}" y="${f(V.y)}" width="${f(V.w)}" height="${f(COUNTER_Y - V.y)}" fill="url(#${u}-sroom)" filter="url(#${u}-wash)" opacity=".55"/>`;
 
-  const frame = ember
-    ? `<g fill="none" stroke="${E.wood}" stroke-width="8">${R(WIN)}<path d="M${WIN.x + WIN.w / 2} ${WIN.y} V${WIN.y + WIN.h} M${WIN.x} ${WIN.y + 78} H${WIN.x + WIN.w}" stroke-width="4.5"/></g>
-       <g fill="none" stroke="${E.woodHi}" stroke-width="1.2" opacity=".7">${R({ x: WIN.x - 4, y: WIN.y - 4, w: WIN.w + 8, h: WIN.h + 8, r: 13 })}</g>
-       <rect x="${WIN.x - 8}" y="${WIN.y + WIN.h}" width="${WIN.w + 16}" height="9" rx="3" fill="${E.wood}"/>
-       <rect x="${WIN.x - 8}" y="${WIN.y + WIN.h}" width="${WIN.w + 16}" height="2" rx="1" fill="${E.woodHi}"/>
-       <path d="M${WIN.x + 14} ${WIN.y + 8} l40 0 l-50 ${WIN.h - 20} l-20 0 Z" fill="#fff" opacity=".035"/>`
-    : `<g filter="url(#${u}-wob)" fill="none" stroke="${ink}" stroke-linecap="round" stroke-linejoin="round">
+  const frame = M ? M.frame : `<g filter="url(#${u}-wob)" fill="none" stroke="${ink}" stroke-linecap="round" stroke-linejoin="round">
         ${R(WIN, 'stroke-width="1.8"')}${R({ x: WIN.x - 5, y: WIN.y - 5, w: WIN.w + 10, h: WIN.h + 10, r: 13 }, 'stroke-width=".9" opacity=".5"')}
         <path d="M${WIN.x + WIN.w / 2} ${WIN.y} V${WIN.y + WIN.h} M${WIN.x} ${WIN.y + 78} H${WIN.x + WIN.w}" stroke-width="1.3"/>
         <path d="M${WIN.x - 8} ${WIN.y + WIN.h + 6} H${WIN.x + WIN.w + 8}" stroke-width="1.6"/>
@@ -387,20 +343,8 @@ export function shopMarkup(theme, u, o) {
       </g>`;
 
   // 문: 유리창 + 손잡이 + 팻말 + 종
-  const sign = o.open ? (ember ? 'OPEN' : 'open') : (ember ? 'BAKING' : 'baking…');
-  const door = ember
-    ? `<rect x="${DOOR.x - 6}" y="${DOOR.y - 6}" width="${DOOR.w + 12}" height="${DOOR.h + 6}" rx="8" fill="${E.woodLo}"/>
-       <rect x="${DOOR.x}" y="${DOOR.y}" width="${DOOR.w}" height="${DOOR.h}" rx="5" fill="${E.wood}"/>
-       <rect x="${DOOR.x}" y="${DOOR.y}" width="${DOOR.w}" height="${DOOR.h}" rx="5" fill="url(#${u}-sdoor)"/>
-       ${outside('dg')}
-       <rect x="${DOOR_GLASS.x}" y="${DOOR_GLASS.y}" width="${DOOR_GLASS.w}" height="${DOOR_GLASS.h}" rx="4" fill="none" stroke="${E.woodLo}" stroke-width="4"/>
-       <rect x="${DOOR.x + 14}" y="${DOOR_GLASS.y + DOOR_GLASS.h + 20}" width="${DOOR.w - 28}" height="80" rx="4" fill="${E.woodLo}" opacity=".55"/>
-       <path d="M${DOOR.x + 14} ${DOOR_GLASS.y + DOOR_GLASS.h + 100} h${DOOR.w - 28}" stroke="${E.woodHi}" stroke-width="1" opacity=".5"/>
-       <circle cx="${DOOR.x + 16}" cy="${DOOR.y + 150}" r="3.8" fill="${E.brass}"/>
-       <g class="sign"><path d="M${DOOR.x + 34} ${DOOR_GLASS.y + 22} L${DOOR.x + 54} ${DOOR_GLASS.y + 6} L${DOOR.x + 74} ${DOOR_GLASS.y + 22}" fill="none" stroke="#7a6252" stroke-width="1"/>
-         <rect x="${DOOR.x + 24}" y="${DOOR_GLASS.y + 22}" width="60" height="22" rx="4" fill="${o.open ? '#4a3022' : '#2e1f17'}" stroke="${E.woodLo}" stroke-width="1"/>
-         <text x="${DOOR.x + 54}" y="${DOOR_GLASS.y + 37}" text-anchor="middle" font-size="${o.open ? 11 : 9}" letter-spacing="2" fill="${o.open ? '#d9b98e' : '#c98a5a'}" font-family="var(--font-sans)" font-weight="600">${sign}</text></g>`
-    : `${outside('dg')}
+  const sign = o.open ? (modern ? 'OPEN' : 'open') : (modern ? 'BAKING' : 'baking…');
+  const door = M ? M.door : `${outside('dg')}
        <g filter="url(#${u}-wob)" fill="none" stroke="${ink}" stroke-linecap="round">
         <path d="M${DOOR.x} ${DOOR.y + DOOR.h} V${DOOR.y + 6} q0 -6 6 -6 H${DOOR.x + DOOR.w - 6} q6 0 6 6 V${DOOR.y + DOOR.h}" stroke-width="1.7"/>
         <rect x="${DOOR_GLASS.x}" y="${DOOR_GLASS.y}" width="${DOOR_GLASS.w}" height="${DOOR_GLASS.h}" rx="4" stroke-width="1.3"/>
@@ -413,15 +357,15 @@ export function shopMarkup(theme, u, o) {
 
   // 종 (손님이 들어오면 흔들린다)
   const bell = `<g class="bell" style="transform-origin:${DOOR.x + 54}px ${DOOR.y - 8}px">
-      <path d="M${DOOR.x + 54} ${DOOR.y - 10} V${DOOR.y - 2}" stroke="${ember ? '#7a6252' : ink}" stroke-width="1"/>
-      <path d="M${DOOR.x + 46} ${DOOR.y + 10} q0 -12 8 -12 q8 0 8 12 Z" fill="${ember ? '#d9a86a' : '#f2d9a8'}" ${ember ? '' : `stroke="${ink}" stroke-width="1"`}/>
-      <circle cx="${DOOR.x + 54}" cy="${DOOR.y + 11.5}" r="1.8" fill="${ember ? '#d9a86a' : ink}"/>
+      <path d="M${DOOR.x + 54} ${DOOR.y - 10} V${DOOR.y - 2}" stroke="${M ? M.brassLo : ink}" stroke-width="1"/>
+      <path d="M${DOOR.x + 46} ${DOOR.y + 10} q0 -12 8 -12 q8 0 8 12 Z" fill="${M ? M.bellColor : '#f2d9a8'}" ${modern ? '' : `stroke="${ink}" stroke-width="1"`}/>
+      <circle cx="${DOOR.x + 54}" cy="${DOOR.y + 11.5}" r="1.8" fill="${M ? M.bellColor : ink}"/>
     </g>`;
 
   // 계산대 앞에 선 손님 (계산대 뒤로 아랫몸이 가려진다)
   const P = personPath(who.seed, who.hat), SP = standingPath(who.seed, who.hat);
   const atCounter = `<g class="cust cust-counter" transform="translate(150 ${COUNTER_Y + 8}) scale(${size})">
-      ${ember
+      ${modern
         ? `<path d="${P.d}" fill="${sil}"/><path d="${P.d}" fill="none" stroke="url(#${u}-srim)" stroke-width="2.6"/>`
         : `<g filter="url(#${u}-wob)"><path d="${P.d}" fill="#e9e0d1" stroke="${ink}" stroke-width="1.6"/></g>`}
     </g>`;
@@ -430,41 +374,30 @@ export function shopMarkup(theme, u, o) {
   const leaf = `M${DOOR.x} ${DOOR.y - 2} L${DOOR.x + 30} ${DOOR.y + 14} L${DOOR.x + 30} ${DOOR.y + DOOR.h - 6} L${DOOR.x} ${DOOR.y + DOOR.h}`;
   const atDoorway = `<g class="cust cust-in">
       ${outside('dw')}
-      <rect x="${DOOR.x}" y="${DOOR.y}" width="${DOOR.w}" height="${DOOR.h}" fill="${ember ? '#000' : '#f6f0e5'}" opacity="${ember ? 0.12 : 0.25}"/>
+      <rect x="${DOOR.x}" y="${DOOR.y}" width="${DOOR.w}" height="${DOOR.h}" fill="${modern ? '#000' : '#f6f0e5'}" opacity="${modern ? 0.12 : 0.25}"/>
       <g transform="translate(${DOOR.x + 60} ${DOOR.y + DOOR.h - 3}) scale(${0.98 * size})">
-        ${ember
+        ${modern
           ? `<path d="${SP.d}" fill="${sil}"/><path d="${SP.d}" fill="none" stroke="url(#${u}-srim)" stroke-width="2.6"/>`
           : `<g filter="url(#${u}-wob)"><path d="${SP.d}" fill="#e9e0d1" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/>
              <path d="${SP.detail}" fill="none" stroke="${ink}" stroke-width="1.2" opacity=".6"/></g>`}
       </g>
-      ${ember
-        ? `<path d="${leaf} Z" fill="${E.wood}"/><path d="${leaf} Z" fill="#000" opacity=".25"/><path d="M${DOOR.x + 30} ${DOOR.y + 14} V${DOOR.y + DOOR.h - 6}" stroke="${E.woodHi}" stroke-width="1.2" opacity=".6"/>`
+      ${M
+        ? `<path d="${leaf} Z" fill="${M.doorLeaf}"/><path d="${leaf} Z" fill="#000" opacity=".25"/><path d="M${DOOR.x + 30} ${DOOR.y + 14} V${DOOR.y + DOOR.h - 6}" stroke="${M.doorLeafHi}" stroke-width="1.2" opacity=".6"/>`
         : `<path d="${leaf} Z" fill="#fbf7ef" stroke="${ink}" stroke-width="1.5" stroke-linejoin="round" filter="url(#${u}-wob)"/>`}
     </g>`;
   // 문 유리 너머로 들어오는 손님
   const atDoor = `<g clip-path="url(#${u}-sdg)"><g class="cust cust-door" transform="translate(${DOOR.x + 54} ${DOOR_GLASS.y + DOOR_GLASS.h + 30}) scale(${0.62 * size})">
-      <path d="${P.d}" fill="${sil}" ${ember ? '' : 'opacity=".85"'}/></g></g>`;
+      <path d="${P.d}" fill="${sil}" ${modern ? '' : 'opacity=".85"'}/></g></g>`;
 
   // 계산대와 유리 진열장
-  const counter = ember
-    ? `<rect x="${f(V.x)}" y="${COUNTER_Y}" width="${f(V.w)}" height="${f(VB - COUNTER_Y)}" fill="${E.board}"/>
-       <rect x="${f(V.x)}" y="${COUNTER_Y - 7}" width="${f(V.w)}" height="16" fill="${E.wood}"/>
-       <rect x="${f(V.x)}" y="${COUNTER_Y - 7}" width="${f(V.w)}" height="2.5" fill="${E.woodHi}"/>
-       <rect x="${f(V.x)}" y="${COUNTER_Y + 7}" width="${f(V.w)}" height="3" fill="#1a110b" opacity=".7"/>`
-    : `<rect x="${f(V.x)}" y="${COUNTER_Y}" width="${f(V.w)}" height="${f(VB - COUNTER_Y)}" fill="#efe6d6"/>
+  const counter = M ? M.counter : `<rect x="${f(V.x)}" y="${COUNTER_Y}" width="${f(V.w)}" height="${f(VB - COUNTER_Y)}" fill="#efe6d6"/>
        <g filter="url(#${u}-wob)" stroke="${ink}" fill="none" stroke-linecap="round">
         <path d="M${f(V.x - 4)} ${COUNTER_Y - 6} H${f(VR + 4)} M${f(V.x - 4)} ${COUNTER_Y + 8} H${f(VR + 4)}" stroke-width="1.6"/>
         <path d="M30 ${COUNTER_Y + 1} h60 M150 ${COUNTER_Y + 2} h90 M300 ${COUNTER_Y} h50" stroke-width=".6" opacity=".45"/>
        </g>`;
 
   // 네모 나무 트레이와 무더기. 트레이 안에서 무더기는 위아래로, 같은 빵은 두세 개만 겹쳐 그리고 "×n"
-  const woodTray = (T) => ember
-    ? `<rect x="${T.x + 1}" y="${T.y + 5}" width="${T.w}" height="${T.h}" rx="9" fill="#000" opacity=".32"/>
-       <rect x="${T.x}" y="${T.y}" width="${T.w}" height="${T.h}" rx="9" fill="${E.woodLo}"/>
-       <rect x="${T.x + 4}" y="${T.y + 4}" width="${T.w - 8}" height="${T.h - 8}" rx="6" fill="url(#${u}-swood)"/>
-       <rect x="${T.x + 4}" y="${T.y + 4}" width="${T.w - 8}" height="${T.h - 8}" rx="6" fill="none" stroke="${E.woodHi}" stroke-width=".8" opacity=".45"/>
-       <path d="M${T.x + 14} ${T.y + 8} V${T.y + T.h - 8} M${T.x + T.w / 2 + 3} ${T.y + 8} V${T.y + T.h - 8} M${T.x + T.w - 16} ${T.y + 8} V${T.y + T.h - 8}" stroke="${E.woodLo}" stroke-width=".8" opacity=".3"/>`
-    : `<g filter="url(#${u}-wob)" fill="none" stroke="${ink}" stroke-linecap="round">
+  const tray = (T) => M ? M.tray(T) : `<g filter="url(#${u}-wob)" fill="none" stroke="${ink}" stroke-linecap="round">
         <rect x="${T.x}" y="${T.y}" width="${T.w}" height="${T.h}" rx="9" fill="#f2e3c8" stroke-width="1.5"/>
         <rect x="${T.x + 5}" y="${T.y + 5}" width="${T.w - 10}" height="${T.h - 10}" rx="6" stroke-width=".8" opacity=".55"/>
         <path d="M${T.x + 16} ${T.y + 12} V${T.y + T.h - 30} M${T.x + T.w - 18} ${T.y + 30} V${T.y + T.h - 12}" stroke-width=".6" opacity=".3"/>
@@ -472,8 +405,8 @@ export function shopMarkup(theme, u, o) {
   const badge = (x, y, n) => {
     const w = String(n).length * 7 + 16;
     return `<g class="pile-n" pointer-events="none">
-      <rect x="${(x - w / 2).toFixed(1)}" y="${(y - 9).toFixed(1)}" width="${w}" height="17" rx="8.5" fill="${ember ? 'rgba(20,12,8,.78)' : '#fffdf8'}" ${ember ? '' : `stroke="${ink}" stroke-width=".9"`}/>
-      <text x="${x.toFixed(1)}" y="${(y + 3.6).toFixed(1)}" text-anchor="middle" font-size="10.5" font-family="var(--font-sans)" font-weight="600" fill="${ember ? '#f2e3cf' : ink}" style="font-variant-numeric:tabular-nums">×${n}</text>
+      <rect x="${(x - w / 2).toFixed(1)}" y="${(y - 9).toFixed(1)}" width="${w}" height="17" rx="8.5" fill="${modern ? 'rgba(20,12,8,.78)' : '#fffdf8'}" ${modern ? '' : `stroke="${ink}" stroke-width=".9"`}/>
+      <text x="${x.toFixed(1)}" y="${(y + 3.6).toFixed(1)}" text-anchor="middle" font-size="10.5" font-family="var(--font-sans)" font-weight="600" fill="${modern ? '#f2e3cf' : ink}" style="font-variant-numeric:tabular-nums">×${n}</text>
     </g>`;
   };
   const slots = (o.trays ?? []).map((tr, ti) => {
@@ -495,34 +428,27 @@ export function shopMarkup(theme, u, o) {
           <rect x="${(-T.w / 2 + 4).toFixed(1)}" y="${(-cellH / 2).toFixed(1)}" width="${T.w - 8}" height="${cellH.toFixed(1)}" fill="transparent"/>${stack}
         </g>${p.n > 1 ? badge(T.x + T.w - 18, cy + Math.min(cellH / 2 - 10, uh * s0 / 2 + 4), p.n) : ''}`;
     }).join('');
-    return `<g class="case-tray" data-type="${tr.type}">${woodTray(T)}${piles}</g>`;
+    return `<g class="case-tray" data-type="${tr.type}">${tray(T)}${piles}</g>`;
   }).join('');
 
   const glass = slots;
 
   // 손님의 말: 머리 옆 말풍선 (꼬리는 머리 쪽으로)
   // 문장이 여럿이면 말풍선도 여럿: 같은 자리에 차례로 하나씩 (typeOut이 넘긴다)
-  const say = o.line ? sentences(o.line).map((t, i) => bubble(t, 150, COUNTER_Y + 8 + P.top * size, ember, u, ink, i)).join('') : '';
+  const say = o.line ? sentences(o.line).map((t, i) => bubble(t, 150, COUNTER_Y + 8 + P.top * size, modern, u, ink, i)).join('') : '';
 
-  // 천장 조명이 비추는 가게 안 (Ember). 줄은 천장(또는 화면 위 끝)에서 내려온다
+  // 천장 조명. 줄은 천장(또는 화면 위 끝)에서 내려온다
   const cordTop = V.y < CEIL ? CY + 7 : V.y;
-  const lamp = ember
-    ? `<path d="M200 ${f(cordTop)} V16" stroke="#3a2a21" stroke-width="1.5"/><path d="M186 26 q14 -14 28 0 Z" fill="#3a2a21"/>
-       <ellipse cx="200" cy="27" rx="5" ry="2" fill="#ffd59a"/>
-       <rect x="${f(V.x)}" y="${f(V.y)}" width="${f(V.w)}" height="${f(V.h)}" fill="url(#${u}-spendant)" style="mix-blend-mode:screen" pointer-events="none"/>`
-    : `<g filter="url(#${u}-wob)" stroke="${ink}" fill="none"><path d="M200 ${f(cordTop)} V16" stroke-width="1"/><path d="M186 26 q14 -14 28 0 Z" fill="#f2d9a8" stroke-width="1.2"/></g>`;
+  const lamp = M ? M.lamp : `<g filter="url(#${u}-wob)" stroke="${ink}" fill="none"><path d="M200 ${f(cordTop)} V16" stroke-width="1"/><path d="M186 26 q14 -14 28 0 Z" fill="#f2d9a8" stroke-width="1.2"/></g>`;
 
   return `
-    <defs>${theme.defs(u)}${theme.defs(u + 'b')}
+    <defs>${theme.defs(u)}${theme.defs(u + 'b')}${M ? M.defs : ''}
       <linearGradient id="${u}-ssky" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="${ember ? mix(sky.top, '#0b0807', 0.35) : mix(sky.top, '#f6f0e5', 0.6)}"/>
-        <stop offset="${(STREET_Y / COUNTER_Y).toFixed(2)}" stop-color="${ember ? mix(sky.bottom, '#0b0807', 0.3) : mix(sky.bottom, '#f6f0e5', 0.6)}"/>
+        <stop offset="0" stop-color="${modern ? mix(sky.top, '#0b0807', 0.35) : mix(sky.top, '#f6f0e5', 0.6)}"/>
+        <stop offset="${(STREET_Y / COUNTER_Y).toFixed(2)}" stop-color="${modern ? mix(sky.bottom, '#0b0807', 0.3) : mix(sky.bottom, '#f6f0e5', 0.6)}"/>
       </linearGradient>
       <radialGradient id="${u}-slamp"><stop offset="0" stop-color="#ffd08a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd08a" stop-opacity="0"/></radialGradient>
-      <radialGradient id="${u}-sroom" gradientUnits="userSpaceOnUse" cx="200" cy="0" r="360" gradientTransform="translate(200 0) scale(1 .8) translate(-200 0)"><stop offset="0" stop-color="${ember ? E.wallHi : '#f2c79a'}"/><stop offset="1" stop-color="${ember ? E.wall : '#f6f0e5'}"/></radialGradient>
-      <radialGradient id="${u}-spendant" gradientUnits="userSpaceOnUse" cx="200" cy="29" r="300" gradientTransform="translate(200 29) scale(1 1.46) translate(-200 -29)"><stop offset="0" stop-color="#ff9a52" stop-opacity=".2"/><stop offset="1" stop-color="#ff9a52" stop-opacity="0"/></radialGradient>
-      <linearGradient id="${u}-swood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a8744c"/><stop offset="1" stop-color="#7f5234"/></linearGradient>
-      <linearGradient id="${u}-sdoor" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".08"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient>
+      <radialGradient id="${u}-sroom" gradientUnits="userSpaceOnUse" cx="200" cy="0" r="360" gradientTransform="translate(200 0) scale(1 .8) translate(-200 0)"><stop offset="0" stop-color="#f2c79a"/><stop offset="1" stop-color="#f6f0e5"/></radialGradient>
       <linearGradient id="${u}-srim" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffb867" stop-opacity=".55"/><stop offset=".35" stop-color="#ffb867" stop-opacity="0"/></linearGradient>
       <radialGradient id="${u}-svig" gradientUnits="userSpaceOnUse" cx="200" cy="292" r="${f(vigR)}">
         <stop offset="${Math.min(0.9, 380 / vigR).toFixed(3)}" stop-color="#0b0705" stop-opacity="0"/><stop offset="1" stop-color="#0b0705" stop-opacity=".6"/></radialGradient>
@@ -534,6 +460,7 @@ export function shopMarkup(theme, u, o) {
     ${ceiling}
     ${menu}
     ${shelf}
+    ${M ? M.frameUnder : ''}
     ${outside('win')}
     ${frame}
     ${door}
@@ -546,8 +473,8 @@ export function shopMarkup(theme, u, o) {
     ${under}
     ${glass}
     ${vignette}
-    ${o.till == null ? '' : till(o.till, o.gain, ember, ink)}
-    ${o.noLabel ? sayNo(o.noLabel, ember, ink, u) : ''}
+    ${o.till == null ? '' : till(o.till, o.gain, modern, ink)}
+    ${o.noLabel ? sayNo(o.noLabel, modern, ink, u) : ''}
     ${say}`;
 }
 

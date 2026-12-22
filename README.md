@@ -9,7 +9,7 @@ Pick a bread, press **Bake**, and keep the tab open. Switching away opens the ov
 - Four breads as timer presets: cookie (15 min), croissant (25 min), baguette (50 min), campagne (90 min)
 - Oven door rules with three strictness levels
 - A daily shelf of everything you baked
-- Two visual tones: **Ember** and **Line**
+- Two visual tones: **Line** and **Modern**
 - English, Japanese, Korean, and Simplified Chinese
 - No account, no server: all data stays in your browser (localStorage), with JSON backup export and import
 
@@ -36,7 +36,7 @@ Plain HTML, CSS, and ES modules, with procedurally generated SVG art. See `src/`
 
 - `src/app/`: state and update rules (`dispatch` is the only way to change state)
 - `src/bake/`: bread generator and bake session state machine
-- `src/render/`: oven layout and the Ember and Line themes
+- `src/render/`: oven layout and the Line and Modern themes
 - `src/ui/`: oven view, panel, sheets
 - `src/i18n/`: translations
 

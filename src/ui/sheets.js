@@ -12,7 +12,7 @@ import { COOLING, soldOf } from '../app/reduce.js';
  * 시트가 쓰는 앱 기능 (main.js의 sheetCtx). 상태는 set/importData/eraseAll로만 바꾼다.
  * @typedef {object} SheetCtx
  * @property {import('../types.js').Data} data
- * @property {{ lang: string, dark: boolean }} env
+ * @property {{ lang: string }} env
  * @property {() => any} theme
  * @property {(msg: string, ms?: number, action?: { label: string, run: () => void }) => void} toast
  * @property {() => Promise<boolean>} askNotify
@@ -387,7 +387,7 @@ export function openSettings(app) {
       return `
         <h3 class="group-title">${t('s.look')}</h3>
         <div class="group">
-          <div class="row"><span>${t('s.theme')}</span>${seg('theme', [['ember', t('theme.ember')], ['line', t('theme.line')]], s.theme)}</div>
+          <div class="row"><span>${t('s.theme')}</span>${seg('theme', [['line', t('theme.line')], ['modern', t('theme.modern')]], s.theme)}</div>
           <button class="row row-btn disclose" type="button" data-act="lang" aria-expanded="${langOpen}">
             <span>${t('s.language')}</span>
             <span class="value">${LANGS.find(([v]) => v === s.lang)?.[1] || ''}${icons.chevron}</span>

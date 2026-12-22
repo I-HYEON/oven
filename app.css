@@ -11,9 +11,9 @@
 :lang(ja) { --font: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", system-ui, sans-serif; }
 :lang(zh-Hans) { --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif; }
 
-html[data-theme="ember"] {
+html[data-theme="modern"] {
   color-scheme: dark;
-  --bg: #16100d;
+  --bg: #222b28;
   --ink: #f1e4d6;
   --sub: #a08776;
   --faint: #5e4b3f;
@@ -117,7 +117,7 @@ button { font: inherit; color: inherit; }
   background: var(--bg); cursor: pointer; -webkit-tap-highlight-color: transparent;
   opacity: 0; visibility: hidden; transition: opacity .35s ease, visibility 0s linear .4s;
 }
-html[data-theme="ember"] .peek-screen { background: #0e0907; }
+html[data-theme="modern"] .peek-screen { background: #0e0907; }
 .peek-screen.show { opacity: 1; visibility: visible; transition: opacity .35s ease; }
 .peek-stage {
   position: relative; aspect-ratio: 316 / 220; width: min(96vw, calc((100dvh - 70px) * 316 / 220));
@@ -139,8 +139,8 @@ html[data-theme="ember"] .peek-screen { background: #0e0907; }
 .peek-clock span::before {
   content: ""; position: absolute; inset: -60% -28%; z-index: -1; border-radius: 50%; filter: blur(18px);
 }
-html[data-theme="ember"] .peek-clock span { color: #fff3e6; text-shadow: 0 2px 18px rgba(0, 0, 0, .55); }
-html[data-theme="ember"] .peek-clock span::before { background: radial-gradient(closest-side, rgba(14, 8, 5, .62), rgba(14, 8, 5, 0)); }
+html[data-theme="modern"] .peek-clock span { color: #fff3e6; text-shadow: 0 2px 18px rgba(0, 0, 0, .55); }
+html[data-theme="modern"] .peek-clock span::before { background: radial-gradient(closest-side, rgba(14, 8, 5, .62), rgba(14, 8, 5, 0)); }
 html[data-theme="line"] .peek-clock span::before { background: radial-gradient(closest-side, rgba(246, 240, 229, .9), rgba(246, 240, 229, 0)); }
 /* 오븐이 켜져 있을 때만 비치는 안쪽 불빛. 세기는 오븐 열을 따르고, 닫을 땐 먼저 꺼진다 */
 .peek-glow { opacity: 0; transition: opacity .25s ease; }
@@ -565,3 +565,35 @@ body[data-page="shop"] .bar { background: linear-gradient(to bottom, color-mix(i
 .dough-btn[disabled] { opacity: .28; cursor: default; }
 .dough-n { min-width: 5.2em; text-align: center; font-weight: 560; font-variant-numeric: tabular-nums; }
 .dough-cost { margin-left: 8px; color: var(--sub); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+/* ---------- 모던 톤의 주방 ----------
+   벽: 짙은 녹회색 타일. 오븐은 오크 상판 위에 놓이고, 그 아래는 세로 홈 수납장.
+   상판 높이 = 오븐 몸체 바닥 = SVG 아래 끝에서 18/400 너비 위 (4.5cqw) */
+html[data-theme="modern"] {
+  --tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26'%3E%3Crect width='26' height='26' fill='%231c2522'/%3E%3Cg fill='%232e3c37'%3E%3Crect x='.6' y='.6' width='24.8' height='11.8' rx='1.4'/%3E%3Crect x='-12.4' y='13.6' width='24.8' height='11.8' rx='1.4'/%3E%3Crect x='13.6' y='13.6' width='24.8' height='11.8' rx='1.4'/%3E%3C/g%3E%3Cg fill='%233c4d47'%3E%3Crect x='1.4' y='.8' width='23.2' height='1.6' rx='.8'/%3E%3Crect x='-11.6' y='13.8' width='23.2' height='1.6' rx='.8'/%3E%3Crect x='14.4' y='13.8' width='23.2' height='1.6' rx='.8'/%3E%3C/g%3E%3C/svg%3E");
+  --oak: linear-gradient(to bottom, #d9a776 0, #b07c4f 3px, #8a5d39 12px, #6f4a2c 14px);
+  --cabinet: repeating-linear-gradient(to right, #171c1a 0 7px, rgba(0,0,0,.35) 7px 9px) , #171c1a;
+}
+html[data-theme="modern"] body {
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 28%, rgba(255, 170, 100, .16), transparent 70%),
+    radial-gradient(ellipse 120% 90% at 50% 40%, transparent 55%, rgba(5, 8, 7, .55)),
+    var(--tile) center top / 26px 26px,
+    #222b28;
+}
+html[data-theme="modern"] .stage { overflow-x: clip; }
+html[data-theme="modern"] .oven-wrap { container-type: inline-size; }
+html[data-theme="modern"] .oven-wrap::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  left: calc(50% - 50vw); width: 100vw;
+  top: calc(100% - 4.5cqw); height: 100vh;
+  background: var(--oak) top / 100% 14px no-repeat, linear-gradient(rgba(0,0,0,.55), transparent 22px) 0 14px / 100% 22px no-repeat, var(--cabinet);
+  box-shadow: 0 -1px 0 rgba(255, 255, 255, .12);
+}
+/* 상판 위 오븐 불빛 */
+html[data-theme="modern"] .oven-wrap::after {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  left: 6%; right: 6%; top: calc(100% - 4.5cqw - 4px); height: 12px; border-radius: 50%;
+  background: rgba(255, 150, 80, calc(var(--heat) * .35)); filter: blur(8px);
+}
+html[data-theme="modern"] #oven { filter: drop-shadow(0 16px 26px rgba(0, 0, 0, .45)); }

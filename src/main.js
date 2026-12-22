@@ -17,17 +17,11 @@ import { doorRule } from './app/reduce.js';
 import { openShelf, openSettings, refreshSheet } from './ui/sheets.js';
 import { createShopView } from './ui/shop-view.js';
 
-const env = {
-  lang: detectLang(),
-  dark: !window.matchMedia || window.matchMedia('(prefers-color-scheme: dark)').matches,
-};
+const env = { lang: detectLang() };
 
 const loaded = store.load(env);
 const savedAt = loaded.data.savedAt;
-if (loaded.fresh) {
-  loaded.data.settings.lang = env.lang;
-  loaded.data.settings.theme = env.dark ? 'ember' : 'line';
-}
+if (loaded.fresh) loaded.data.settings.lang = env.lang;
 
 const $ = (s) => document.querySelector(s);
 const shelfBtn = $('[data-act="shelf"]');
@@ -44,7 +38,7 @@ const app = createApp({
   },
 });
 
-const theme = () => THEMES[app.data.settings.theme] || THEMES.ember;
+const theme = () => THEMES[app.data.settings.theme] || THEMES.line;
 const oven = createOvenView($('#oven'), app, theme);
 const panel = createPanel($('#panel'), app, oven, theme);
 
@@ -87,6 +81,7 @@ pages.addEventListener('pointercancel', () => { swipe = null; });
 // ---------- 톤, 언어 ----------
 function applyLook() {
   document.documentElement.dataset.theme = theme().id;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme().bg);
   setLang(app.data.settings.lang);
   shelfBtn.setAttribute('aria-label', t('bar.shelf'));
   settingsBtn.setAttribute('aria-label', t('bar.settings'));

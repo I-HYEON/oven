@@ -5,6 +5,7 @@ import { layout, MAX_TRAYS, TRAY_GAP } from '../src/render/oven.js';
 import { clamp, mulberry32 } from '../src/core/util.js';
 import { shopMarkup, typeOut, SHOP_VIEW } from '../src/render/shop.js';
 import { nextCustomer, offer, isStale, groupCase } from '../src/shop/rules.js';
+import { favicon, FAV_STATES, favUrl } from '../src/ui/favicon.js';
 
 const NAMES = { cookie: '쿠키', croissant: '크루아상', baguette: '바게트', boule: '캄파뉴' };
 
@@ -55,7 +56,7 @@ function syncSeg() {
 const cards = THEMES.map((t, i) => {
   const u = `t${i}`;
   const el = document.createElement('article');
-  el.className = 'card';
+  el.className = `card theme-${t.id}`;
   el.style.setProperty('--card-bg', t.bg);
   el.style.setProperty('--card-ink', t.ink);
   el.style.setProperty('--card-sub', t.sub);
@@ -449,3 +450,10 @@ document.querySelector('#shopFill').addEventListener('click', () => { shop.cases
 document.querySelector('#shopReset').addEventListener('click', () => { shop.till = 0; shop.log = []; renderShop(); });
 renderShop();
 later(1000, comeIn);
+
+// ---------- 탭 아이콘 ----------
+const FAV_LABEL = { idle: '대기', baking: '굽는 중', door: '문 열림', cooling: '완성', collapsed: '꺼짐' };
+const strip = (cls) => `<div class="fav-strip ${cls}">${FAV_STATES.map((st) => `
+    <figure><span class="fav-tab"><img src="${favUrl(favicon(st))}" width="16" height="16" alt=""><i>oven</i></span>
+    <img class="fav-big" src="${favUrl(favicon(st))}" width="48" height="48" alt="${FAV_LABEL[st]}"><figcaption>${FAV_LABEL[st]}</figcaption></figure>`).join('')}</div>`;
+document.querySelector('#favgrid').innerHTML = `<article class="fav-card">${strip('light')}${strip('dark')}</article>`;

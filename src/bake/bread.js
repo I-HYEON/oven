@@ -21,7 +21,7 @@ export const BREAD_TYPES = Object.keys(BREADS);
 
 // 굽기 진행률 p(0..1) → 부풂/갈변. 실제 빵처럼 초반엔 부풀고(오븐 스프링), 후반에 색이 오른다.
 /**
- * 빵 한 개를 이루는 조각. 톤(ember/line)이 역할(role)을 보고 그린다.
+ * 빵 한 개를 이루는 조각. 톤(modern/line)이 역할(role)을 보고 그린다.
  * 좌표는 트레이 가운데가 (0,0), 빵은 그 위(음수 y)에 놓인다.
  * @typedef {object} Part
  * @property {string} role  shadow | body | score | layer | chip | flour

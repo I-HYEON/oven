@@ -39,3 +39,15 @@ test('백업 불러오기: oven 백업이 아니면 거절한다', () => {
   assert.throws(() => parseBackup('{"bakes":[]}', {}));
   assert.throws(() => parseBackup('not json', {}));
 });
+
+test('처음 온 사람은 선 톤으로 시작한다 (기기 다크 모드와 상관없이)', () => {
+  assert.equal(defaults({ lang: 'ko' }).settings.theme, 'line');
+  assert.equal(defaults({ lang: 'ko', dark: true }).settings.theme, 'line');
+});
+
+test('예전 ember 톤 설정은 modern으로, 모르는 톤은 선으로 불러온다', () => {
+  const backup = (theme) => JSON.stringify({ app: 'oven', ...defaults({ lang: 'ko' }), bakes: [], settings: { ...defaults({ lang: 'ko' }).settings, theme } });
+  assert.equal(parseBackup(backup('ember'), { lang: 'ko' }).settings.theme, 'modern');
+  assert.equal(parseBackup(backup('modern'), { lang: 'ko' }).settings.theme, 'modern');
+  assert.equal(parseBackup(backup('neon'), { lang: 'ko' }).settings.theme, 'line');
+});

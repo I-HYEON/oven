@@ -95,7 +95,7 @@ export default {
   'settings.title': '설정',
   's.look': '보기',
   's.theme': '톤',
-  'theme.ember': '불빛',
+  'theme.modern': '모던',
   'theme.line': '선',
   's.language': '언어',
   's.times': '굽는 시간',

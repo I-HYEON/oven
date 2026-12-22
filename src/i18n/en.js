@@ -95,7 +95,7 @@ export default {
   'settings.title': 'Settings',
   's.look': 'Look',
   's.theme': 'Theme',
-  'theme.ember': 'Ember',
+  'theme.modern': 'Modern',
   'theme.line': 'Line',
   's.language': 'Language',
   's.times': 'Baking time',
