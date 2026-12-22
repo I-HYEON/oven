@@ -479,17 +479,29 @@ body.peek-mode .bar, body.peek-mode .stage { opacity: 0; }
 body[data-page="shop"] .stage { transform: translateX(-18%); opacity: 0; pointer-events: none; }
 body[data-page="shop"] .shop-stage { transform: none; opacity: 1; pointer-events: auto; }
 
-.shop-stage {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-  padding: 0 12px max(20px, env(safe-area-inset-bottom));
-}
-.shop-scene { width: min(480px, calc(100vw - 24px), calc((100dvh - 150px) * 400 / 584)); }
-.shop-svg { display: block; width: 100%; height: auto; border-radius: 22px; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.app > .bar { position: relative; z-index: 2; transition: background .5s ease; }
+/* 빵집은 화면 가득: 상단 바 밑까지 장면이 깔리고, 바는 그 위에 뜬다 */
+.shop-stage { position: fixed; inset: 0; z-index: 1; }
+body[data-page="shop"] .bar { background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 72%, transparent), transparent); }
+.shop-scene { position: absolute; inset: 0; }
+.shop-svg { display: block; width: 100%; height: 100%; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .shop-svg:focus { outline: none; }
-.shop-note { margin: 0; min-height: 1.4em; font-size: 13px; color: var(--sub); text-align: center; text-wrap: balance; word-break: keep-all; }
+.shop-ui {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 0 16px max(18px, env(safe-area-inset-bottom)); pointer-events: none;
+}
+.shop-ui > * { pointer-events: auto; }
+.shop-note {
+  margin: 0; padding: 6px 14px; border-radius: 999px; max-width: 34em;
+  font-size: 13px; color: var(--ink); text-align: center; text-wrap: balance; word-break: keep-all;
+  background: var(--sheet); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.shop-note:empty { display: none; }
 .shop-back {
   appearance: none; border: 0; cursor: pointer; border-radius: 999px; padding: 7px 14px;
-  background: var(--surface-2); color: var(--ink); font-size: 13px; font-variant-numeric: tabular-nums;
+  background: var(--sheet); color: var(--ink); font-size: 13px; font-variant-numeric: tabular-nums;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   transition: background .2s;
 }
 .shop-back:hover { background: var(--seg-on); }

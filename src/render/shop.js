@@ -9,6 +9,26 @@ import { makeTopBread } from '../bake/top.js';
 export const SHOP_VIEW = { w: 400, h: 584 };
 const H = SHOP_VIEW.h;
 
+/**
+ * 화면 가득 그릴 때의 viewBox. 핵심 구도(0 0 400 584)는 위아래 UI(top, bottom px)를 피한 자리에
+ * 최대한 크게 놓고, 남는 화면만큼 장면(벽·천장·계산대)을 바깥으로 이어 그린다.
+ * @param {number} w  화면 너비 (px)
+ * @param {number} h  화면 높이 (px)
+ * @param {number} [top]     위에 겹친 UI 높이 (px)
+ * @param {number} [bottom]  아래에 겹친 UI 높이 (px)
+ * @returns {{ x: number, y: number, w: number, h: number }}
+ */
+export function sceneView(w, h, top = 0, bottom = 0) {
+  const base = { x: 0, y: 0, w: SHOP_VIEW.w, h: SHOP_VIEW.h };
+  if (!(w > 0 && h > 0)) return base;
+  const s = Math.min(w / SHOP_VIEW.w, Math.max(1, h - top - bottom) / SHOP_VIEW.h);
+  const vw = w / s, vh = h / s;
+  // 안전 영역 안에서 남는 높이는 주로 위(벽)로: 진열장이 엄지 닿는 아래쪽에 오고, 계산대 아래 빈 곳이 줄어든다
+  const free = Math.max(0, vh - (top + bottom) / s - SHOP_VIEW.h);
+  return { x: -(vw - SHOP_VIEW.w) / 2, y: -top / s - free * 0.7, w: vw, h: vh };
+}
+const CEIL = -44; // 천장 몰딩의 가장 낮은 자리. 장면이 위로 길게 이어지면 화면 위 끝 근처로 올라간다
+
 // 구도
 const WIN = { x: 26, y: 46, w: 214, h: 196, r: 10 };   // 창문
 const DOOR = { x: 262, y: 58, w: 108, h: 262 };          // 문 (바닥까지)
@@ -200,9 +220,12 @@ function sayNo(label, ember, ink, u) {
  * @param {string} u   이 SVG 안에서 쓸 고유 id 앞부분
  * @param {{ hour: number, open: boolean,
  *   trays?: { type: string, piles: { key: string, type: string, stale: boolean, n: number, label?: string, breads: { type: string, seed: number, p: number, collapsed?: boolean }[] }[] }[],
- *   who?: { seed: number, hat?: number, size?: number }, line?: string, till?: number, gain?: number, noLabel?: string }} o
+ *   who?: { seed: number, hat?: number, size?: number }, line?: string, till?: number, gain?: number, noLabel?: string,
+ *   view?: { x: number, y: number, w: number, h: number } }} o   view: 그릴 범위 (sceneView). 없으면 핵심 구도만
  */
 export function shopMarkup(theme, u, o) {
+  const V = o.view ?? { x: 0, y: 0, w: SHOP_VIEW.w, h: H };
+  const VR = V.x + V.w, VB = V.y + V.h;
   const sky = skyAt(o.hour);
   const ember = theme.id === 'ember';
   const who = o.who ?? { seed: 1 }, size = who.size ?? 1;
@@ -226,7 +249,7 @@ export function shopMarkup(theme, u, o) {
         if (cy > STREET_Y - 10) return '';
         const lit = sky.lamps && on;
         return ember
-          ? `<rect x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" width="7" height="9" fill="${lit ? '#ffc97a' : mix(sky.bottom, '#000', 0.55)}" opacity="${lit ? 0.9 : 0.5}"/>`
+          ? `<rect x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" width="7" height="9" fill="${lit ? '#ffc97a' : mix(sky.bottom, '#000000', 0.55)}" opacity="${lit ? 0.9 : 0.5}"/>`
           : `<rect x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" width="7" height="9" fill="${lit ? '#f2b45c' : 'none'}" stroke="${ink}" stroke-width=".7" opacity=".8"/>`;
       }).join('')).join('')}
       <rect x="0" y="${STREET_Y}" width="400" height="60" fill="${ember ? mix(sky.bottom, '#090605', 0.8) : mix(sky.bottom, '#f6f0e5', 0.55)}"/>
@@ -241,16 +264,114 @@ export function shopMarkup(theme, u, o) {
       <g class="cust cust-street"><g transform="translate(0 ${STREET_Y + 1}) scale(${0.3 * size})" ${ember ? '' : 'opacity=".85"'}>${walker(who, sil)}</g></g>
     </g>`;
 
+  const f = (n) => n.toFixed(1);
+  // 판벽 한 구간: x0~x1, 창 아래부터 계산대까지 (널빤지 간격은 장면 좌표에 맞춰 이어진다)
+  const PW_Y = WIN.y + WIN.h + 8;
+  const wainscot = (x0, x1) => {
+    const first = Math.ceil((x0 - 12) / 20) * 20 + 12;
+    const slats = [];
+    for (let x = first; x < x1 - 2; x += 20) slats.push(`M${x} ${PW_Y + 2} V${COUNTER_Y}`);
+    return `<rect x="${f(x0)}" y="${PW_Y}" width="${f(x1 - x0)}" height="${COUNTER_Y - PW_Y}" fill="${E.panel}"/>
+       <path d="${slats.join(' ')}" stroke="#1c120c" stroke-width="1.4"/>
+       <rect x="${f(x0)}" y="${PW_Y}" width="${f(x1 - x0)}" height="3" fill="${E.woodLo}"/>`;
+  };
+
+  // 장면이 위로 이어지면: 천장과 몰딩 (상단 바 바로 아래쯤)
+  const CY = Math.min(CEIL, V.y + 64);
+  const ceiling = V.y >= CEIL ? '' : ember
+    ? `<rect x="${f(V.x)}" y="${f(V.y)}" width="${f(V.w)}" height="${f(CY - V.y)}" fill="#2a1b13"/>
+       <rect x="${f(V.x)}" y="${f(CY - 2)}" width="${f(V.w)}" height="9" fill="${E.woodLo}"/>
+       <rect x="${f(V.x)}" y="${f(CY - 2)}" width="${f(V.w)}" height="1.6" fill="${E.woodHi}" opacity=".5"/>
+       <rect x="${f(V.x)}" y="${f(CY + 7)}" width="${f(V.w)}" height="6" fill="#000" opacity=".18"/>`
+    : `<g filter="url(#${u}-wob)" stroke="${ink}" fill="none" stroke-linecap="round">
+        <path d="M${f(V.x - 4)} ${f(CY)} H${f(VR + 4)}" stroke-width="1.5"/><path d="M${f(V.x - 4)} ${f(CY + 6)} H${f(VR + 4)}" stroke-width=".8" opacity=".5"/></g>`;
+
+  // 장면이 옆으로 넓어지면: 왼쪽 벽에 메뉴판, 오른쪽 벽에 선반 (자리가 있을 때만)
+  const menuW = Math.min(132, -V.x - 46);
+  const menu = menuW < 84 ? '' : (() => {
+    const x = -24 - menuW, y = 64, h = 150;
+    const rows = [0, 1, 2, 3].map((i) => {
+      const ry = y + 52 + i * 22, w1 = [0.42, 0.5, 0.36, 0.46][i] * (menuW - 28);
+      return ember
+        ? `<path d="M${f(x + 14)} ${ry} h${f(w1)}" stroke="#efe4d2" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+           <path d="M${f(x + 20 + w1)} ${ry} H${f(x + menuW - 30)}" stroke="#efe4d2" stroke-width="1" stroke-dasharray="1 4" opacity=".35"/>
+           <circle cx="${f(x + menuW - 20)}" cy="${ry}" r="3" fill="none" stroke="#e6b77c" stroke-width="1.4" opacity=".7"/>`
+        : `<path d="M${f(x + 14)} ${ry} h${f(w1)}" stroke-width="1.2"/><path d="M${f(x + 20 + w1)} ${ry} H${f(x + menuW - 30)}" stroke-width=".7" stroke-dasharray="1 4" opacity=".5"/>
+           <circle cx="${f(x + menuW - 20)}" cy="${ry}" r="3" stroke-width="1"/>`;
+    }).join('');
+    return ember
+      ? `<g class="decor"><rect x="${f(x - 6)}" y="${y - 6}" width="${f(menuW + 12)}" height="${h + 12}" rx="4" fill="${E.wood}"/>
+         <rect x="${f(x)}" y="${y}" width="${f(menuW)}" height="${h}" rx="2" fill="#1f1a16"/>
+         <rect x="${f(x)}" y="${y}" width="${f(menuW)}" height="${h}" rx="2" fill="#fff" opacity=".03"/>
+         <path d="M${f(x + 14)} ${y + 24} q${f(menuW / 4 - 7)} -8 ${f(menuW / 2 - 14)} 0 t${f(menuW / 2 - 14)} 0" fill="none" stroke="#efe4d2" stroke-width="2.4" stroke-linecap="round" opacity=".65"/>
+         ${rows}</g>`
+      : `<g class="decor" filter="url(#${u}-wob)" stroke="${ink}" fill="none" stroke-linecap="round">
+         <rect x="${f(x)}" y="${y}" width="${f(menuW)}" height="${h}" rx="4" fill="#fbf7ef" stroke-width="1.6"/>
+         <path d="M${f(x + 14)} ${y + 24} q${f(menuW / 4 - 7)} -8 ${f(menuW / 2 - 14)} 0 t${f(menuW / 2 - 14)} 0" stroke-width="1.6"/>
+         ${rows}</g>`;
+  })();
+  const shelfW = Math.min(150, VR - 446);
+  const shelf = shelfW < 90 ? '' : (() => {
+    const x = 424, y = 176;
+    const jar = (jx, jh, fill) => ember
+      ? `<rect x="${f(jx)}" y="${y - jh}" width="22" height="${jh}" rx="5" fill="${E.glassIn}" opacity=".9"/>
+         <rect x="${f(jx + 3)}" y="${y - jh * 0.6}" width="16" height="${f(jh * 0.6 - 3)}" rx="3" fill="${fill}" opacity=".75"/>
+         <rect x="${f(jx - 1)}" y="${y - jh - 4}" width="24" height="5" rx="2" fill="${E.brass}" opacity=".85"/>
+         <path d="M${f(jx + 4)} ${y - jh + 4} v${f(jh - 10)}" stroke="#fff" stroke-width="1.4" opacity=".14"/>`
+      : `<rect x="${f(jx)}" y="${y - jh}" width="22" height="${jh}" rx="5" fill="#fbf7ef"/>
+         <path d="M${f(jx + 3)} ${f(y - jh * 0.55)} h16" stroke-width=".8" opacity=".6"/>
+         <rect x="${f(jx - 1)}" y="${y - jh - 4}" width="24" height="5" rx="2" fill="#f2d9a8"/>`;
+    const pot = (px) => ember
+      ? `<path d="M${f(px)} ${y} l3 -16 h18 l3 16 Z" fill="${E.woodLo}"/>
+         <g fill="#4f6b3a"><ellipse cx="${f(px + 8)}" cy="${y - 24}" rx="7" ry="10" transform="rotate(-24 ${f(px + 8)} ${y - 24})"/><ellipse cx="${f(px + 17)}" cy="${y - 26}" rx="6" ry="11" transform="rotate(20 ${f(px + 17)} ${y - 26})"/></g>`
+      : `<path d="M${f(px)} ${y} l3 -16 h18 l3 16 Z" fill="#f2e3c8"/>
+         <ellipse cx="${f(px + 8)}" cy="${y - 24}" rx="7" ry="10" transform="rotate(-24 ${f(px + 8)} ${y - 24})"/><ellipse cx="${f(px + 17)}" cy="${y - 26}" rx="6" ry="11" transform="rotate(20 ${f(px + 17)} ${y - 26})"/>`;
+    const items = jar(x + 10, 34, '#c98a4a') + jar(x + 40, 26, '#e8d6b0') + (shelfW > 118 ? pot(x + shelfW - 34) : '');
+    return ember
+      ? `<g class="decor">${items}
+         <rect x="${x}" y="${y}" width="${f(shelfW)}" height="7" rx="2" fill="${E.wood}"/>
+         <rect x="${x}" y="${y}" width="${f(shelfW)}" height="1.6" fill="${E.woodHi}" opacity=".6"/>
+         <path d="M${x + 14} ${y + 7} v12 l10 -12 M${f(x + shelfW - 14)} ${y + 7} v12 l-10 -12" fill="none" stroke="${E.woodLo}" stroke-width="3"/></g>`
+      : `<g class="decor" filter="url(#${u}-wob)" stroke="${ink}" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.2">${items}
+         <path d="M${x} ${y} H${f(x + shelfW)} M${x} ${y + 6} H${f(x + shelfW)}" stroke-width="1.5"/>
+         <path d="M${x + 14} ${y + 6} v12 l10 -12 M${f(x + shelfW - 14)} ${y + 6} v12 l-10 -12"/></g>`;
+  })();
+
+  // 장면이 아래로 이어지면: 계산대 안쪽 선반에 종이봉투와 빵 상자
+  const SY = CASE.y + CASE.h + 72; // 선반 윗면 (물건 꼭대기가 진열장 아래에 오게)
+  const under = VB < SY + 14 ? '' : (() => {
+    const bag = (x, w, h) => ember
+      ? `<path d="M${x} ${SY} V${SY - h + 8} l4 -8 H${x + w - 4} l4 8 V${SY} Z" fill="#9c7046"/>
+         <path d="M${x} ${SY - h + 8} H${x + w}" stroke="#6e4c2e" stroke-width="1.2"/>
+         <path d="M${x + w * 0.62} ${SY - h + 8} V${SY}" stroke="#000" stroke-opacity=".12" stroke-width="${f(w * 0.38)}"/>`
+      : `<path d="M${x} ${SY} V${SY - h + 8} l4 -8 H${x + w - 4} l4 8 V${SY} Z" fill="#f2e3c8"/><path d="M${x} ${SY - h + 8} H${x + w}" stroke-width=".9"/>`;
+    const box = (x, y, w, h) => ember
+      ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#d9c8ad"/><rect x="${x}" y="${y}" width="${w}" height="4" fill="#bfa98a"/>
+         <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#000" opacity=".28"/>`
+      : `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#fbf7ef"/><path d="M${x} ${y + 4} H${x + w}" stroke-width=".8"/>`;
+    const items = bag(24, 30, 46) + bag(50, 26, 40) + bag(72, 30, 48)
+      + box(298, SY - 22, 76, 22) + box(304, SY - 40, 64, 18) + box(310, SY - 56, 52, 16);
+    return ember
+      ? `<g class="decor"><rect x="${f(V.x)}" y="${SY}" width="${f(V.w)}" height="${f(VB - SY)}" fill="#1d130c"/>
+         ${items}
+         <rect x="${f(V.x)}" y="${SY}" width="${f(V.w)}" height="6" fill="${E.woodLo}"/>
+         <rect x="${f(V.x)}" y="${SY}" width="${f(V.w)}" height="1.4" fill="${E.woodHi}" opacity=".35"/></g>`
+      : `<g class="decor" filter="url(#${u}-wob)" stroke="${ink}" fill="none" stroke-linejoin="round" stroke-width="1.2">${items}
+         <path d="M${f(V.x - 4)} ${SY} H${f(VR + 4)} M${f(V.x - 4)} ${SY + 5} H${f(VR + 4)}" stroke-width="1.4"/></g>`;
+  })();
+
+  // 가장자리를 어둡게 (불빛 톤, 장면이 핵심 구도보다 넓을 때만): 가운데로 눈이 가게
+  const vigR = Math.hypot(Math.max(200 - V.x, VR - 200), Math.max(292 - V.y, VB - 292));
+  const vignette = !ember || vigR < 440 ? '' : `<rect x="${f(V.x)}" y="${f(V.y)}" width="${f(V.w)}" height="${f(V.h)}" fill="url(#${u}-svig)" pointer-events="none"/>`;
+
   // 가게 안쪽 벽과 천장 조명
   const wall = ember
-    ? `<rect width="400" height="${H}" fill="${E.board}"/>
-       <rect width="400" height="${COUNTER_Y}" fill="url(#${u}-sroom)"/>
-       <!-- 창 아래 판벽: 세로 널빤지 -->
-       <rect x="0" y="${WIN.y + WIN.h + 8}" width="${DOOR.x - 8}" height="${COUNTER_Y - WIN.y - WIN.h - 8}" fill="${E.panel}"/>
-       <path d="${Array.from({ length: 12 }, (_, i) => `M${12 + i * 20} ${WIN.y + WIN.h + 10} V${COUNTER_Y}`).join(' ')}" stroke="#1c120c" stroke-width="1.4"/>
-       <rect x="0" y="${WIN.y + WIN.h + 8}" width="${DOOR.x - 8}" height="3" fill="${E.woodLo}"/>`
-    : `<rect width="400" height="${H}" fill="#f6f0e5"/>
-       <rect x="0" y="0" width="400" height="${COUNTER_Y}" fill="url(#${u}-sroom)" filter="url(#${u}-wash)" opacity=".55"/>`;
+    ? `<rect x="${f(V.x)}" y="${f(V.y)}" width="${f(V.w)}" height="${f(V.h)}" fill="${E.board}"/>
+       <rect x="${f(V.x)}" y="${f(V.y)}" width="${f(V.w)}" height="${f(COUNTER_Y - V.y)}" fill="url(#${u}-sroom)"/>
+       <!-- 창 아래 판벽: 세로 널빤지 (문 오른쪽 벽에도 이어진다) -->
+       ${wainscot(V.x, DOOR.x - 8)}${VR > DOOR.x + DOOR.w + 14 ? wainscot(DOOR.x + DOOR.w + 8, VR) : ''}`
+    : `<rect x="${f(V.x)}" y="${f(V.y)}" width="${f(V.w)}" height="${f(V.h)}" fill="#f6f0e5"/>
+       <rect x="${f(V.x)}" y="${f(V.y)}" width="${f(V.w)}" height="${f(COUNTER_Y - V.y)}" fill="url(#${u}-sroom)" filter="url(#${u}-wash)" opacity=".55"/>`;
 
   const frame = ember
     ? `<g fill="none" stroke="${E.wood}" stroke-width="8">${R(WIN)}<path d="M${WIN.x + WIN.w / 2} ${WIN.y} V${WIN.y + WIN.h} M${WIN.x} ${WIN.y + 78} H${WIN.x + WIN.w}" stroke-width="4.5"/></g>
@@ -326,13 +447,13 @@ export function shopMarkup(theme, u, o) {
 
   // 계산대와 유리 진열장
   const counter = ember
-    ? `<rect x="0" y="${COUNTER_Y}" width="400" height="${H - COUNTER_Y}" fill="${E.board}"/>
-       <rect x="0" y="${COUNTER_Y - 7}" width="400" height="16" fill="${E.wood}"/>
-       <rect x="0" y="${COUNTER_Y - 7}" width="400" height="2.5" fill="${E.woodHi}"/>
-       <rect x="0" y="${COUNTER_Y + 7}" width="400" height="3" fill="#1a110b" opacity=".7"/>`
-    : `<rect x="0" y="${COUNTER_Y}" width="400" height="${H - COUNTER_Y}" fill="#efe6d6"/>
+    ? `<rect x="${f(V.x)}" y="${COUNTER_Y}" width="${f(V.w)}" height="${f(VB - COUNTER_Y)}" fill="${E.board}"/>
+       <rect x="${f(V.x)}" y="${COUNTER_Y - 7}" width="${f(V.w)}" height="16" fill="${E.wood}"/>
+       <rect x="${f(V.x)}" y="${COUNTER_Y - 7}" width="${f(V.w)}" height="2.5" fill="${E.woodHi}"/>
+       <rect x="${f(V.x)}" y="${COUNTER_Y + 7}" width="${f(V.w)}" height="3" fill="#1a110b" opacity=".7"/>`
+    : `<rect x="${f(V.x)}" y="${COUNTER_Y}" width="${f(V.w)}" height="${f(VB - COUNTER_Y)}" fill="#efe6d6"/>
        <g filter="url(#${u}-wob)" stroke="${ink}" fill="none" stroke-linecap="round">
-        <path d="M-4 ${COUNTER_Y - 6} H404 M-4 ${COUNTER_Y + 8} H404" stroke-width="1.6"/>
+        <path d="M${f(V.x - 4)} ${COUNTER_Y - 6} H${f(VR + 4)} M${f(V.x - 4)} ${COUNTER_Y + 8} H${f(VR + 4)}" stroke-width="1.6"/>
         <path d="M30 ${COUNTER_Y + 1} h60 M150 ${COUNTER_Y + 2} h90 M300 ${COUNTER_Y} h50" stroke-width=".6" opacity=".45"/>
        </g>`;
 
@@ -383,12 +504,13 @@ export function shopMarkup(theme, u, o) {
   // 문장이 여럿이면 말풍선도 여럿: 같은 자리에 차례로 하나씩 (typeOut이 넘긴다)
   const say = o.line ? sentences(o.line).map((t, i) => bubble(t, 150, COUNTER_Y + 8 + P.top * size, ember, u, ink, i)).join('') : '';
 
-  // 천장 조명이 비추는 가게 안 (Ember)
+  // 천장 조명이 비추는 가게 안 (Ember). 줄은 천장(또는 화면 위 끝)에서 내려온다
+  const cordTop = V.y < CEIL ? CY + 7 : V.y;
   const lamp = ember
-    ? `<path d="M200 0 V16" stroke="#3a2a21" stroke-width="1.5"/><path d="M186 26 q14 -14 28 0 Z" fill="#3a2a21"/>
+    ? `<path d="M200 ${f(cordTop)} V16" stroke="#3a2a21" stroke-width="1.5"/><path d="M186 26 q14 -14 28 0 Z" fill="#3a2a21"/>
        <ellipse cx="200" cy="27" rx="5" ry="2" fill="#ffd59a"/>
-       <rect width="400" height="${H}" fill="url(#${u}-spendant)" style="mix-blend-mode:screen" pointer-events="none"/>`
-    : `<g filter="url(#${u}-wob)" stroke="${ink}" fill="none"><path d="M200 0 V16" stroke-width="1"/><path d="M186 26 q14 -14 28 0 Z" fill="#f2d9a8" stroke-width="1.2"/></g>`;
+       <rect x="${f(V.x)}" y="${f(V.y)}" width="${f(V.w)}" height="${f(V.h)}" fill="url(#${u}-spendant)" style="mix-blend-mode:screen" pointer-events="none"/>`
+    : `<g filter="url(#${u}-wob)" stroke="${ink}" fill="none"><path d="M200 ${f(cordTop)} V16" stroke-width="1"/><path d="M186 26 q14 -14 28 0 Z" fill="#f2d9a8" stroke-width="1.2"/></g>`;
 
   return `
     <defs>${theme.defs(u)}${theme.defs(u + 'b')}
@@ -397,16 +519,21 @@ export function shopMarkup(theme, u, o) {
         <stop offset="${(STREET_Y / COUNTER_Y).toFixed(2)}" stop-color="${ember ? mix(sky.bottom, '#0b0807', 0.3) : mix(sky.bottom, '#f6f0e5', 0.6)}"/>
       </linearGradient>
       <radialGradient id="${u}-slamp"><stop offset="0" stop-color="#ffd08a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd08a" stop-opacity="0"/></radialGradient>
-      <radialGradient id="${u}-sroom" cx="50%" cy="0%" r="90%"><stop offset="0" stop-color="${ember ? E.wallHi : '#f2c79a'}"/><stop offset="1" stop-color="${ember ? E.wall : '#f6f0e5'}"/></radialGradient>
-      <radialGradient id="${u}-spendant" cx="50%" cy="5%" r="75%"><stop offset="0" stop-color="#ff9a52" stop-opacity=".2"/><stop offset="1" stop-color="#ff9a52" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${u}-sroom" gradientUnits="userSpaceOnUse" cx="200" cy="0" r="360" gradientTransform="translate(200 0) scale(1 .8) translate(-200 0)"><stop offset="0" stop-color="${ember ? E.wallHi : '#f2c79a'}"/><stop offset="1" stop-color="${ember ? E.wall : '#f6f0e5'}"/></radialGradient>
+      <radialGradient id="${u}-spendant" gradientUnits="userSpaceOnUse" cx="200" cy="29" r="300" gradientTransform="translate(200 29) scale(1 1.46) translate(-200 -29)"><stop offset="0" stop-color="#ff9a52" stop-opacity=".2"/><stop offset="1" stop-color="#ff9a52" stop-opacity="0"/></radialGradient>
       <linearGradient id="${u}-swood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a8744c"/><stop offset="1" stop-color="#7f5234"/></linearGradient>
       <linearGradient id="${u}-sdoor" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".08"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient>
       <linearGradient id="${u}-srim" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffb867" stop-opacity=".55"/><stop offset=".35" stop-color="#ffb867" stop-opacity="0"/></linearGradient>
+      <radialGradient id="${u}-svig" gradientUnits="userSpaceOnUse" cx="200" cy="292" r="${f(vigR)}">
+        <stop offset="${Math.min(0.9, 380 / vigR).toFixed(3)}" stop-color="#0b0705" stop-opacity="0"/><stop offset="1" stop-color="#0b0705" stop-opacity=".6"/></radialGradient>
       <clipPath id="${u}-swin">${R(WIN)}</clipPath>
       <clipPath id="${u}-sdw">${R(DW)}</clipPath>
       <clipPath id="${u}-sdg">${R({ ...DOOR_GLASS, r: 4 })}</clipPath>
     </defs>
     ${wall}
+    ${ceiling}
+    ${menu}
+    ${shelf}
     ${outside('win')}
     ${frame}
     ${door}
@@ -416,7 +543,9 @@ export function shopMarkup(theme, u, o) {
     ${lamp}
     ${atCounter}
     ${counter}
+    ${under}
     ${glass}
+    ${vignette}
     ${o.till == null ? '' : till(o.till, o.gain, ember, ink)}
     ${o.noLabel ? sayNo(o.noLabel, ember, ink, u) : ''}
     ${say}`;

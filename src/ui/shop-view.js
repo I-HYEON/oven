@@ -2,7 +2,7 @@
 // 손님이 한 명씩 들어와 찾는 빵을 말한다. 진열장의 빵을 눌러 건네거나 "지금은 없어요"라고 답한다.
 // 오븐이 켜져 있는 동안은 문을 닫는다(손님이 오지 않는다). 가게 화면을 떠나면 손님도 떠난다.
 
-import { shopMarkup, typeOut, SHOP_VIEW } from '../render/shop.js';
+import { shopMarkup, typeOut, sceneView, SHOP_VIEW } from '../render/shop.js';
 import { nextCustomer, offer, groupCase } from '../shop/rules.js';
 import { soldOf, leftOf } from '../app/reduce.js';
 import { unitSeed } from '../bake/batch.js';
@@ -27,12 +27,15 @@ const STEPS = [['street', 2600], ['door', 1500], ['enter', 1600]];
  * @param {{ toOven: () => void }} nav
  */
 export function createShopView(root, app, theme, nav) {
+  // 장면은 화면 가득. 안내 문구와 '오븐으로' 버튼은 장면 아래쪽(계산대 앞판) 위에 겹친다
   root.innerHTML = `
-    <button class="shop-back" type="button" hidden></button>
     <div class="shop-scene" data-phase="gone">
       <svg class="shop-svg" viewBox="0 0 ${SHOP_VIEW.w} ${SHOP_VIEW.h}" role="img"></svg>
     </div>
-    <p class="shop-note" aria-live="polite"></p>`;
+    <div class="shop-ui">
+      <p class="shop-note" aria-live="polite"></p>
+      <button class="shop-back" type="button" hidden></button>
+    </div>`;
   const back = /** @type {HTMLButtonElement} */ (root.querySelector('.shop-back'));
   const scene = /** @type {HTMLElement} */ (root.querySelector('.shop-scene'));
   const svg = /** @type {SVGSVGElement} */ (root.querySelector('.shop-svg'));
@@ -49,6 +52,23 @@ export function createShopView(root, app, theme, nav) {
   let timer = 0;
   let spoken = Promise.resolve();
   let drawnKey = '';
+  let view = sceneView(0, 0);
+
+  // 화면 크기에 맞춰 그릴 범위를 다시 잡는다. 핵심 구도는 상단 바 아래에 온다.
+  // 아래 안내·버튼은 진열장 밑 여백(계산대 앞판)에 겹쳐도 되므로, 그보다 높을 때만 장면을 위로 비킨다
+  const ui = /** @type {HTMLElement} */ (root.querySelector('.shop-ui'));
+  function measure() {
+    const r = root.getBoundingClientRect();
+    const bar = document.querySelector('.bar')?.getBoundingClientRect().bottom ?? 0;
+    const bottom = Math.max(12, ui.getBoundingClientRect().height - 46);
+    const next = sceneView(r.width, r.height, Math.max(0, bar - r.top), bottom);
+    const key = (v) => [v.x, v.y, v.w, v.h].map((n) => n.toFixed(1)).join(' ');
+    if (key(next) === key(view)) return;
+    view = next;
+    svg.setAttribute('viewBox', key(view));
+    if (visible) draw();
+  }
+  new ResizeObserver(measure).observe(root);
 
   const isOpen = () => !S.isActive(app.data.session);
   const hourNow = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
@@ -88,6 +108,7 @@ export function createShopView(root, app, theme, nav) {
       })),
       who: cust?.look, line: talking ? line : '', till: app.data.till || 0, gain,
       noLabel: phase === 'counter' ? t('shop.none') : '',
+      view,
     });
     gain = 0;
     scene.dataset.phase = open ? phase : 'closed';
@@ -96,8 +117,11 @@ export function createShopView(root, app, theme, nav) {
     const pickable = phase === 'counter';
     svg.querySelectorAll('.case-pile, .say-no').forEach((el) => el.setAttribute('tabindex', pickable ? '0' : '-1'));
     if (talking) spoken = typeOut(svg, phase === 'counter' ? 850 : 200);
-    note.textContent = !open ? t('shop.closed') : list.length ? '' : t('shop.empty');
+    const noteText = !open ? t('shop.closed') : list.length ? '' : t('shop.empty');
+    const relayout = note.textContent !== noteText;
+    note.textContent = noteText;
     drawnKey = idleKey();
+    if (relayout) measure(); // 안내가 생기거나 사라지면 장면 자리를 다시
   }
   // 손님이 없을 때 다시 그릴 이유: 톤·언어·진열장·매출·영업 여부·시각(10분 단위)
   const idleKey = () => `${theme().id}|${t('shop.none')}|${isOpen()}|${app.data.bakes.length}|${cases().map((b) => b.id).join()}|${app.data.till}|${Math.floor(hourNow() * 6)}`;
@@ -188,6 +212,7 @@ export function createShopView(root, app, theme, nav) {
     /** 가게 화면으로 들어왔다 */
     show() {
       visible = true;
+      measure();
       phase = 'gone'; cust = null;
       draw();
       later(1200, comeIn);
@@ -205,7 +230,7 @@ export function createShopView(root, app, theme, nav) {
       if (!visible) return;
       const s = app.data.session;
       const active = S.isActive(s);
-      back.hidden = !active;
+      if (back.hidden === active) { back.hidden = !active; measure(); }
       if (active) back.textContent = t('shop.back', { time: fmtClock(S.remainingMs(s)) });
       if (phase === 'gone' && idleKey() !== drawnKey) {
         draw();
