@@ -217,6 +217,13 @@ export function createShopView(root, app, theme, nav) {
       draw();
       later(1200, comeIn);
     },
+    /** 오븐에서 밀기 시작했다: 끌려오는 동안 보이게 빈 가게를 미리 그린다 (손님은 들어와야 온다) */
+    prepare() {
+      if (visible) return;
+      measure();
+      phase = 'gone'; cust = null;
+      draw();
+    },
     /** 가게 화면을 떠났다: 손님도 나간다 */
     hide() {
       visible = false;
