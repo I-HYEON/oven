@@ -1,9 +1,9 @@
 // 서비스 워커: 한 번 열어 두면 인터넷 없이도 oven이 열린다.
 // - 설치할 때 화면 파일과 main.js에서 import를 따라가며 모든 모듈을 미리 받아 둔다 (파일 목록을 손으로 관리하지 않는다)
-// - 페이지(HTML)는 네트워크 먼저, 안 되면 받아 둔 것으로
-// - 나머지 파일은 받아 둔 것으로 바로 띄우고, 뒤에서 새 버전을 받아 다음에 쓴다
+// - 모든 파일은 네트워크 먼저, 안 되면 받아 둔 것으로 (인터넷이 되면 HTML·JS·CSS가 늘 같은 최신 버전이라 섞이지 않는다)
+// - 받아 온 것은 캐시에 덮어써서 다음 오프라인 실행에 쓴다
 // 이 파일을 고치면(CACHE 이름을 바꾸면) 브라우저가 새 워커로 갈아 끼우고 예전 캐시를 지운다.
-const CACHE = 'oven-v1';
+const CACHE = 'oven-v2';
 const SHELL = ['./', './index.html', './app.css', './manifest.webmanifest',
   './icons/favicon.svg', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 const ENTRY = './src/main.js';
@@ -49,12 +49,17 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || url.origin !== location.origin) return;
   if (url.pathname.includes('/lab/')) return; // 실험실은 캐시하지 않는다
 
+  // 페이지: 네트워크 먼저. 앱 첫 화면(/ 또는 index.html)을 제대로 받았을 때만 오프라인용으로 저장한다
+  // (다른 주소를 직접 열었거나 404가 났을 때 그 내용이 index.html 자리를 덮지 않게)
   if (req.mode === 'navigate') {
     e.respondWith((async () => {
       try {
         const res = await fetch(req);
-        const cache = await caches.open(CACHE);
-        cache.put('./index.html', res.clone());
+        const scope = new URL(self.registration.scope).pathname;
+        if (res.ok && (url.pathname === scope || url.pathname === scope + 'index.html')) {
+          const cache = await caches.open(CACHE);
+          e.waitUntil(cache.put('./index.html', res.clone()));
+        }
         return res;
       } catch {
         return (await caches.match('./index.html')) || (await caches.match('./')) || Response.error();
@@ -63,15 +68,16 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
+  // 나머지 파일: 네트워크 먼저 (HTTP 캐시도 서버에 확인하게 no-cache), 안 되면 받아 둔 것으로
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const hit = await cache.match(req, { ignoreSearch: true });
-    const fresh = fetch(req).then((res) => {
-      if (res.ok) cache.put(req, res.clone());
+    try {
+      const res = await fetch(req, { cache: 'no-cache' });
+      if (res.ok) e.waitUntil(cache.put(req, res.clone()));
       return res;
-    }).catch(() => null);
-    if (hit) { e.waitUntil(fresh); return hit; }
-    return (await fresh) || Response.error();
+    } catch {
+      return (await cache.match(req, { ignoreSearch: true })) || Response.error();
+    }
   })());
 });
 
