@@ -58,11 +58,22 @@ export async function askNotify() {
   return (await Notification.requestPermission()) === 'granted';
 }
 
-/** 탭을 보고 있지 않을 때만 띄운다. 누르면 oven 탭으로 돌아온다. */
+/**
+ * 탭을 보고 있지 않을 때만 띄운다. 누르면 oven으로 돌아온다.
+ * 서비스 워커가 있으면 그쪽으로 띄운다 (안드로이드 크롬·홈 화면 앱은 이 방식만 된다). 없으면 예전 방식.
+ * @returns {{ close: () => void } | null}
+ */
 export function notify(title, body) {
   if (!document.hidden || !('Notification' in window) || Notification.permission !== 'granted') return null;
+  const icon = new URL('./icons/icon-192.png', location.href).href;
+  const opts = { body, tag: 'oven', icon };
+  if (navigator.serviceWorker?.controller) {
+    const ready = navigator.serviceWorker.ready;
+    ready.then((r) => r.showNotification(title, opts)).catch(() => {});
+    return { close: () => { ready.then((r) => r.getNotifications({ tag: 'oven' })).then((ns) => ns.forEach((n) => n.close())).catch(() => {}); } };
+  }
   try {
-    const n = new Notification(title, { body, tag: 'oven', icon: /** @type {HTMLLinkElement} */ (document.getElementById('favicon'))?.href });
+    const n = new Notification(title, opts);
     n.onclick = () => { window.focus(); n.close(); };
     return n;
   } catch {

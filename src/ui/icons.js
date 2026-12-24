@@ -14,5 +14,7 @@ export const icons = {
   chevron: svg('<path d="M9.5 6l6 6-6 6"/>', 16),
   trash: svg('<path d="M4.5 7h15M9.5 7V5h5v2M6.5 7l.8 12h9.4l.8-12M10 10.5v5.5M14 10.5v5.5"/>', 18),
   minus: svg('<path d="M7 12h10"/>', 16),
+  share: svg('<path d="M12 3.5v11M8.5 7L12 3.5 15.5 7"/><path d="M8 10.5H6.5v9.5h11v-9.5H16"/>', 17),
+  addBox: svg('<rect x="4.5" y="4.5" width="15" height="15" rx="3.5"/><path d="M12 8.5v7M8.5 12h7"/>', 17),
   plus: svg('<path d="M12 7v10M7 12h10"/>', 16),
 };

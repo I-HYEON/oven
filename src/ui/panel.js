@@ -1,7 +1,7 @@
 // 오븐 아래 패널: 빵 고르기 → 굽는 중 → 완성 / 꺼짐.
 // 단계가 바뀔 때만 통째로 그리고, 매 틱에는 시간과 문구만 바꾼다.
 
-import { BREAD_TYPES } from '../bake/bread.js';
+import { BREAD_TYPES, minutesOf } from '../bake/bread.js';
 import * as S from '../bake/session.js';
 import { t, fmtClock, fmtDuration } from '../i18n/index.js';
 import { breadThumb, esc } from './art.js';
@@ -75,10 +75,10 @@ export function createPanel(el, app, oven, theme) {
           <div class="picker" role="radiogroup" aria-label="${t('idle.pick')}">
             ${BREAD_TYPES.map((k) => `
               <button class="pick" type="button" role="radio" data-type="${k}" aria-checked="${k === st.lastType}"
-                      aria-label="${t('bread.' + k)}, ${t('unit.min', { n: st.minutes[k] })}">
+                      aria-label="${t('bread.' + k)}, ${t('unit.min', { n: minutesOf(st, k) })}">
                 <span class="pick-art">${breadThumb(theme(), k)}</span>
                 <span class="pick-name">${t('bread.' + k)}</span>
-                <span class="pick-min">${t('unit.min', { n: st.minutes[k] })}</span>
+                <span class="pick-min">${t('unit.min', { n: minutesOf(st, k) })}</span>
               </button>`).join('')}
           </div>
           <div class="dough" data-dough role="group" aria-label="${t('dough.label')}"></div>
@@ -135,12 +135,12 @@ export function createPanel(el, app, oven, theme) {
   let doughKey = '';
   const doughNow = () => {
     const { settings: st, till = 0 } = app.data, type = st.lastType;
-    return affordable(type, st.minutes[type], till, st.counts?.[type] ?? 1);
+    return affordable(type, minutesOf(st, type), till, st.counts?.[type] ?? 1);
   };
   function drawDough(force = false) {
     const box = /** @type {HTMLElement} */ (el.querySelector('[data-dough]'));
     if (!box) return;
-    const { settings: st, till = 0 } = app.data, type = st.lastType, min = st.minutes[type];
+    const { settings: st, till = 0 } = app.data, type = st.lastType, min = minutesOf(st, type);
     const n = doughNow();
     const k = `${st.batch}|${type}|${n}|${till}|${min}`;
     if (k === doughKey && !force) return;

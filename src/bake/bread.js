@@ -19,6 +19,15 @@ export const BREADS = {
 };
 export const BREAD_TYPES = Object.keys(BREADS);
 
+// 설정에는 사용자가 바꾼 시간만 남는다. 없으면 오븐이 권하는 기본 시간을 따른다
+// (기본 시간을 고치면 바꾸지 않은 사람에게도 그대로 반영된다)
+/** 굽는 시간(분) @param {{ minutes?: Partial<Record<string, number>> }} st @param {string} type */
+export const minutesOf = (st, type) => st.minutes?.[type] ?? BREADS[type].minutes;
+/** 식히는 시간(분) @param {{ coolMinutes?: Partial<Record<string, number>> }} st @param {string} type */
+export const coolOf = (st, type) => st.coolMinutes?.[type] ?? BREADS[type].cool;
+/** 기본값으로 쓰는 값 @param {'minutes'|'coolMinutes'} name @param {string} type */
+export const defaultOf = (name, type) => (name === 'minutes' ? BREADS[type].minutes : BREADS[type].cool);
+
 // 굽기 진행률 p(0..1) → 부풂/갈변. 실제 빵처럼 초반엔 부풀고(오븐 스프링), 후반에 색이 오른다.
 /**
  * 빵 한 개를 이루는 조각. 톤(modern/line)이 역할(role)을 보고 그린다.

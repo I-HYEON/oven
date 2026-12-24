@@ -43,3 +43,10 @@ Plain HTML, CSS, and ES modules, with procedurally generated SVG art. See `src/`
 ## Deploy
 
 Any static host works. This repo is published with GitHub Pages from the `main` branch root.
+
+## Install as an app (PWA)
+
+oven can be added to the home screen and opens offline after the first visit (`manifest.webmanifest`, `sw.js`).
+The service worker caches the shell and follows imports from `src/main.js`, so new modules need no file list.
+Bump `CACHE` in `sw.js` when you want every installed copy to drop its old cache at once.
+On localhost the service worker is off so edits show up right away; add `?sw` to the URL to try it.

@@ -5,10 +5,6 @@ import { BREADS } from './bake/bread.js';
 const KEY = 'oven:v1';
 export const SCHEMA = 1;
 
-// 빵 종류마다 값 하나씩: { cookie: …, croissant: …, … }
-/** @returns {Record<import('./types.js').BreadType, number>} */
-const perBread = (fn) => /** @type {any} */ (Object.fromEntries(Object.entries(BREADS).map(([k, b]) => [k, fn(b)])));
-
 /** @returns {import('./types.js').Data} */
 export function defaults(env = {}) {
   return {
@@ -16,12 +12,13 @@ export function defaults(env = {}) {
     settings: {
       theme: 'line', // 처음 온 사람은 선으로 시작한다 (기기 다크 모드와 상관없이)
       lang: env.lang || 'en',
-      minutes: perBread((b) => b.minutes),
-      coolMinutes: perBread((b) => b.cool),
+      minutes: {},     // 바꾼 굽는 시간만 (없으면 기본 시간)
+      coolMinutes: {}, // 바꾼 식히는 시간만
       door: 'normal',
       sound: { effects: true, ambience: true },
       showTime: true,
       notify: false,
+      saver: false,    // 절전 모드: 굽는 동안 화면을 켜 두고, 손대지 않으면 어둡게
       lastType: 'croissant',
       batch: false,
       counts: { cookie: 1, croissant: 1, baguette: 1, boule: 1 },
@@ -59,9 +56,18 @@ function merge(base, saved) {
 
 // 톤 이름 정리: 예전 'ember'는 'modern'으로, 모르는 값은 기본 톤(선)으로
 const TONES = ['line', 'modern'];
+// 시간 정리: 예전에는 빵마다 시간을 다 저장했다. 기본값과 같은 값·모르는 빵·숫자가 아닌 값은 지워서 기본값을 따르게 한다
+function overrides(saved, field) {
+  const out = {};
+  for (const [k, v] of Object.entries(saved || {})) {
+    if (k in BREADS && typeof v === 'number' && Number.isFinite(v) && v !== BREADS[k][field]) out[k] = v;
+  }
+  return out;
+}
 function tidy(data) {
-  const theme = data.settings.theme === 'ember' ? 'modern' : data.settings.theme;
-  return { ...data, settings: { ...data.settings, theme: TONES.includes(theme) ? theme : 'line' } };
+  const s = data.settings;
+  const theme = s.theme === 'ember' ? 'modern' : s.theme;
+  return { ...data, settings: { ...s, theme: TONES.includes(theme) ? theme : 'line', minutes: overrides(s.minutes, 'minutes'), coolMinutes: overrides(s.coolMinutes, 'cool') } };
 }
 
 export function load(env) {

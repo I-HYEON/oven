@@ -16,6 +16,8 @@ import { updateTab, toast, notify, askNotify, scheduleDoorNotices, clearDoorNoti
 import { doorRule } from './app/reduce.js';
 import { openShelf, openSettings, refreshSheet } from './ui/sheets.js';
 import { createShopView } from './ui/shop-view.js';
+import { registerSW, onInstallChange } from './pwa.js';
+import { createSaver } from './ui/saver.js';
 
 const env = { lang: detectLang() };
 
@@ -41,6 +43,7 @@ const app = createApp({
 const theme = () => THEMES[app.data.settings.theme] || THEMES.line;
 const oven = createOvenView($('#oven'), app, theme);
 const panel = createPanel($('#panel'), app, oven, theme);
+const saver = createSaver(app, { toast });
 
 // ---------- 두 화면: 오븐 ↔ 나만의 베이커리 ----------
 // 위쪽 점 두 개로, 또는 화면을 옆으로 밀어서 오간다. 가게에 있어도 탭은 보이는 중이라 굽기는 이어진다
@@ -105,7 +108,8 @@ function frame() {
   app.dispatch({ type: 'tick' });
   const { session, settings } = app.data;
   sound.setHum(isBaking(session) && settings.sound.ambience && !document.hidden);
-  if (!document.hidden) { oven.render(now); panel.render(now); shop.render(); }
+  saver.tick(now);
+  if (!document.hidden && !saver.dimmed) { oven.render(now); panel.render(now); shop.render(); }
   updateTab(session, now);
 }
 
@@ -151,3 +155,7 @@ document.body.dataset.page = 'oven';
 applyLook();
 frame();
 setInterval(frame, 250);
+
+// ---------- 홈 화면 앱: 인터넷 없이도 열리게 ----------
+registerSW();
+onInstallChange(refreshSheet);

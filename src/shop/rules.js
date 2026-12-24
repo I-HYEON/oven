@@ -32,7 +32,7 @@
  * @property {boolean} regular
  * @property {Want} want
  * @property {[number, number]} hours  오는 시간대 [시작, 끝) (끝이 작으면 자정을 넘김)
- * @property {{ seed: number, hat: number, size: number }} look  실루엣
+ * @property {{ seed: number, hat: number, hair?: string, elder?: 'f'|'m', size: number }} look  생김새 (render/people.js가 seed로 그린다. hat은 머리 모양, hair는 머리색, elder는 할머니·할아버지)
  * @property {{ p: number, max: number }} [many]  여러 개 사 갈 확률과 최대 개수
  * @property {number} [n]  이번에 사 갈 개수 (nextCustomer가 정한다, 없으면 1)
  */
@@ -89,14 +89,14 @@ const GOOD = /** @type {BakeResult[]} */ (['golden', 'uneven', 'early']);
 // 종류만 말하는 손님은 주저앉은 빵만 아니면 괜찮다
 const ANY = /** @type {BakeResult[]} */ (['golden', 'uneven', 'early', 'underbaked']);
 
-/** 단골: 고정된 실루엣과 취향, 자주 오는 시간 */
+/** 단골: 고정된 생김새와 취향, 자주 오는 시간 */
 /** @type {Customer[]} */
 export const REGULARS = [
   { id: 'commuter', regular: true, want: { results: ['golden'] }, hours: [6, 10], look: { seed: 11, hat: 0, size: 1 }, many: { p: 0.35, max: 3 } },
-  { id: 'grandpa', regular: true, want: { type: 'baguette', results: ['golden'] }, hours: [9, 17], look: { seed: 23, hat: 3, size: 0.97 } },
+  { id: 'grandpa', regular: true, want: { type: 'baguette', results: ['golden'] }, hours: [9, 17], look: { seed: 23, hat: 3, hair: '#e4dfd8', elder: 'm', size: 0.94 } },
   { id: 'student', regular: true, want: { results: ['underbaked', 'early'] }, hours: [13, 20], look: { seed: 37, hat: 1, size: 0.95 } },
   { id: 'kid', regular: true, want: { type: 'cookie', results: ['golden', 'uneven', 'early', 'underbaked'] }, hours: [12, 18], look: { seed: 41, hat: 0, size: 0.74 }, many: { p: 0.5, max: 3 } },
-  { id: 'grandma', regular: true, want: { stale: true, results: ['collapsed'] }, hours: [6, 12], look: { seed: 53, hat: 2, size: 0.9 }, many: { p: 0.6, max: 4 } },
+  { id: 'grandma', regular: true, want: { stale: true, results: ['collapsed'] }, hours: [6, 12], look: { seed: 53, hat: 2, hair: '#e8e3dc', elder: 'f', size: 0.88 }, many: { p: 0.6, max: 4 } },
   { id: 'night', regular: true, want: { type: 'boule' }, hours: [20, 3], look: { seed: 67, hat: 0, size: 1.04 } },
 ];
 

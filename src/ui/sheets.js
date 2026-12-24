@@ -3,10 +3,11 @@
 import { t, LANGS, fmtDuration, fmtDay, fmtTime, fmtSpan } from '../i18n/index.js';
 import { icons } from './icons.js';
 import { shelfRows, emptyShelf, bakeIcon, bakeTray, esc } from './art.js';
-import { BREAD_TYPES } from '../bake/bread.js';
+import { BREAD_TYPES, minutesOf, coolOf, defaultOf } from '../bake/bread.js';
 import { localDay } from '../bake/session.js';
 import { exportBackup, parseBackup } from '../store.js';
 import { COOLING, soldOf } from '../app/reduce.js';
+import { installState, promptInstall } from '../pwa.js';
 
 /**
  * 시트가 쓰는 앱 기능 (main.js의 sheetCtx). 상태는 set/importData/eraseAll로만 바꾼다.
@@ -374,11 +375,34 @@ const STEP = {
   minutes: { by: 5, min: 5, max: 180 },
   coolMinutes: { by: 1, min: 0, max: 30 },
 };
+// 홈 화면에 추가: 이미 앱으로 열었으면 숨긴다. iOS는 공유 메뉴로 추가하는 순서를 펼쳐 보인다
+function installGroup(open) {
+  const kind = installState();
+  if (kind === 'installed') return '';
+  const prompt = kind === 'prompt';
+  const steps = kind === 'ios'
+    ? [t('s.install.ios1', { icon: icons.share }), t('s.install.ios2', { icon: icons.addBox }), t('s.install.ios3')]
+    : [t('s.install.manual')];
+  return `
+        <h3 class="group-title">${t('s.install')}</h3>
+        <div class="group">
+          <button class="row row-btn${prompt ? '' : ' disclose'}" type="button" data-act="install"${prompt ? '' : ` aria-expanded="${open}"`}>
+            <span>${t('s.install.row')}</span>${prompt ? '' : `<span class="value">${icons.chevron}</span>`}
+          </button>
+          ${open && !prompt ? `<ol class="choices install-steps">${steps.map((x) => `<li>${x}</li>`).join('')}</ol>` : ''}
+        </div>
+        <p class="note">${t('s.install.d')}</p>`;
+}
+
+// 바꾼 시간이 하나라도 있으면 안내 문구 끝에 "기본 시간으로 되돌리기"
+const resetLink = (/** @type {'minutes'|'coolMinutes'} */ name, s) => Object.keys(s[name] || {}).length
+  ? ` <button type="button" class="note-link" data-reset="${name}">${t('s.times.reset')}</button>` : '';
 
 /** @param {SheetCtx} app */
 export function openSettings(app) {
   let notifyNote = '';
   let langOpen = false; // 언어 목록 펼침
+  let howOpen = false;  // 홈 화면에 추가: 방법 안내 펼침
   return openSheet({
     id: 'settings',
     title: () => t('settings.title'),
@@ -402,19 +426,27 @@ export function openSettings(app) {
 
         <h3 class="group-title">${t('s.times')}</h3>
         <div class="group">
-          ${BREAD_TYPES.map((k) => `<div class="row"><span>${t('bread.' + k)}</span>${stepper('minutes', k, s.minutes[k])}</div>`).join('')}
+          ${BREAD_TYPES.map((k) => `<div class="row"><span>${t('bread.' + k)}</span>${stepper('minutes', k, minutesOf(s, k))}</div>`).join('')}
         </div>
+        <p class="note">${t('s.times.d')}${resetLink('minutes', s)}</p>
 
         ${COOLING ? `<h3 class="group-title">${t('s.cool')}</h3>
         <div class="group">
-          ${BREAD_TYPES.map((k) => `<div class="row"><span>${t('bread.' + k)}</span>${stepper('coolMinutes', k, s.coolMinutes[k])}</div>`).join('')}
-        </div>` : ''}
+          ${BREAD_TYPES.map((k) => `<div class="row"><span>${t('bread.' + k)}</span>${stepper('coolMinutes', k, coolOf(s, k))}</div>`).join('')}
+        </div>
+        <p class="note">${t('s.cool.d')}${resetLink('coolMinutes', s)}</p>` : ''}
 
         <h3 class="group-title">${t('s.door')}</h3>
         <div class="group">
           <div class="row">${seg('door', [['gentle', t('door.gentle')], ['normal', t('door.normal')], ['strict', t('door.strict')]], s.door).replace('class="seg"', 'class="seg wide"')}</div>
         </div>
         <p class="note">${t('door.' + s.door + '.d')}</p>
+
+        <h3 class="group-title">${t('s.saver')}</h3>
+        <div class="group">
+          <label class="row"><span>${t('s.saver.row')}</span>${sw('saver', s.saver, t('s.saver.row'))}</label>
+        </div>
+        <p class="note">${t('s.saver.d')}${'wakeLock' in navigator ? '' : ' ' + t('s.saver.unsupported')}</p>
 
         <h3 class="group-title">${t('s.bakery')}</h3>
         <div class="group">
@@ -434,6 +466,7 @@ export function openSettings(app) {
           <label class="row"><span>${t('s.notify')}</span>${sw('notify', s.notify, t('s.notify'))}</label>
         </div>
         <p class="note">${notifyNote || t('s.notify.d')}</p>
+${installGroup(howOpen)}
 
         <h3 class="group-title">${t('s.data')}</h3>
         <div class="group">
@@ -456,10 +489,24 @@ export function openSettings(app) {
         const st = e.target.closest('[data-step]');
         if (st) {
           const { step: name, type, d } = st.dataset;
-          const cfg = STEP[name];
-          const cur = app.data.settings[name][type];
-          app.set(`${name}.${type}`, Math.min(cfg.max, Math.max(cfg.min, cur + cfg.by * Number(d))));
+          const cfg = STEP[name], s = app.data.settings;
+          const cur = name === 'minutes' ? minutesOf(s, type) : coolOf(s, type);
+          const next = Math.min(cfg.max, Math.max(cfg.min, cur + cfg.by * Number(d)));
+          // 기본값과 같아지면 바꾼 값에서 빼서 다시 기본값을 따르게 한다
+          const { [type]: _, ...rest } = s[name] || {};
+          app.set(name, next === defaultOf(name, type) ? rest : { ...rest, [type]: next });
           sheet.refresh();
+          return;
+        }
+        const reset = e.target.closest('[data-reset]');
+        if (reset) {
+          const name = reset.dataset.reset, prev = app.data.settings[name];
+          app.set(name, {});
+          sheet.refresh();
+          app.toast(t('s.times.resetDone'), 5000, {
+            label: t('shelf.undo'),
+            run: () => { app.set(name, prev); sheet.refresh(); },
+          });
           return;
         }
         const langBtn = e.target.closest('[data-lang]');
@@ -471,6 +518,14 @@ export function openSettings(app) {
           return;
         }
         const act = e.target.closest('[data-act]')?.dataset.act;
+        if (act === 'install') {
+          // 크롬 등은 설치 창을 바로, iOS·그 밖은 방법 안내를 펼친다
+          if (installState() === 'prompt') { if (await promptInstall()) app.toast(t('s.install.done')); }
+          else howOpen = !howOpen;
+          sheet.refresh();
+          root.querySelector('[data-act="install"]')?.focus({ preventScroll: true });
+          return;
+        }
         if (act === 'lang') {
           langOpen = !langOpen;
           sheet.refresh();
