@@ -138,7 +138,7 @@ export function reduce(data, action, now) {
 
     // 사용법 다시 보기: 온보딩과 코치마크를 처음부터
     case 'resetGuide':
-      next = { ...data, flags: { ...data.flags, onboarded: false, coachReroll: false, coachPeek: false, coachSwipe: false } };
+      next = { ...data, flags: { ...data.flags, onboarded: false, coachReroll: false, coachPeek: false, coachSwipe: false, coachLabel: false } };
       break;
 
     case 'replace':

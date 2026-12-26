@@ -730,7 +730,7 @@ html[data-theme="modern"] #oven { filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 
 
 /* ---------- 코치마크: 가리키는 말풍선 ---------- */
 .coach {
-  position: fixed; z-index: 46; max-width: min(80vw, 280px); padding: 10px 14px; border-radius: 14px;
+  position: fixed; z-index: 46; max-width: min(88vw, 330px); text-wrap: balance; padding: 10px 14px; border-radius: 14px;
   background: var(--accent); color: var(--accent-ink); font-size: 14px; line-height: 1.4; word-break: keep-all;
   box-shadow: 0 12px 30px -14px rgba(0, 0, 0, .5); pointer-events: none;
   opacity: 0; transform: translateY(6px); transition: opacity .25s ease, transform .3s var(--ease);

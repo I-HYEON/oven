@@ -247,6 +247,7 @@ export default {
   'onb.5.d': 'No sign-in needed, so your records live only in this browser.',
   'onb.5.l1': 'They don’t sync to other devices.',
   'onb.5.l2': 'Clearing browser data, or not visiting for a long time, can erase them.',
+  'coach.label': 'Jot down a task and it shows above the oven while it bakes',
   'coach.reroll': 'Tap it again for a new dough shape',
   'coach.peek': 'Tap the oven to peek at your bread',
   'coach.swipe': 'Swipe sideways to visit your bakery',

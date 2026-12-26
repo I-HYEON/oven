@@ -251,7 +251,7 @@ test('여러 개 구운 판은 하나씩 팔리고, 다 팔리면 팔림. 하나
 
 test('사용법 다시 보기: 온보딩과 코치마크만 처음부터, 다른 안내는 그대로', () => {
   const d = defaults();
-  d.flags = { ...d.flags, doorExplained: true, onboarded: true, coachReroll: true, coachPeek: true, coachSwipe: true };
+  d.flags = { ...d.flags, doorExplained: true, onboarded: true, coachReroll: true, coachPeek: true, coachSwipe: true, coachLabel: true };
   const { data } = reduce(d, { type: 'resetGuide' }, 1000);
-  assert.deepEqual(data.flags, { doorExplained: true, swipeLearned: false, onboarded: false, coachReroll: false, coachPeek: false, coachSwipe: false, inappDismissed: false });
+  assert.deepEqual(data.flags, { doorExplained: true, swipeLearned: false, onboarded: false, coachReroll: false, coachPeek: false, coachSwipe: false, coachLabel: false, inappDismissed: false });
 });

@@ -158,6 +158,7 @@ app.subscribe((next, prev) => {
 });
 
 // ---------- 매 틱 ----------
+let labelAt = 0;  // 할 일 코치마크를 띄울 시각 (빈 오븐 앞에 1초 머문 뒤)
 function frame() {
   const now = Date.now();
   app.dispatch({ type: 'tick' });
@@ -165,6 +166,15 @@ function frame() {
   sound.setHum(isBaking(session) && settings.sound.ambience && !document.hidden);
   saver.tick(now);
   if (!document.hidden && !saver.dimmed) { oven.render(now); panel.render(now); shop.render(); }
+  // 처음 빈 오븐 앞에 서면 (인사·안내가 다 닫히고 1초 뒤): 할 일을 적을 수 있다고 알려 준다
+  if (!session && guideReady() && !app.data.flags.coachLabel && page === 'oven' && !document.hidden
+      && !document.querySelector('.welcome, .inapp, .coach, .sheet-root') && $('#label')) {
+    if (!labelAt) labelAt = now + 1000;
+    else if (now >= labelAt) {
+      app.dispatch({ type: 'flag', name: 'coachLabel' });
+      showCoach($('#label'), t('coach.label'));
+    }
+  } else labelAt = 0;
   // 굽기를 시작하고 조금 지나면: 오븐을 눌러 들여다볼 수 있다고 알려 준다
   if (isBaking(session) && session.phase === 'baking' && guideReady() && !app.data.flags.coachPeek && page === 'oven' && !document.hidden && !saver.dimmed) {
     app.dispatch({ type: 'flag', name: 'coachPeek' });
