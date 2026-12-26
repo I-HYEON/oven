@@ -36,8 +36,8 @@ function shopArt(/** @type {any} */ th) {
     hour: 15, open: true,
     trays: [{ type: 'croissant', piles: [{ key: 'a', type: 'croissant', stale: false, n: 2, breads: breads([4, 9]) }] },
       { type: 'cookie', piles: [{ key: 'b', type: 'cookie', stale: false, n: 3, breads: [11, 12, 13].map((seed) => ({ type: 'cookie', seed, p: 1 })) }] }],
-    who: { seed: 67, hat: 0, hair: '#5a3a26', skin: '#e0b08b', outfit: 'uniform', size: 1.04 },
-    line: t('say.schoolgirl.thanks', { n: 1 }), till: 30, gain: 30,
+    who: { seed: 37, hat: 1, size: 0.95 },  // 모자 쓴 단골 (student)
+    line: t('say.student.thanks', { n: 1 }), till: 30, gain: 30,
   });
   return `<div class="shop-scene onb-shop" data-phase="happy"><svg class="shop-svg" viewBox="0 90 400 400" aria-hidden="true">${svg}</svg></div>`;
 }
@@ -76,7 +76,7 @@ export function openOnboarding(th, onDone) {
         <div class="onb-copy">
           <h2>${esc(t(`onb.${s.k}.t`)).replace('\n', '<br>')}</h2>
           <p>${esc(t(`onb.${s.k}.d`))}</p>
-          ${s.list ? `<ul>${[1, 2, 3].map((n) => `<li>${esc(t(`onb.5.l${n}`))}</li>`).join('')}</ul>` : ''}
+          ${s.list ? `<ul>${[1, 2].map((n) => `<li>${esc(t(`onb.5.l${n}`))}</li>`).join('')}</ul>` : ''}
         </div>
       </section>`).join('')}</div>
     <div class="onb-foot"><button class="cta onb-next" type="button"></button></div>`;

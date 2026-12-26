@@ -693,7 +693,7 @@ html[data-theme="modern"] #oven { filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 
 .onb-steam { color: var(--sub); }
 .onb-breads { display: grid; grid-template-columns: repeat(2, minmax(0, 132px)); gap: 14px 18px; }
 .onb-bread { display: grid; justify-items: center; gap: 2px; font-size: 14px; }
-.onb-bread svg { width: 100%; }
+.onb-bread svg { width: 100%; box-sizing: border-box; padding: 0 10px; overflow: visible; } /* 쿠키 세 개는 그림 칸보다 살짝 넓어서, 안쪽 여백으로 받아 잘리지 않게 */
 .onb-bread span { font-size: 13px; color: var(--sub); }
 .onb-shop.shop-scene { position: relative; inset: auto; width: min(76vw, 320px); aspect-ratio: 1; border-radius: 22px; overflow: hidden; }
 .onb-phone {
