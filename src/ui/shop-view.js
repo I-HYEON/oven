@@ -162,7 +162,10 @@ export function createShopView(root, app, theme, nav) {
     line = say(cust).ask + (!cust.animal && (cust.n || 1) > 1 ? ' ' + t(`say.many.${cust.n}`) : '');
     let i = 0;
     const step = () => {
-      if (i < STEPS.length) { const [p, ms] = STEPS[i++]; phase = p; draw(); later(ms, step); }
+      if (i < STEPS.length) {
+        const [p, ms] = STEPS[i++]; phase = p; draw(); later(ms, step);
+        if (p === 'enter' && app.data.settings.sound.effects) sound.doorBell();
+      }
       else { phase = 'counter'; draw(); }
     };
     step();

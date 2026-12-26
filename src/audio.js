@@ -108,6 +108,30 @@ export function babble(o) {
   osc.start(t); osc.stop(end + 0.02);
 }
 
+export function doorBell() {
+  const c = ac(); if (!c) return;
+  const t0 = c.currentTime + 0.02;
+  [[0.18, 1, 1], [0.405, 0.6, 1.012], [0.63, 0.32, 0.994]].forEach(([dt, amp, tune]) => {
+    const t = t0 + dt;
+    [[1, 0.07, 0.7], [2.42, 0.035, 0.38], [4.1, 0.016, 0.2], [5.9, 0.008, 0.12]].forEach(([mul, a, dur]) => {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine'; o.frequency.value = 2349 * tune * mul;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(a * amp, t + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(master);
+      o.start(t); o.stop(t + dur + 0.05);
+    });
+    const src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = noiseBuffer(c, 0.02);
+    bp.type = 'bandpass'; bp.frequency.value = 6800; bp.Q.value = 4;
+    g.gain.setValueAtTime(0.05 * amp, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.015);
+    src.connect(bp).connect(g).connect(master);
+    src.start(t);
+  });
+}
+
 // 다이얼 딸깍
 export function tick() {
   const c = ac(); if (!c) return;
