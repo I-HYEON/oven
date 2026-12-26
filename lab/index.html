@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>oven · style lab</title>
   <link rel="stylesheet" href="./lab.css" />
+  <!-- 글씨체 비교용 웹폰트 (lab에서만 불러온다. 앱은 아직 기기 글꼴만 쓴다) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Gaegu:wght@400;700&display=swap" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css" />
 </head>
 <body>
   <header class="top">
@@ -68,6 +74,12 @@
   <div class="grid" id="peoplegrid"></div>
 
   <section class="section">
+    <h2>글씨체</h2>
+    <p>앱은 B안(고운돋움 + 고운바탕)을 써요. 본문·버튼은 고운돋움, 로고·시계·완성 문구·가게 팻말과 금고 숫자는 고운바탕. 일본어·중국어 본문은 고운 글꼴에 글자가 없어 기기 고딕을 그대로 써요. 아래는 예전 기기 글꼴과 다른 후보들과의 비교예요.</p>
+  </section>
+  <div class="font-grid" id="fontgrid"></div>
+
+  <section class="section">
     <h2>탭 아이콘</h2>
     <p>오븐 창의 불빛이 상태(대기 · 굽는 중 · 문 열림 · 완성 · 꺼짐)를 보여 줘요. 밝은 탭 바와 어두운 탭 바에서 실제 크기(16px)와 크게.</p>
   </section>
@@ -78,5 +90,6 @@
   </footer>
 
   <script type="module" src="./lab.js"></script>
+  <script type="module" src="./fonts.js"></script>
 </body>
 </html>

@@ -1,13 +1,14 @@
 /* oven — 오븐이 주인공, UI는 조용히. 테두리 대신 여백과 은은한 면. */
 
 :root {
-  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font: "Gowun Dodum", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-sans: var(--font);
-  --font-serif: "Iowan Old Style", "New York", Georgia, "Times New Roman", serif;
+  --font-serif: "Gowun Batang", "Iowan Old Style", "New York", Georgia, "Times New Roman", serif;
   --ease: cubic-bezier(.2, .8, .2, 1);
   --heat: 1;
 }
-:lang(ko) { --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", system-ui, sans-serif; }
+/* 한국어·영어는 고운돋움. 일본어·중국어는 고운 글꼴에 가나·한자가 없어 기기 글꼴 그대로 (세리프 숫자·로고만 고운바탕) */
+:lang(ko) { --font: "Gowun Dodum", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
 :lang(ja) { --font: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", system-ui, sans-serif; }
 :lang(zh-Hans) { --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif; }
 

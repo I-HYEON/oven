@@ -3,7 +3,8 @@
 // - 모든 파일은 네트워크 먼저, 안 되면 받아 둔 것으로 (인터넷이 되면 HTML·JS·CSS가 늘 같은 최신 버전이라 섞이지 않는다)
 // - 받아 온 것은 캐시에 덮어써서 다음 오프라인 실행에 쓴다
 // 이 파일을 고치면(CACHE 이름을 바꾸면) 브라우저가 새 워커로 갈아 끼우고 예전 캐시를 지운다.
-const CACHE = 'oven-v2';
+const CACHE = 'oven-v3';
+const FONTS = 'oven-fonts'; // 구글 폰트: 글꼴 파일은 바뀌지 않으니 한 번 받으면 계속 쓴다
 const SHELL = ['./', './index.html', './app.css', './manifest.webmanifest',
   './icons/favicon.svg', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 const ENTRY = './src/main.js';
@@ -38,7 +39,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
-    for (const key of await caches.keys()) if (key !== CACHE) await caches.delete(key);
+    for (const key of await caches.keys()) if (key !== CACHE && key !== FONTS) await caches.delete(key);
     await self.clients.claim();
   })());
 });
@@ -46,7 +47,24 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== location.origin) return;
+  if (req.method !== 'GET') return;
+  // 구글 폰트: 글꼴 목록(CSS)은 네트워크 먼저, 글꼴 파일은 받아 둔 것 먼저. 인터넷이 없어도 같은 글꼴로 열린다
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    e.respondWith((async () => {
+      const cache = await caches.open(FONTS);
+      const file = url.hostname === 'fonts.gstatic.com';
+      if (file) { const hit = await cache.match(req); if (hit) return hit; }
+      try {
+        const res = await fetch(req);
+        if (res.ok || res.type === 'opaque') e.waitUntil(cache.put(req, res.clone()));
+        return res;
+      } catch {
+        return (await cache.match(req)) || Response.error();
+      }
+    })());
+    return;
+  }
+  if (url.origin !== location.origin) return;
   if (url.pathname.includes('/lab/')) return; // 실험실은 캐시하지 않는다
 
   // 페이지: 네트워크 먼저. 앱 첫 화면(/ 또는 index.html)을 제대로 받았을 때만 오프라인용으로 저장한다
