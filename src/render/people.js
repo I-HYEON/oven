@@ -128,6 +128,8 @@ const COAT_S = 'M-19 -110 Q0 -115 19 -110 C24 -106 26 -96 25 -80 L26 -46 Q0 -42 
 // 전신 양팔 (모양은 처음 그대로, 몸통이 좁아진 만큼 9 안쪽으로) 과 손 위치
 const ARM_S = 'M-22 -104 C-32 -94 -34 -78 -32 -62 M22 -104 C32 -94 34 -78 32 -62';
 const HAND_X = 32;
+// 서 있는 손님의 목: 턱 밑에서 옷깃 안으로 (윗부분은 얼굴에, 아랫부분은 옷에 덮인다)
+const NECK_S = 'M-6.5 -132 h13 V-108 h-13 Z';
 const SCARF_S = 'M-18 -112 Q0 -102 18 -112 Q20 -105 15 -101 Q0 -95 -15 -101 Q-20 -105 -18 -112 Z';
 
 // 어르신 얼굴: 눈가·입가 주름, 눈썹, 할아버지 콧수염, 할머니 돋보기 (머리 가운데 원점)
@@ -221,7 +223,7 @@ function linePerson(/** @type {any} */ t, /** @type {'bust'|'stand'} */ pose, /*
   const top = wash(t.top, t.outfit === 'uniform' ? 0.28 : 0.5); // 교복 재킷은 남색으로 읽히게 덜 옅게
   const wob = u ? `filter="url(#${u}-wob)"` : '';
   const paint = (/** @type {string} */ d, /** @type {string} */ c) => `<path d="${d}" fill="${wash(c, 0.4)}" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>`;
-  const hy = t.elder ? -136 : -140; // 어르신은 고개가 조금 내려온다
+  const hy = t.elder ? -138 : -142; // 어르신은 고개가 조금 내려온다. 턱과 어깨 사이로 목이 보이게
   if (pose === 'bust') {
     return `<g ${wob} stroke-linejoin="round">
       ${longHair(t) ? `<g transform="translate(0 -104)"><path d="${backLong(t)}" fill="${hairWash(t)}" stroke="${INK}" stroke-width="1.6"/></g>` : ''}
@@ -245,6 +247,7 @@ function linePerson(/** @type {any} */ t, /** @type {'bust'|'stand'} */ pose, /*
     <path d="${ARM_S}" stroke="${INK}" stroke-width="12" stroke-linecap="round" fill="none"/>
     <path d="${ARM_S}" stroke="${top}" stroke-width="9" stroke-linecap="round" fill="none"/>
     <circle cx="${-HAND_X}" cy="-57" r="5" fill="${wash(t.skin, 0.3)}" stroke="${INK}" stroke-width="1.3"/><circle cx="${HAND_X}" cy="-57" r="5" fill="${wash(t.skin, 0.3)}" stroke="${INK}" stroke-width="1.3"/>
+    <path d="${NECK_S}" fill="${wash(t.skin, 0.2)}" stroke="${INK}" stroke-width="1.4"/>
     <path d="${COAT_S}" fill="${top}" stroke="${INK}" stroke-width="1.7"/>
     ${t.elder ? elderStand(t, paint) : t.outfit === 'uniform' ? uniformStand(t, paint) : `<path d="M0 -108 V-44 M-4 -92 h.1 M-4 -78 h.1 M-4 -64 h.1" fill="none" stroke="${INK}" stroke-width="1.1" stroke-linecap="round" opacity=".7"/>`}
     ${t.acc === 2 ? `<path d="${SCARF_S}" fill="${wash(t.hat, 0.4)}" stroke="${INK}" stroke-width="1.4"/>` : ''}
@@ -274,7 +277,7 @@ function modernPerson(/** @type {any} */ t, /** @type {'bust'|'stand'} */ pose, 
   </defs>`;
   const col = { hair: `url(#${id}-hr)`, hat: `url(#${id}-ht)` };
   const mpaint = (/** @type {string} */ d, /** @type {string} */ c) => `<path d="${d}" fill="${c}"/>`;
-  const hy = t.elder ? -136 : -140;
+  const hy = t.elder ? -138 : -142;
   const eyes = t.smile
     ? `<path d="M-15 1.5 q4 -5 8 0 M7 1.5 q4 -5 8 0" fill="none" stroke="#3a2419" stroke-width="2.2" stroke-linecap="round"/>`
     : `<g fill="#2e1c14"><ellipse cx="-11" cy="0" rx="3" ry="3.9"/><ellipse cx="11" cy="0" rx="3" ry="3.9"/></g>
@@ -340,6 +343,7 @@ function modernPerson(/** @type {any} */ t, /** @type {'bust'|'stand'} */ pose, 
     ${t.elder === 'm' ? `<path d="${CANE}" fill="none" stroke="#8a6440" stroke-width="3.4" stroke-linecap="round"/>` : ''}
     <path d="${ARM_S}" stroke="${mix(t.top, '#2a1810', 0.18)}" stroke-width="10.5" stroke-linecap="round" fill="none"/>
     <circle cx="${-HAND_X}" cy="-57" r="5.2" fill="url(#${id}-sk)"/><circle cx="${HAND_X}" cy="-57" r="5.2" fill="url(#${id}-sk)"/>
+    <path d="${NECK_S}" fill="${mix(t.skin, '#7a3a20', 0.15)}"/>
     <path d="${COAT_S}" fill="url(#${id}-tp)"/>
     <g clip-path="url(#${id}-coat)">
       <ellipse cx="0" cy="-110" rx="20" ry="7" fill="#2a1408" opacity=".3" filter="url(#${id}-s3)"/>
@@ -355,7 +359,8 @@ function modernPerson(/** @type {any} */ t, /** @type {'bust'|'stand'} */ pose, 
 
 // ---------- 창밖을 걷는 옆모습 ----------
 // 작게(약 0.3배) 보이므로 얼굴은 눈·볼만. 머리는 뒤쪽으로 덮이고, 모자는 앞모습과 같은 색
-const W_N = -112, W_HIP = -58, W_HY = -138;
+const W_N = -112, W_HIP = -58, W_HY = -144;
+const W_NECK = `M-2 ${W_HY + 16} h12 V${W_N + 6} h-12 Z`; // 턱 밑에서 옷깃 안으로
 const wLeg = (/** @type {number} */ hx, /** @type {number} */ kx, /** @type {number} */ ky, /** @type {number} */ fx) => `M${hx} ${W_HIP} Q${kx} ${ky} ${fx} -4`;
 const wArm = (/** @type {number} */ ex, /** @type {number} */ ey, /** @type {number} */ hx, /** @type {number} */ hy) => `M3 ${W_N + 10} Q${ex} ${ey} ${hx} ${hy}`;
 const STEPS = {
@@ -392,6 +397,7 @@ function walkFrames(/** @type {any} */ t, /** @type {(part: string, d: string, e
       ${t.elder === 'f' ? paint('skirt', `M-21 ${W_HIP} L-24 -20 Q2 -16 26 -20 L23 ${W_HIP} Z`) : ''}
       ${cane}
       <g transform="${lean}">
+        ${paint('neck', W_NECK)}
         ${paint('coat', W_COAT)}
         ${paint('sleeve', x.arms)}
         <g transform="translate(4 ${W_HY})">${face}</g>
@@ -413,6 +419,7 @@ function lineWalker(/** @type {any} */ t, /** @type {string} */ u) {
     if (part === 'shoe') return `<path d="${d}" fill="${INK}"/>`;
     if (part === 'skirt') return `<path d="${d}" fill="${wash(t.pants, 0.45)}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
     if (part === 'cane') return `<path d="${d}" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
+    if (part === 'neck') return `<path d="${d}" fill="${wash(t.skin, 0.3)}" stroke="${INK}" stroke-width="2.2"/>`;
     if (part === 'coat') return `<path d="${d}" fill="${wash(t.top, 0.5)}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
     return `<path d="${d}" fill="none" stroke="${INK}" stroke-width="10.5" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${wash(t.top, 0.5)}" stroke-width="6.5" stroke-linecap="round"/>`;
   };
@@ -438,6 +445,7 @@ function modernWalker(/** @type {any} */ t) {
     if (part === 'shoe') return `<path d="${d}" fill="#2b201b"/>`;
     if (part === 'skirt') return `<path d="${d}" fill="${t.pants}"/>`;
     if (part === 'cane') return `<path d="${d}" fill="none" stroke="#8a6440" stroke-width="3.6" stroke-linecap="round"/>`;
+    if (part === 'neck') return `<path d="${d}" fill="${dark(t.skin, 0.18)}"/>`;
     if (part === 'coat') return `<path d="${d}" fill="${t.top}"/><path d="M8 ${W_N + 4} C20 ${W_N + 14} 22 -80 22 ${W_HIP + 2} L10 ${W_HIP + 2} C12 -80 12 ${W_N + 16} 8 ${W_N + 4} Z" fill="${dark(t.top, 0.16)}"/>`;
     return `<path d="${d}" fill="none" stroke="${dark(t.top, 0.2)}" stroke-width="8" stroke-linecap="round"/>`;
   };
