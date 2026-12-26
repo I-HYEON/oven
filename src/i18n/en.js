@@ -111,7 +111,7 @@ export default {
   's.ambience': 'Oven hum while baking',
   's.install': 'Use as an app',
   's.install.row': 'Add to Home Screen',
-  's.install.d': 'Installed, oven opens like an app without the address bar, even offline. Power saving and notifications work better too.',
+  's.install.d': 'Installed, oven opens like an app without the address bar, even offline.',
   's.install.done': 'Added to your Home Screen.',
   's.install.ios1': 'Tap the Share button {icon} at the bottom (top on iPad).',
   's.install.ios2': 'Choose “Add to Home Screen” {icon} in the list.',

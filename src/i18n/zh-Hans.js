@@ -111,7 +111,7 @@ export default {
   's.ambience': '烘烤时的烤箱声',
   's.install': '作为应用使用',
   's.install.row': '添加到主屏幕',
-  's.install.d': '安装后，oven 会像应用一样打开，没有地址栏，离线也能用。省电模式和通知也更可靠。',
+  's.install.d': '安装后，oven 会像应用一样打开，没有地址栏，离线也能用。',
   's.install.done': '已添加到主屏幕。',
   's.install.ios1': '轻点屏幕底部（iPad 在顶部）的分享按钮 {icon}。',
   's.install.ios2': '在列表中选择“添加到主屏幕”{icon}。',

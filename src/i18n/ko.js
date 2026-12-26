@@ -111,7 +111,7 @@ export default {
   's.ambience': '굽는 동안 오븐 소리',
   's.install': '앱으로 쓰기',
   's.install.row': '홈 화면에 추가',
-  's.install.d': '설치하면 주소창 없이 앱처럼 열리고, 인터넷이 없어도 열려요. 절전 모드와 알림도 더 잘 동작해요.',
+  's.install.d': '설치하면 주소창 없이 앱처럼 열리고, 인터넷이 없어도 열려요.',
   's.install.done': '홈 화면에 추가했어요.',
   's.install.ios1': '화면 아래(아이패드는 위) 공유 버튼 {icon}을 눌러요.',
   's.install.ios2': '목록에서 ‘홈 화면에 추가’ {icon}를 골라요.',
