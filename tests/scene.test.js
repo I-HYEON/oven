@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sceneView, shopMarkup, SHOP_VIEW } from '../src/render/shop.js';
 import { THEMES } from '../src/render/themes/index.js';
+import { animal } from '../src/render/animals.js';
+import { person } from '../src/render/people.js';
 
 const close = (a, b) => Math.abs(a - b) < 1e-6;
 // 핵심 구도(0 0 400 584)가 화면 안 어디에 놓이는지 (px)
@@ -41,5 +43,24 @@ test('빵집 장면: 넓은 화면에서만 메뉴판·선반·천장이 생기�
     assert.equal((wide.match(/class="decor"/g) || []).length, 2, `${theme.id} 넓으면 메뉴판과 선반`);
     assert.equal((tall.match(/class="decor"/g) || []).length, 1, `${theme.id} 길면 계산대 아래 선반`);
     assert.ok(!/NaN|undefined/.test(wide + tall), `${theme.id} 좌표가 모두 숫자`);
+  }
+});
+
+test('동물 손님: 강아지·고양이 × 세 자세 × 두 톤 × 실루엣이 모두 그려지고, 가게 장면에도 들어간다', () => {
+  for (const kind of ['dog', 'cat']) {
+    for (const modern of [false, true]) {
+      for (const pose of ['bust', 'stand', 'walk']) {
+        for (const sil of [undefined, 'flat', 'rim']) {
+          const svg = animal(modern, { animal: kind }, pose, 'u', { sil });
+          assert.ok(svg.length > 200 && !/NaN|undefined/.test(svg), `${kind} ${pose} ${modern} ${sil}`);
+        }
+      }
+      // person()에 넘겨도 동물로 그린다
+      assert.equal(person(modern, { seed: 1, animal: kind }, 'bust', 'u'), animal(modern, { animal: kind }, 'bust', 'u'));
+    }
+    for (const theme of Object.values(THEMES)) {
+      const svg = shopMarkup(theme, 'a', { hour: 10, open: true, who: { seed: 1, animal: kind }, line: '멍!' });
+      assert.ok(!/NaN|undefined/.test(svg), `${kind} ${theme.id} 가게 장면`);
+    }
   }
 });

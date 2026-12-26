@@ -122,12 +122,12 @@ export function reduce(data, action, now) {
       const i = data.bakes.findIndex((b) => b.id === action.id);
       const b = data.bakes[i];
       const n = Math.max(1, Math.round(action.n || 1));
-      if (!b || b.fate || b.result === 'raw' || !(action.amount > 0) || leftOf(b) < n) { save = false; break; }
+      if (!b || b.fate || b.result === 'raw' || !(action.amount >= 0) || leftOf(b) < n) { save = false; break; }
       const bakes = data.bakes.slice();
       const sales = [...(b.sales || []), { to: action.to, n, amount: Math.round(action.amount), at: now }];
       bakes[i] = { ...b, sales, fate: leftOf({ ...b, sales }) === 0 ? 'sold' : null };
       next = { ...data, bakes, till: (data.till || 0) + Math.round(action.amount) };
-      fx('coin');
+      if (action.amount > 0) fx('coin'); // 0원 판매(동물 손님)는 동전 소리 없이
       break;
     }
 

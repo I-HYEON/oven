@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { price, matches, offer, nextCustomer, groupCase, howMany, REGULARS } from '../src/shop/rules.js';
+import { price, matches, offer, nextCustomer, groupCase, howMany, REGULARS, ANIMALS, ANIMAL_MIN } from '../src/shop/rules.js';
 import { mulberry32 } from '../src/core/util.js';
 
 const bread = (o = {}) => ({ id: 'b', type: 'baguette', result: 'golden', bakedMs: 50 * 60000, ageDays: 0, ...o });
@@ -82,4 +82,29 @@ test('여러 개 사 가기: 같은 빵이 여럿 있을 때만, 있는 만큼�
   // 여러 개를 찾지 않는 단골은 늘 하나
   const grandpa = REGULARS.find((c) => c.id === 'grandpa');
   assert.equal(howMany(grandpa, [ck('a'), ck('b')], always), 1);
+});
+
+test('동물 손님: 묵은 빵이 3개 이상일 때만, 연달아 오지 않고, 묵은 빵만 0원에 산다', () => {
+  const stale = (n) => Array.from({ length: n }, (_, i) => bread({ id: `s${i}`, ageDays: 3 }));
+  const animal = (c) => ANIMALS.some((a) => a.id === c.id);
+  const rng = mulberry32(3);
+  // 묵은 빵 2개 + 멀쩡한 빵: 동물은 오지 않는다
+  for (let i = 0; i < 200; i++) assert.ok(!animal(nextCustomer(10, [...stale(ANIMAL_MIN - 1), bread()], rng)));
+  // 3개 이상: 대략 절반은 동물, 강아지·고양이 둘 다. 가져갈 개수는 묵은 빵 전부
+  const seen = new Set();
+  let n = 0;
+  for (let i = 0; i < 400; i++) {
+    const c = nextCustomer(i % 24, stale(5), rng);
+    if (animal(c)) { n++; seen.add(c.id); assert.equal(c.n, 5); }
+  }
+  assert.ok(n > 140 && n < 260, `동물 ${n}/400`);
+  assert.ok(seen.has('dog') && seen.has('cat'));
+  // 직전 손님이 동물이면 다음은 동물이 아니다
+  for (let i = 0; i < 200; i++) assert.ok(!animal(nextCustomer(10, stale(5), rng, 'dog')));
+  // 묵은 빵이면 0원 판매, 멀쩡하거나 갓 구운 주저앉은 빵은 안 가져간다
+  for (const a of ANIMALS) {
+    assert.deepEqual(offer(a, bread({ ageDays: 2 })), { sold: true, amount: 0, tip: 0 });
+    assert.deepEqual(offer(a, bread()), { sold: false, reason: 'fresh' });
+    assert.deepEqual(offer(a, bread({ result: 'collapsed' })), { sold: false, reason: 'fresh' });
+  }
 });

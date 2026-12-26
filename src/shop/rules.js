@@ -24,15 +24,17 @@
  * @property {BreadType} [type]
  * @property {BakeResult[]} [results]
  * @property {boolean} [stale]   묵은 빵(또는 results에 맞는 빵)을 찾는다
+ * @property {boolean} [all]     (동물 손님) 묵은 빵을 트레이 상관없이 전부 가져간다
  */
 
 /**
  * @typedef {object} Customer
  * @property {string} id
  * @property {boolean} regular
+ * @property {'dog'|'cat'} [animal]  동물 손님: 묵은 빵을 0원에 전부 가져간다
  * @property {Want} want
  * @property {[number, number]} hours  오는 시간대 [시작, 끝) (끝이 작으면 자정을 넘김)
- * @property {{ seed: number, hat: number, hair?: string, elder?: 'f'|'m', size: number }} look  생김새 (render/people.js가 seed로 그린다. hat은 머리 모양, hair는 머리색, elder는 할머니·할아버지)
+ * @property {{ seed: number, hat?: number, hair?: string, elder?: 'f'|'m', animal?: 'dog'|'cat', size: number }} look  생김새 (render/people.js가 seed로 그린다. hat은 머리 모양, hair는 머리색, elder는 할머니·할아버지)
  * @property {{ p: number, max: number }} [many]  여러 개 사 갈 확률과 최대 개수
  * @property {number} [n]  이번에 사 갈 개수 (nextCustomer가 정한다, 없으면 1)
  */
@@ -81,6 +83,7 @@ export const matches = (want, b) => mismatch(want, b) === null;
 export function offer(customer, b) {
   const reason = mismatch(customer.want, b);
   if (reason) return { sold: false, reason };
+  if (customer.animal) return { sold: true, amount: 0, tip: 0 }; // 동물은 돈이 없다: 0원 판매
   const amount = price(b), tip = Math.round(amount * TIP);
   return { sold: true, amount: amount + tip, tip };
 }
@@ -100,6 +103,21 @@ export const REGULARS = [
   { id: 'night', regular: true, want: { type: 'boule' }, hours: [20, 3], look: { seed: 67, hat: 0, size: 1.04 } },
 ];
 
+/**
+ * 동물 손님: 묵은 빵이 ANIMAL_MIN개 이상 쌓이면 시간과 상관없이 찾아와, 묵은 빵을 전부 0원에 사 간다.
+ * 강아지와 고양이는 생김새·말만 다르고 똑같이 움직인다. 갓 구운 주저앉은 빵은 할머니 몫이라 안 가져간다.
+ * @type {Customer[]}
+ */
+export const ANIMALS = [
+  { id: 'dog', animal: 'dog', regular: false, want: { stale: true, all: true }, hours: [0, 24], look: { seed: 7, animal: 'dog', size: 1 } },
+  { id: 'cat', animal: 'cat', regular: false, want: { stale: true, all: true }, hours: [0, 24], look: { seed: 9, animal: 'cat', size: 1 } },
+];
+export const ANIMAL_MIN = 3;
+const ANIMAL_P = 0.5; // 묵은 빵이 쌓였을 때 다음 손님이 동물일 확률
+
+/** 진열장의 묵은 빵 수 @param {CaseBread[]} cases */
+export const staleCount = (cases) => cases.filter(isStale).length;
+
 /** 지나가는 손님이 찾는 것: "잘 구운 거 아무거나", 또는 종류 하나 (익은 정도는 따지지 않음) */
 const PASSER_WANTS = /** @type {Want[]} */ ([
   { results: GOOD },
@@ -113,7 +131,7 @@ const inHours = ([a, b], h) => (a <= b ? h >= a && h < b : h >= a || h < b);
 
 /**
  * 다음 손님 고르기. 진열장으로 들어줄 수 있는 손님을 5배 더 자주 고른다.
- * 같은 단골이 연달아 오지는 않는다.
+ * 같은 단골이 연달아 오지는 않는다. 묵은 빵이 쌓였으면 동물 손님이 먼저 올 수 있다.
  * @param {number} hour 0~24
  * @param {CaseBread[]} cases
  * @param {() => number} rng
@@ -121,6 +139,12 @@ const inHours = ([a, b], h) => (a <= b ? h >= a && h < b : h >= a || h < b);
  * @returns {Customer}
  */
 export function nextCustomer(hour, cases, rng, lastId) {
+  // 묵은 빵이 쌓였으면 절반은 동물 손님 (연달아 오지는 않는다)
+  const stale = staleCount(cases);
+  if (stale >= ANIMAL_MIN && !ANIMALS.some((a) => a.id === lastId) && rng() < ANIMAL_P) {
+    const a = ANIMALS[Math.floor(rng() * ANIMALS.length)];
+    return { ...a, n: stale };
+  }
   /** @type {Customer[]} */
   const pool = REGULARS.filter((c) => inHours(c.hours, hour) && c.id !== lastId);
   PASSER_WANTS.forEach((want, i) => {
