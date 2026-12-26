@@ -49,7 +49,7 @@ function phoneArt(/** @type {any} */ th) {
 /**
  * 온보딩 다섯 장. 다 보거나 건너뛰면 onDone
  * @param {any} th  지금 톤
- * @param {() => void} onDone
+ * @param {(finished: boolean) => void} onDone  finished: 끝까지 보고 시작하기 (false면 건너뛰기)
  */
 export function openOnboarding(th, onDone) {
   const slides = [
@@ -101,7 +101,7 @@ export function openOnboarding(th, onDone) {
     if (reduce.matches) done(); else el.addEventListener('transitionend', done, { once: true });
     setTimeout(done, 600);
     document.removeEventListener('keydown', onKey);
-    onDone();
+    onDone(i === last);
   }
   const onKey = (/** @type {KeyboardEvent} */ e) => {
     if (e.key === 'ArrowRight') show(i + 1);

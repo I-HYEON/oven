@@ -1,6 +1,7 @@
 // 앱 안 브라우저(인스타·카톡 등)로 열렸을 때: 기록이 그 앱 안에만 남고 쉽게 지워지니 바깥 브라우저로 안내한다
 import { t } from '../i18n/index.js';
 import { esc } from './art.js';
+import { track } from '../analytics.js';
 
 /** @typedef {{ id: string, name: string, android: boolean, ios: boolean }} InApp */
 
@@ -63,6 +64,7 @@ export async function shareApp() {
   const base = /^https?:\/\/(localhost|127\.)/.test(location.href) ? HOME : new URL('./', location.href).href;
   const url = base + '?utm_source=share';
   const text = t('share.text');
+  track('share');
   if (navigator.share) {
     try { await navigator.share({ title: 'oven', text, url }); return 'shared'; } catch (e) {
       if (/** @type {any} */ (e)?.name === 'AbortError') return 'cancelled';
@@ -118,8 +120,10 @@ export function showInAppSheet(app, o) {
     setTimeout(() => el.remove(), 320);
     o.onStay();
   };
-  el.querySelector('.inapp-stay')?.addEventListener('click', close);
+  el.querySelector('.inapp-stay')?.addEventListener('click', () => { track('inapp_card', { app: app.id, action: 'stay' }); close(); });
+  el.querySelector('.inapp-go')?.addEventListener('click', () => track('inapp_card', { app: app.id, action: 'open' }));
   el.querySelector('.inapp-copy')?.addEventListener('click', async () => {
+    track('inapp_card', { app: app.id, action: 'copy' });
     o.toast(t(await copy(here.href) ? 'inapp.copied' : 'inapp.copyFail'));
   });
   el.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });

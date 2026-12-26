@@ -124,7 +124,7 @@ export default {
   's.eraseConfirm': 'Erase all bread and settings? This can’t be undone.',
   's.imported': 'Backup restored.',
   's.importFailed': 'That file isn’t an oven backup.',
-  's.local': 'Everything stays in this browser. Nothing is sent anywhere.',
+  's.local': "Your records live only in this browser. They aren't shared with other browsers or private windows, and clearing browser data erases them.",
 
   'a11y.peek': 'Peek into the oven',
   'a11y.oven': 'Oven',

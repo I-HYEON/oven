@@ -33,3 +33,11 @@ test('홈 화면 설치 권유: 써 본 사람이 휴대폰 진짜 브라우저�
   assert.equal(offerInstall({ ...base, dismissed: true }), false, '다음에 할게요');
   assert.equal(offerInstall({ ...base, mobile: false }), false, '컴퓨터');
 });
+
+test('통계 구간: 몇 번째 굽기 · 처음 구운 날부터 며칠째', async () => {
+  const { nthBucket, dayBucket } = await import('../src/analytics.js');
+  assert.deepEqual([1, 3, 4, 5, 6, 10, 11, 30, 31].map(nthBucket), ['1', '3', '4-5', '4-5', '6-10', '6-10', '11-30', '11-30', '31+']);
+  const D = 864e5, now = 100 * D;
+  assert.equal(dayBucket(null, now), 'new');
+  assert.deepEqual([0, 1, 2, 6, 7, 13, 14, 29, 30].map((d) => dayBucket(now - d * D, now)), ['0', '1', '2-6', '2-6', '7-13', '7-13', '14-29', '14-29', '30+']);
+});

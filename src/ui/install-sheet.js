@@ -2,6 +2,7 @@
 import { t } from '../i18n/index.js';
 import { icons } from './icons.js';
 import { installState, promptInstall } from '../pwa.js';
+import { track } from '../analytics.js';
 
 /**
  * @param {{ toast: (msg: string) => void, onClose: () => void }} o  onClose: 설치했거나 "다음에 할게요" (다시 띄우지 않는다)
@@ -37,8 +38,9 @@ export function showInstallSheet(o) {
     setTimeout(() => el.remove(), 320);
     o.onClose();
   };
-  el.querySelector('.inapp-stay')?.addEventListener('click', close);
+  el.querySelector('.inapp-stay')?.addEventListener('click', () => { track('install_card', { action: 'later' }); close(); });
   el.querySelector('[data-add]')?.addEventListener('click', async () => {
+    track('install_card', { action: 'add' });
     // 브라우저가 설치 창을 준비해 뒀으면 바로 띄우고, 아니면 메뉴에서 찾는 방법을 보여 준다
     if (installState() === 'prompt') {
       if (await promptInstall()) { o.toast(t('s.install.done')); close(); }

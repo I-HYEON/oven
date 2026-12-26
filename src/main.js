@@ -17,6 +17,7 @@ import { openShelf, openSettings, refreshSheet } from './ui/sheets.js';
 import { createShopView } from './ui/shop-view.js';
 import { registerSW, onInstallChange, offerInstall, installState, isMobile } from './pwa.js';
 import { showInstallSheet } from './ui/install-sheet.js';
+import { track, nthBucket, dayBucket } from './analytics.js';
 import { createSaver } from './ui/saver.js';
 import { openOnboarding, showWelcome, showCoach, hideCoach } from './ui/guide.js';
 import { currentInApp, showInAppSheet } from './ui/inapp.js';
@@ -147,6 +148,14 @@ app.subscribe((next, prev) => {
   if (next.settings.theme !== prev.settings.theme || next.settings.lang !== prev.settings.lang) applyLook();
   else if (next.settings !== prev.settings && next.settings.lastType === prev.settings.lastType) panel.invalidate();
   if (next.bakes !== prev.bakes) refreshSheet();
+  // 통계: 굽기 시작 · 완성 (빵 종류와 결과, 몇 번째인지만)
+  if (next.session && next.session.startedAt !== prev.session?.startedAt) {
+    track('bake_start', { bread: next.session.type, minutes: Math.round(next.session.plannedMs / 6e4), count: next.session.count || 1 });
+  }
+  if (next.bakes.length === prev.bakes.length + 1) {
+    const b = next.bakes[next.bakes.length - 1];
+    track('bake_done', { bread: b.type, result: b.result, nth: nthBucket(next.bakes.length), minutes: Math.round(b.plannedMs / 6e4) });
+  }
   // 첫 빵이 나오면: 옆으로 밀면 빵집이라고 알려 준다
   if (next.bakes.length > prev.bakes.length && guideReady() && !next.flags.coachSwipe) {
     app.dispatch({ type: 'flag', name: 'coachSwipe' });
@@ -217,6 +226,7 @@ function welcome(then) {
 function inAppNotice(then, force = false) {
   const inApp = currentInApp();
   if (!inApp || (!force && app.data.flags.inappDismissed)) return then();
+  track('inapp_card', { app: inApp.id, action: 'shown' });
   showInAppSheet(inApp, {
     line: theme().id === 'line',
     toast,
@@ -226,7 +236,8 @@ function inAppNotice(then, force = false) {
 function startOnboarding() {
   onboarding = true;
   hideCoach();
-  openOnboarding(theme(), () => {
+  openOnboarding(theme(), (finished) => {
+    track('onboarding', { action: finished ? 'done' : 'skip' });
     onboarding = false;
     app.dispatch({ type: 'flag', name: 'onboarded' });
   });
@@ -272,8 +283,15 @@ if (!app.data.flags.onboarded && (app.data.bakes.length || app.data.session)) ap
 // 앱 안 브라우저면 인사와 온보딩 사이에 바깥 브라우저 안내
 // 써 본 사람이 휴대폰 브라우저로 다시 오면 홈 화면 설치를 한 번 권한다 (지난번까지 구운 빵이 있어야: 첫 방문엔 권하지 않는다)
 const usedBefore = app.data.bakes.length > 0;
+// 통계: 앱 열기 (처음 구운 날부터 며칠째인지, 어디서 열었는지)
+{
+  const first = app.data.bakes.length ? Math.min(...app.data.bakes.map((b) => b.startedAt)) : null;
+  const inApp = currentInApp();
+  track('open', { days: dayBucket(first, Date.now()), from: installState() === 'installed' ? 'home' : inApp ? inApp.id : 'browser', lang: document.documentElement.lang, theme: theme().id });
+}
 function installNotice() {
   if (isActive(app.data.session) || !offerInstall({ kind: installState(), mobile: isMobile(), inApp: !!currentInApp(), dismissed: app.data.flags.installDismissed, used: usedBefore })) return;
+  track('install_card', { action: 'shown' });
   showInstallSheet({ toast, onClose: () => app.dispatch({ type: 'flag', name: 'installDismissed' }) });
 }
 const afterWelcome = () => inAppNotice(() => { if (!app.data.flags.onboarded) startOnboarding(); else installNotice(); });

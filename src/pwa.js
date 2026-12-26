@@ -1,5 +1,6 @@
 // 홈 화면 앱(PWA): 서비스 워커를 등록해 인터넷 없이도 열리게 한다 (../sw.js).
 // 개발 중(localhost)에는 캐시 때문에 고친 게 안 보이는 일이 없게 끈다. 시험해 보려면 주소에 ?sw 를 붙인다.
+import { track } from './analytics.js';
 
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/;
 
@@ -40,7 +41,7 @@ const changed = () => listeners.forEach((f) => f());
 
 if (typeof window !== 'undefined') {
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; changed(); });
-  window.addEventListener('appinstalled', () => { deferred = null; installed = true; changed(); });
+  window.addEventListener('appinstalled', () => { deferred = null; installed = true; changed(); track('install'); });
 }
 
 const isStandalone = () => installed || matchMedia('(display-mode: standalone)').matches || /** @type {any} */ (navigator).standalone === true;
