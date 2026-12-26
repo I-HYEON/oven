@@ -20,6 +20,7 @@ import { installState, promptInstall } from '../pwa.js';
  * @property {(action: import('../types.js').Action) => void} dispatch
  * @property {(data: import('../types.js').Data) => void} importData
  * @property {() => void} eraseAll
+ * @property {() => void} replayGuide  사용법(온보딩·코치마크) 다시 보기
  */
 
 let current = null;
@@ -454,6 +455,11 @@ export function openSettings(app) {
 
 ${installGroup(howOpen)}
 
+        <h3 class="group-title">${t('s.help')}</h3>
+        <div class="group">
+          <button class="row row-btn" type="button" data-act="guide">${t('s.replay')}</button>
+        </div>
+
         <h3 class="group-title">${t('s.data')}</h3>
         <div class="group">
           <button class="row row-btn" type="button" data-act="export">${t('s.export')}</button>
@@ -518,6 +524,7 @@ ${installGroup(howOpen)}
           root.querySelector(langOpen ? '.choice[aria-checked="true"]' : '[data-act="lang"]')?.focus({ preventScroll: true });
           return;
         }
+        if (act === 'guide') { sheet.close(); app.replayGuide(); return; }
         if (act === 'export') exportBackup(app.data);
         if (act === 'import') root.querySelector('[data-file]').click();
         if (act === 'erase' && confirm(t('s.eraseConfirm'))) { app.eraseAll(); sheet.close(); }

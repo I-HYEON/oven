@@ -20,7 +20,7 @@ export function defaults(env = {}) {
       batch: false,
       counts: { cookie: 1, croissant: 1, baguette: 1, boule: 1 },
     },
-    flags: { doorExplained: false, swipeLearned: false },
+    flags: { doorExplained: false, swipeLearned: false, onboarded: false, coachReroll: false, coachPeek: false, coachSwipe: false },
     session: null,
     savedAt: 0,
     bakes: [],

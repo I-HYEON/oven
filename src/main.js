@@ -8,7 +8,7 @@ import * as sound from './audio.js';
 import { createApp } from './app/app.js';
 import { THEMES } from './render/themes/index.js';
 import { t, setLang, detectLang } from './i18n/index.js';
-import { isBaking } from './bake/session.js';
+import { isBaking, isActive } from './bake/session.js';
 import { icons } from './ui/icons.js';
 import { createOvenView } from './ui/oven-view.js';
 import { createPanel } from './ui/panel.js';
@@ -17,6 +17,7 @@ import { openShelf, openSettings, refreshSheet } from './ui/sheets.js';
 import { createShopView } from './ui/shop-view.js';
 import { registerSW, onInstallChange } from './pwa.js';
 import { createSaver } from './ui/saver.js';
+import { openOnboarding, showWelcome, showCoach, hideCoach } from './ui/guide.js';
 
 const env = { lang: detectLang() };
 
@@ -60,6 +61,7 @@ function go(to) {
   ovenPage.inert = onShop;
   pager.querySelectorAll('button').forEach((b) => b.toggleAttribute('aria-current', b.dataset.page === to));
   if (onShop) shop.show(); else shop.hide();
+  hideCoach();
 }
 pager.addEventListener('click', (e) => {
   const b = /** @type {HTMLElement} */ (e.target).closest('button');
@@ -143,6 +145,15 @@ app.subscribe((next, prev) => {
   if (next.settings.theme !== prev.settings.theme || next.settings.lang !== prev.settings.lang) applyLook();
   else if (next.settings !== prev.settings && next.settings.lastType === prev.settings.lastType) panel.invalidate();
   if (next.bakes !== prev.bakes) refreshSheet();
+  // 첫 빵이 나오면: 옆으로 밀면 빵집이라고 알려 준다
+  if (next.bakes.length > prev.bakes.length && guideReady() && !next.flags.coachSwipe) {
+    app.dispatch({ type: 'flag', name: 'coachSwipe' });
+    setTimeout(() => {
+      if (page !== 'oven') return;
+      const touch = matchMedia('(pointer: coarse)').matches;
+      showCoach(pager.querySelector('[data-page="shop"]'), t(touch ? 'coach.swipe' : 'coach.dots'));
+    }, 1200);
+  }
 });
 
 // ---------- 매 틱 ----------
@@ -153,6 +164,11 @@ function frame() {
   sound.setHum(isBaking(session) && settings.sound.ambience && !document.hidden);
   saver.tick(now);
   if (!document.hidden && !saver.dimmed) { oven.render(now); panel.render(now); shop.render(); }
+  // 굽기를 시작하고 조금 지나면: 오븐을 눌러 들여다볼 수 있다고 알려 준다
+  if (isBaking(session) && session.phase === 'baking' && guideReady() && !app.data.flags.coachPeek && page === 'oven' && !document.hidden && !saver.dimmed) {
+    app.dispatch({ type: 'flag', name: 'coachPeek' });
+    showCoach($('#oven'), t('coach.peek'));
+  }
   updateTab(session, now);
 }
 
@@ -172,6 +188,32 @@ window.addEventListener('pagehide', () => app.save());
 // 소리는 사용자가 한 번 누른 뒤에야 날 수 있다: 아무 데나 처음 누를 때 깨워 둔다 (손님 목소리는 누름 없이도 나야 하니까)
 document.addEventListener('pointerdown', () => { const s = app.data.settings.sound; if (s.effects || s.ambience) sound.unlock(); }, { passive: true });
 
+// ---------- 안내: 온보딩 · 입장 인사 · 코치마크 ----------
+let onboarding = false;
+const guideReady = () => !onboarding && app.data.flags.onboarded;
+function welcome() {
+  showWelcome(theme().id, async () => {
+    if (app.data.settings.sound.effects && await sound.tryResume()) sound.doorBell();
+  });
+}
+function startOnboarding() {
+  onboarding = true;
+  hideCoach();
+  openOnboarding(theme(), () => {
+    onboarding = false;
+    app.dispatch({ type: 'flag', name: 'onboarded' });
+    welcome();
+  });
+}
+// 같은 빵을 다시 누르면 새 반죽: 처음 빵을 고른 직후 알려 준다
+$('#panel').addEventListener('click', (e) => {
+  const p = /** @type {Element} */ (e.target).closest('.pick');
+  if (!p || !guideReady() || app.data.flags.coachReroll) return;
+  app.dispatch({ type: 'flag', name: 'coachReroll' });
+  const type = p.getAttribute('data-type');
+  setTimeout(() => { const el = document.querySelector(`.pick[data-type="${type}"]`); if (el) showCoach(el, t('coach.reroll')); }, 0); // 패널이 다시 그려질 수 있어 새로 찾는다
+});
+
 // ---------- 시트 ----------
 const sheetCtx = {
   get data() { return app.data; },
@@ -182,6 +224,7 @@ const sheetCtx = {
   dispatch: app.dispatch,
   importData(data) { app.dispatch({ type: 'replace', data: { ...data, session: null } }); },
   eraseAll() { store.erase(); app.dispatch({ type: 'replace', data: store.defaults(env) }); },
+  replayGuide() { app.dispatch({ type: 'resetGuide' }); go('oven'); startOnboarding(); },
 };
 shelfBtn.insertAdjacentHTML('afterbegin', icons.shelf);
 settingsBtn.insertAdjacentHTML('afterbegin', icons.settings);
@@ -197,6 +240,10 @@ document.body.dataset.page = 'oven';
 applyLook();
 frame();
 setInterval(frame, 250);
+// 처음 온 사람(기록도 굽는 중인 것도 없음)은 온보딩부터. 그 밖에는 앱을 열 때마다 빵집 문 종으로 인사한다 (굽는 중이면 바로 오븐)
+if (!app.data.flags.onboarded && (app.data.bakes.length || app.data.session)) app.dispatch({ type: 'flag', name: 'onboarded' });
+if (!app.data.flags.onboarded) startOnboarding();
+else if (!isActive(app.data.session)) welcome();
 
 // ---------- 홈 화면 앱: 인터넷 없이도 열리게 ----------
 registerSW();

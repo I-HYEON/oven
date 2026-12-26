@@ -22,6 +22,16 @@ export function unlock() {
   if (c && c.state === 'suspended') c.resume();
 }
 
+/** 소리를 낼 수 있게 깨워 보고, 잠깐 안에 깨어났는지 알려준다 (누르기 전이면 보통 못 깨운다) */
+export async function tryResume(ms = 200) {
+  const c = ac();
+  if (!c) return false;
+  if (c.state !== 'running') {
+    try { await Promise.race([c.resume(), new Promise((r) => setTimeout(r, ms))]); } catch {}
+  }
+  return c.state === 'running';
+}
+
 function noiseBuffer(c, seconds, brown = false) {
   const buf = c.createBuffer(1, Math.floor(c.sampleRate * seconds), c.sampleRate);
   const d = buf.getChannelData(0);

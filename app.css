@@ -655,3 +655,95 @@ html[data-theme="modern"] #oven { filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 
 /* 굽기 화면의 절전 모드 버튼: 꺼내기 위. 세는 동안은 조금 또렷하게 */
 .saver-btn { margin-top: 2px; }
 .saver-btn.soon { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* ---------- 온보딩: 한 화면에 한 가지씩, 아래 큰 버튼 ---------- */
+.onb {
+  position: fixed; inset: 0; z-index: 50; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
+  background: var(--bg); color: var(--ink); overflow: hidden;
+  opacity: 0; transition: opacity .35s ease;
+}
+.onb.in { opacity: 1; }
+.onb.leaving { opacity: 0; pointer-events: none; }
+.onb-top {
+  display: flex; align-items: center; justify-content: space-between;
+  width: 100%; max-width: 496px; margin: 0 auto; box-sizing: border-box; /* 본문(440px + 양옆 28px)과 같은 폭 */
+  padding: max(16px, env(safe-area-inset-top)) 20px 0 28px;
+}
+.onb-dots { display: flex; gap: 6px; }
+.onb-dots i { width: 6px; height: 6px; border-radius: 999px; background: var(--faint); transition: width .3s var(--ease), background .3s; }
+.onb-dots i.on { width: 18px; background: var(--ink); }
+.onb-skip { appearance: none; border: 0; background: transparent; color: var(--sub); font: inherit; font-size: 14px; padding: 10px 8px; cursor: pointer; }
+.onb-track { display: flex; min-height: 0; transform: translateX(calc(var(--i, 0) * -100%)); transition: transform .5s var(--ease); touch-action: pan-y; }
+.onb-slide {
+  flex: 0 0 100%; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 18px;
+  padding: 8px 28px 0; box-sizing: border-box;
+}
+.onb-art { flex: 1; min-height: 0; display: grid; place-items: center; }
+.onb-copy { width: 100%; max-width: 440px; margin: 0 auto; }
+.onb-copy h2 { margin: 0; font-size: 26px; line-height: 1.36; font-weight: 700; letter-spacing: -.02em; word-break: keep-all; }
+.onb-copy p { margin: 10px 0 0; font-size: 15px; line-height: 1.55; color: var(--sub); word-break: keep-all; }
+.onb-copy ul { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.onb-copy li { position: relative; padding-left: 16px; font-size: 14px; line-height: 1.5; color: var(--ink); word-break: keep-all; }
+.onb-copy li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 5px; height: 5px; border-radius: 999px; background: var(--pop); }
+.onb-foot { display: flex; justify-content: center; padding: 14px 24px max(20px, env(safe-area-inset-bottom)); }
+.onb-next { width: 100%; max-width: 440px; margin: 0; }
+/* 그림들 */
+.onb-oven { width: min(78vw, 340px); max-height: 100%; }
+.onb-steam { color: var(--sub); }
+.onb-breads { display: grid; grid-template-columns: repeat(2, minmax(0, 132px)); gap: 14px 18px; }
+.onb-bread { display: grid; justify-items: center; gap: 2px; font-size: 14px; }
+.onb-bread svg { width: 100%; }
+.onb-bread span { font-size: 13px; color: var(--sub); }
+.onb-shop.shop-scene { position: relative; inset: auto; width: min(76vw, 320px); aspect-ratio: 1; border-radius: 22px; overflow: hidden; }
+.onb-phone {
+  position: relative; width: 128px; height: 214px; border: 2.5px solid var(--ink); border-radius: 28px;
+  display: grid; place-items: center; box-sizing: border-box;
+}
+.onb-phone svg { width: 86%; }
+.onb-notch { position: absolute; top: 10px; left: 50%; width: 34px; height: 5px; margin-left: -17px; border-radius: 999px; background: var(--ink); opacity: .7; }
+/* 지금 장에 들어올 때: 그림이 살짝 떠오르고, 글이 뒤따른다 */
+.onb-slide.on .onb-art > * { animation: onb-pop .6s var(--ease) both; }
+.onb-slide.on .onb-copy { animation: rise .5s var(--ease) .12s both; }
+.onb-slide.on .onb-loaf { transform-box: fill-box; transform-origin: 50% 100%; animation: onb-rise 2.6s ease-in-out .3s infinite alternate; }
+.onb-slide.on .onb-steam path { animation: onb-steam 2.2s ease-out infinite; }
+.onb-slide.on .onb-steam path:nth-child(2) { animation-delay: .5s; }
+.onb-slide.on .onb-steam path:nth-child(3) { animation-delay: 1s; }
+.onb-slide.on .onb-bread { animation: onb-pop .5s var(--ease) calc(.1s + var(--i) * .12s) both; }
+@keyframes onb-pop { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+@keyframes onb-rise { from { transform: scale(.94, .9); } to { transform: scale(1.02, 1.04); } }
+@keyframes onb-steam { 0% { opacity: 0; transform: translateY(10px); } 30% { opacity: .9; } 100% { opacity: 0; transform: translateY(-14px); } }
+
+/* ---------- 입장 인사: 빵집 문 종이 딸랑 ---------- */
+.welcome {
+  position: fixed; inset: 0; z-index: 45; display: grid; place-content: center; justify-items: center; gap: 18px;
+  background: var(--bg); color: var(--ink); transition: opacity .4s ease;
+}
+.welcome.leaving { opacity: 0; pointer-events: none; }
+.welcome-bell { width: 96px; height: 112px; overflow: visible; }
+.welcome-swing { transform-box: view-box; transform-origin: 60px 6px; animation: shop-ring .9s ease .05s; }
+/* 선 톤: 종 양옆의 딸랑 소리 자국이 종이 흔들릴 때 잠깐 번졌다 사라진다 */
+.welcome-ring { opacity: 0; animation: welcome-ring .9s ease .1s; }
+@keyframes welcome-ring { 0% { opacity: 0; transform: scale(.9); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.06); } }
+.welcome-ring { transform-box: view-box; transform-origin: 60px 68px; }
+.welcome-text { margin: 0; padding: 0 24px; font-size: 18px; font-weight: 600; letter-spacing: -.01em; text-align: center; word-break: keep-all; animation: rise .5s var(--ease) .15s both; }
+
+/* ---------- 코치마크: 가리키는 말풍선 ---------- */
+.coach {
+  position: fixed; z-index: 46; max-width: min(80vw, 280px); padding: 10px 14px; border-radius: 14px;
+  background: var(--accent); color: var(--accent-ink); font-size: 14px; line-height: 1.4; word-break: keep-all;
+  box-shadow: 0 12px 30px -14px rgba(0, 0, 0, .5); pointer-events: none;
+  opacity: 0; transform: translateY(6px); transition: opacity .25s ease, transform .3s var(--ease);
+}
+.coach.below { transform: translateY(-6px); }
+.coach.show { opacity: 1; transform: none; }
+.coach::after {
+  content: ""; position: absolute; left: var(--arrow, 50%); bottom: -5px; width: 10px; height: 10px; margin-left: -5px;
+  background: inherit; transform: rotate(45deg); border-radius: 2px;
+}
+.coach.below::after { bottom: auto; top: -5px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .onb, .onb-track, .welcome, .coach { transition: none; }
+  .onb-slide.on .onb-art > *, .onb-slide.on .onb-copy, .onb-slide.on .onb-loaf, .onb-slide.on .onb-steam path,
+  .onb-slide.on .onb-bread, .welcome-swing, .welcome-text, .welcome-ring { animation: none; }
+}

@@ -80,7 +80,7 @@
  * @typedef {object} Data
  * @property {number} schema
  * @property {Settings} settings
- * @property {{ doorExplained: boolean, swipeLearned: boolean }} flags
+ * @property {{ doorExplained: boolean, swipeLearned: boolean, onboarded: boolean, coachReroll: boolean, coachPeek: boolean, coachSwipe: boolean }} flags  한 번 보면 되는 안내를 봤는지
  * @property {Session|null} session
  * @property {number} savedAt
  * @property {Bake[]} bakes
@@ -102,6 +102,7 @@
  *   | { type: 'sell', id: string, to: string, amount: number, n?: number }
  *   | { type: 'count', bread: BreadType, n: number }
  *   | { type: 'flag', name: string }
+ *   | { type: 'resetGuide' }
  *   | { type: 'replace', data: Data }
  * } Action
  */

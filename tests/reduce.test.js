@@ -248,3 +248,10 @@ test('여러 개 구운 판은 하나씩 팔리고, 다 팔리면 팔림. 하나
   assert.equal(data.bakes[0].sales.length, 2);
   assert.equal(reduce(data, { type: 'sell', id, to: 'kid', amount: 25 }, 13).data, data);
 });
+
+test('사용법 다시 보기: 온보딩과 코치마크만 처음부터, 다른 안내는 그대로', () => {
+  const d = defaults();
+  d.flags = { ...d.flags, doorExplained: true, onboarded: true, coachReroll: true, coachPeek: true, coachSwipe: true };
+  const { data } = reduce(d, { type: 'resetGuide' }, 1000);
+  assert.deepEqual(data.flags, { doorExplained: true, swipeLearned: false, onboarded: false, coachReroll: false, coachPeek: false, coachSwipe: false });
+});
