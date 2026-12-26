@@ -265,4 +265,8 @@ export default {
   'inapp.stay': '여기서 그냥 쓸게요',
   'inapp.row': '브라우저에서 열기',
   'inapp.note': '지금 {app} 안의 브라우저예요. 기록이 사라지기 쉬워요.',
+  's.share': '친구에게 공유하기',
+  'share.text': '집중하는 동안 빵이 구워지는 타이머, oven',
+  'share.copied': '링크를 복사했어요',
+  'share.fail': '링크를 복사하지 못했어요',
 };

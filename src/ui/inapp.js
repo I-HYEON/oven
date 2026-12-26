@@ -56,6 +56,21 @@ async function copy(text) {
   return ok;
 }
 
+// 친구에게 공유: 공유창이 있으면 그걸로, 없으면 링크 복사. 공유로 들어온 사람을 나중에 셀 수 있게 꼬리표를 단다
+const HOME = 'https://oven-mu.vercel.app/';
+/** @returns {Promise<'shared' | 'cancelled' | 'copied' | 'failed'>} */
+export async function shareApp() {
+  const base = /^https?:\/\/(localhost|127\.)/.test(location.href) ? HOME : new URL('./', location.href).href;
+  const url = base + '?utm_source=share';
+  const text = t('share.text');
+  if (navigator.share) {
+    try { await navigator.share({ title: 'oven', text, url }); return 'shared'; } catch (e) {
+      if (/** @type {any} */ (e)?.name === 'AbortError') return 'cancelled';
+    }
+  }
+  return (await copy(url)) ? 'copied' : 'failed';
+}
+
 // 오븐 창 밖으로 나가는 화살표 (선 톤은 손떨림)
 const art = (line) => `<svg class="inapp-art" viewBox="0 0 120 80" aria-hidden="true">
   ${line ? `<defs><filter id="ia-wob"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter></defs>` : ''}

@@ -265,4 +265,8 @@ export default {
   'inapp.stay': '就在这里用',
   'inapp.row': '用浏览器打开',
   'inapp.note': '现在是 {app} 内置的浏览器，记录很容易丢失。',
+  's.share': '分享给朋友',
+  'share.text': '专注时会烤面包的计时器 oven',
+  'share.copied': '已复制链接',
+  'share.fail': '没能复制链接',
 };

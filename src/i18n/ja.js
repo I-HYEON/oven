@@ -265,4 +265,8 @@ export default {
   'inapp.stay': 'このまま使う',
   'inapp.row': 'ブラウザで開く',
   'inapp.note': 'いまは{app}内のブラウザです。記録が消えやすいです。',
+  's.share': '友だちにシェア',
+  'share.text': '集中しているあいだパンが焼けるタイマー、oven',
+  'share.copied': 'リンクをコピーしました',
+  'share.fail': 'リンクをコピーできませんでした',
 };

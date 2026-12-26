@@ -265,4 +265,8 @@ export default {
   'inapp.stay': "I'll stay here",
   'inapp.row': 'Open in browser',
   'inapp.note': "You're in {app}'s built-in browser. Records are easily lost here.",
+  's.share': 'Share with a friend',
+  'share.text': 'oven, a focus timer that bakes bread while you work',
+  'share.copied': 'Link copied',
+  'share.fail': "Couldn't copy the link",
 };
