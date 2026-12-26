@@ -196,6 +196,21 @@ test('가게에서 빵 팔기: 팔린 표시와 매출, 두 번은 못 판다', 
   assert.equal(reduce(data, { type: 'sell', id: 'nope', to: 'kid', amount: 30 }, 100).data, data);
 });
 
+test('0원 판매(동물 손님): 팔림 처리는 되고 금고는 그대로, 동전 소리 없음. 음수는 거절', () => {
+  const { data } = run(fresh(), [
+    [{ type: 'bake', seed: 1 }, 0],
+    [{ type: 'tick' }, 3000],
+    [{ type: 'tick' }, 3000 + 25 * MIN],
+  ]);
+  const id = data.bakes[0].id;
+  assert.equal(reduce(data, { type: 'sell', id, to: 'dog', amount: -5 }, 99).data, data);
+  const r = reduce(data, { type: 'sell', id, to: 'dog', amount: 0 }, 99);
+  assert.equal(r.data.bakes[0].fate, 'sold');
+  assert.deepEqual(r.data.bakes[0].sales, [{ to: 'dog', n: 1, amount: 0, at: 99 }]);
+  assert.equal(r.data.till, 0);
+  assert.ok(!r.effects.some((e) => e.kind === 'sound' && e.name === 'coin'));
+});
+
 test('한 판에 여러 개: 켠 사람만, 반죽값은 금고에서, 살 수 있는 만큼만', () => {
   const base = fresh(); // 크루아상 25분 → 더 올리는 반죽 하나에 10
   // 꺼 두면 개수를 보내도 1개, 돈도 안 든다

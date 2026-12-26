@@ -7,13 +7,14 @@
 // 할머니·할아버지(look.elder)는 뽀글 파마·헌팅캡, 눈가 주름, 돋보기·콧수염, 카디건·조끼, 지팡이로 나이가 보이게 한다.
 // 선 톤은 잉크 선 + 옅은 수채, 모던 톤은 선 없이 부드러운 명암(흐린 그림자·볼터치·윤기·불빛 테두리).
 import { mulberry32 } from '../core/util.js';
+import { animal } from './animals.js';
 
 /** 계산대 앞 상반신의 머리 꼭대기 (말풍선 자리) */
 export const BUST_TOP = -146;
 
 const hex = (/** @type {string} */ h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const toHex = (/** @type {number[]} */ c) => '#' + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
-const mix = (/** @type {string} */ a, /** @type {string} */ b, /** @type {number} */ t) => toHex(hex(a).map((v, i) => v + (hex(b)[i] - v) * t));
+export const mix = (/** @type {string} */ a, /** @type {string} */ b, /** @type {number} */ t) => toHex(hex(a).map((v, i) => v + (hex(b)[i] - v) * t));
 const pick = (/** @type {() => number} */ rng, /** @type {any[]} */ xs) => xs[Math.floor(rng() * xs.length)];
 
 const SKIN = ['#f7dcc6', '#f0caa9', '#e0b08b', '#c08a64', '#94634a'];
@@ -21,7 +22,7 @@ const HAIR = ['#3b2a22', '#5a3a26', '#8b5a35', '#c9995a', '#2a2a30', '#b8b0a6', 
 const TOPS = ['#c8734c', '#6f8a68', '#e0bf86', '#5a6c8c', '#a85d5d', '#eadfcd', '#7f6c9c', '#3f5f5b'];
 const PANTS = ['#3e3a3a', '#4a5568', '#6b5444', '#2f3a35'];
 
-/** @typedef {{ seed: number, hat?: number, hair?: string, elder?: 'f'|'m' }} Look */
+/** @typedef {{ seed: number, hat?: number, hair?: string, elder?: 'f'|'m', animal?: 'dog'|'cat' }} Look */
 // look.hat(모자) → 머리 모양: 0 모자 없음(짧은 머리·단발·긴 머리 중 seed로) · 1 베레모 · 2 올림머리 · 3 챙모자
 const HAT_STYLE = [null, 3, 2, 5];
 const BARE = [0, 1, 4];
@@ -108,8 +109,8 @@ function elderMarks(/** @type {any} */ t, /** @type {string} */ ink, /** @type {
 }
 
 // ---------- 선 톤: 잉크 선 + 옅은 수채 ----------
-const INK = '#2b2521', PAPER = '#f6f0e5';
-const wash = (/** @type {string} */ c, k = 0.55) => mix(c, PAPER, k);
+export const INK = '#2b2521', PAPER = '#f6f0e5';
+export const wash = (/** @type {string} */ c, k = 0.55) => mix(c, PAPER, k);
 
 function lineHead(t) {
   const col = { hair: wash(t.hair, 0.35), hat: wash(t.hat, 0.4) };
@@ -368,7 +369,7 @@ function modernWalker(/** @type {any} */ t) {
 }
 
 // 실루엣: 선 톤 그림(외곽선이 같고, 반투명한 그림자가 없다)의 모양대로 한 색으로 덮는다
-function silFilter(/** @type {string} */ id, /** @type {string} */ color) {
+export function silFilter(/** @type {string} */ id, /** @type {string} */ color) {
   return `<filter id="${id}" x="-20%" y="-20%" width="140%" height="140%">
     <feFlood flood-color="${color}"/><feComposite in2="SourceAlpha" operator="in"/></filter>`;
 }
@@ -376,13 +377,14 @@ function silFilter(/** @type {string} */ id, /** @type {string} */ color) {
 /**
  * 손님 한 명을 톤에 맞게 그린다.
  * @param {boolean} modern
- * @param {Look} look
+ * @param {Look} look  look.animal이 있으면 동물 손님 (render/animals.js)
  * @param {'bust'|'stand'|'walk'} pose
  * @param {string} u  장면 접두 (선 톤의 wob 필터, 모던 톤의 그라디언트 id)
  * @param {{ key?: string, sil?: 'flat'|'rim' }} [o]  key: 한 장면에 같은 자세가 둘이면 서로 다른 값 (id가 겹치지 않게)
  *   sil: 실루엣으로 (flat: 한 색, rim: 역광 - 짙은 실루엣에 빛을 등진 테두리)
  */
 export function person(modern, look, pose, u, o = {}) {
+  if (look.animal) return animal(modern, { animal: look.animal }, pose, u, o);
   const t = traits(look);
   const key = o.key ?? '';
   if (o.sil) {

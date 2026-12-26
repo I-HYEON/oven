@@ -464,6 +464,7 @@ document.querySelector('#favgrid').innerHTML = `<article class="fav-card">${stri
 const PEOPLE = [
   { seed: 11, hat: 0 }, { seed: 23, hat: 3, hair: '#e4dfd8', elder: 'm' }, { seed: 37, hat: 1 },
   { seed: 53, hat: 2, hair: '#e8e3dc', elder: 'f' }, { seed: 67, hat: 0 }, { seed: 88, hat: 0 },
+  { seed: 7, animal: 'dog' }, { seed: 9, animal: 'cat' }, // 동물 손님 (묵은 빵을 0원에 전부 가져간다)
 ];
 const WOB = (u) => `<filter id="${u}-wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="5" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>`;
 function peopleCard(tone) {

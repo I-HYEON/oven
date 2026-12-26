@@ -5,6 +5,7 @@
 // 모던 톤의 벽·창·문·계산대·진열 팬은 shop-modern.js가 그린다.
 
 import { person, BUST_TOP } from './people.js';
+import { ANIMAL_BUST_TOP } from './animals.js';
 import { mulberry32, lerp, clamp } from '../core/util.js';
 import { makeTopBread } from '../bake/top.js';
 import { modernRoom } from './shop-modern.js';
@@ -150,7 +151,7 @@ function sayNo(label, modern, ink, u) {
  * @param {string} u   이 SVG 안에서 쓸 고유 id 앞부분
  * @param {{ hour: number, open: boolean,
  *   trays?: { type: string, piles: { key: string, type: string, stale: boolean, n: number, label?: string, breads: { type: string, seed: number, p: number, collapsed?: boolean }[] }[] }[],
- *   who?: { seed: number, hat?: number, hair?: string, elder?: 'f'|'m', size?: number }, line?: string, till?: number, gain?: number, noLabel?: string,
+ *   who?: { seed: number, hat?: number, hair?: string, elder?: 'f'|'m', animal?: 'dog'|'cat', size?: number }, line?: string, till?: number, gain?: number, noLabel?: string,
  *   view?: { x: number, y: number, w: number, h: number } }} o   view: 그릴 범위 (sceneView). 없으면 핵심 구도만
  */
 export function shopMarkup(theme, u, o) {
@@ -356,7 +357,7 @@ export function shopMarkup(theme, u, o) {
 
   // 손님의 말: 머리 옆 말풍선 (꼬리는 머리 쪽으로)
   // 문장이 여럿이면 말풍선도 여럿: 같은 자리에 차례로 하나씩 (typeOut이 넘긴다)
-  const say = o.line ? sentences(o.line).map((t, i) => bubble(t, 150, COUNTER_Y + 8 + BUST_TOP * size, modern, u, ink, i)).join('') : '';
+  const say = o.line ? sentences(o.line).map((t, i) => bubble(t, 150, COUNTER_Y + 8 + (who.animal ? ANIMAL_BUST_TOP : BUST_TOP) * size, modern, u, ink, i)).join('') : '';
 
   // 천장 조명. 줄은 천장(또는 화면 위 끝)에서 내려온다
   const cordTop = V.y < CEIL ? CY + 7 : V.y;

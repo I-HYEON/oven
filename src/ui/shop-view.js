@@ -3,7 +3,7 @@
 // 오븐이 켜져 있는 동안은 문을 닫는다(손님이 오지 않는다). 가게 화면을 떠나면 손님도 떠난다.
 
 import { shopMarkup, typeOut, sceneView, SHOP_VIEW } from '../render/shop.js';
-import { nextCustomer, offer, groupCase } from '../shop/rules.js';
+import { nextCustomer, offer, groupCase, isStale } from '../shop/rules.js';
 import { soldOf, leftOf } from '../app/reduce.js';
 import { unitSeed } from '../bake/batch.js';
 import * as S from '../bake/session.js';
@@ -85,10 +85,10 @@ export function createShopView(root, app, theme, nav) {
       });
   }
 
-  const say = (c) => {
-    const k = c.regular ? c.id : `p${c.id.split('-')[1]}`;
+  const say = (c, n = 1) => {
+    const k = c.regular || c.animal ? c.id : `p${c.id.split('-')[1]}`;
     return {
-      ask: t(`say.${k}.ask`), thanks: t(`say.${k}.thanks`), none: t(`say.${k}.none`),
+      ask: t(`say.${k}.ask`), thanks: t(`say.${k}.thanks`, { n }), none: t(`say.${k}.none`),
       no: (reason) => { const own = `say.${k}.no.${reason}`, s = t(own); return s === own ? t(`say.no.${reason}`) : s; },
     };
   };
@@ -132,8 +132,8 @@ export function createShopView(root, app, theme, nav) {
     if (!visible || !isOpen() || !cases().length) { phase = 'gone'; cust = null; draw(); return; }
     cust = nextCustomer(hourNow(), cases(), rng, lastId);
     lastId = cust.id;
-    // 여러 개 사 가는 손님은 찾는 말 뒤에 "세 개 주세요." 한 마디 (말풍선이 하나 더 뜬다)
-    line = say(cust).ask + ((cust.n || 1) > 1 ? ' ' + t(`say.many.${cust.n}`) : '');
+    // 여러 개 사 가는 손님은 찾는 말 뒤에 "세 개 주세요." 한 마디 (말풍선이 하나 더 뜬다). 동물은 말 대신 다 가져간다
+    line = say(cust).ask + (!cust.animal && (cust.n || 1) > 1 ? ' ' + t(`say.many.${cust.n}`) : '');
     let i = 0;
     const step = () => {
       if (i < STEPS.length) { const [p, ms] = STEPS[i++]; phase = p; draw(); later(ms, step); }
@@ -159,7 +159,8 @@ export function createShopView(root, app, theme, nav) {
     if (!b) return;
     const res = offer(cust, b);
     if (res.sold) {
-      const take = pile.items.slice(0, Math.max(1, cust.n || 1));
+      // 동물 손님은 묵은 빵을 트레이 상관없이 전부, 다른 손님은 이 무더기에서 찾는 개수만큼
+      const take = cust.want.all ? cases().filter(isStale) : pile.items.slice(0, Math.max(1, cust.n || 1));
       // 같은 판에서 나간 빵은 한 번에 기록한다
       /** @type {Map<string, { n: number, amount: number }>} */
       const byBake = new Map();
@@ -168,9 +169,9 @@ export function createShopView(root, app, theme, nav) {
         byBake.set(it.id, { n: cur.n + 1, amount: cur.amount + (r.sold ? r.amount : 0) });
       }
       gain = [...byBake.values()].reduce((s, v) => s + v.amount, 0);
-      line = say(cust).thanks;
+      line = say(cust, take.length).thanks;
       phase = 'happy';
-      for (const [id, v] of byBake) app.dispatch({ type: 'sell', id, to: cust.regular ? cust.id : 'passer', amount: v.amount, n: v.n });
+      for (const [id, v] of byBake) app.dispatch({ type: 'sell', id, to: cust.regular || cust.animal ? cust.id : 'passer', amount: v.amount, n: v.n });
     } else {
       line = say(cust).no(/** @type {{ reason: string }} */ (res).reason);
       phase = 'decline';
