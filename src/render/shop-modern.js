@@ -8,6 +8,7 @@ const C = {
   ceil: '#3b3029', black: '#2e2621', blackHi: '#4a3f37',
   ash: '#d7b98c', ashHi: '#ead3ac', ashLo: '#a98a5f',
   walnut: '#3e3129', walnutHi: '#4f4036', walnutLo: '#2c231d',
+  honey: '#8d6f4c', honeyHi: '#a58560', honeyLo: '#6b5338', // 계산대 상판: 짙은 앞판 위에서 튀지 않는 꿀빛 갈색
   linen: '#efe6d3', linenLo: '#d8ccb4',
   front: '#2a221d', white: '#f4e8d0',
   warm: '#ffcf8c',
@@ -63,6 +64,15 @@ export function modernRoom(k) {
     <linearGradient id="${u}-mwalnut" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="${C.walnutHi}"/><stop offset=".6" stop-color="${C.walnut}"/><stop offset="1" stop-color="${C.walnutLo}"/>
     </linearGradient>
+    <linearGradient id="${u}-mhoney" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${C.honeyHi}"/><stop offset=".4" stop-color="${C.honey}"/><stop offset="1" stop-color="${C.honeyLo}"/>
+    </linearGradient>
+    <linearGradient id="${u}-mbrass" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9c7434"/><stop offset=".32" stop-color="#f6dc9c"/><stop offset=".55" stop-color="#d9ad5c"/><stop offset="1" stop-color="#8a6328"/>
+    </linearGradient>
+    <linearGradient id="${u}-msheen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="${C.warm}" stop-opacity="0"/><stop offset=".5" stop-color="${C.warm}" stop-opacity=".09"/><stop offset="1" stop-color="${C.warm}" stop-opacity="0"/>
+    </linearGradient>
     <pattern id="${u}-mweave" width="4" height="4" patternUnits="userSpaceOnUse">
       <rect width="4" height="4" fill="${C.linen}"/><rect width="4" height="1" fill="${C.linenLo}" opacity=".14"/><rect width="1" height="4" fill="${C.linenLo}" opacity=".1"/>
     </pattern>`;
@@ -102,12 +112,22 @@ export function modernRoom(k) {
     <path d="M${WIN.x + 14} ${WIN.y + 8} l40 0 l-50 ${WIN.h - 20} l-20 0 Z" fill="#fff" opacity=".035"/>`;
   const frameUnder = `<rect x="${WIN.x - 2}" y="${WIN.y + 4}" width="${WIN.w + 4}" height="${WIN.h}" rx="12" fill="#000" opacity=".35" ${shadow}/>`;
 
-  // 문: 짙은 호두나무색 + 히노키 막대 손잡이, 팻말은 먹색 바탕 흰 글씨
+  // 문: 짙은 호두나무색(문틀 없이, 선 톤처럼 문짝만) + 히노키 막대 손잡이, 팻말은 먹색 바탕 흰 글씨
   const sign = k.open ? 'OPEN' : 'BAKING';
+  // 호두나무 결: 가늘게 살짝 휘는 세로 결을 옅게. 어두운 결과 밝은 결을 섞고 간격·진하기를 조금씩 다르게
+  const grain = Array.from({ length: 15 }, (_, i) => {
+    const x = DOOR.x + 4 + i * 7.1 + ((i * 37) % 5) - 2;
+    const w = ((i * 53) % 7) / 7 - 0.5;                       // -0.5..0.5: 휘는 방향과 정도
+    const top = DOOR.y + 1, bot = DOOR.y + DOOR.h - 1, h = bot - top;
+    const d = `M${f(x)} ${top} C${f(x + w * 3)} ${f(top + h * 0.3)} ${f(x - w * 3)} ${f(top + h * 0.65)} ${f(x + w * 1.5)} ${bot}`;
+    const dark = i % 3 !== 1;
+    return `<path d="${d}" fill="none" stroke="${dark ? '#000' : '#fff'}" stroke-width="${dark ? 0.7 + (i % 2) * 0.5 : 0.6}" opacity="${dark ? 0.14 + (i % 4) * 0.03 : 0.05}"/>`;
+  }).join('');
   const door = `
-    <rect x="${DOOR.x - 7}" y="${DOOR.y - 3}" width="${DOOR.w + 14}" height="${DOOR.h + 3}" fill="#000" opacity=".35" ${shadow}/>
-    <rect x="${DOOR.x - 6}" y="${DOOR.y - 6}" width="${DOOR.w + 12}" height="${DOOR.h + 6}" rx="2" fill="url(#${u}-mash)"/>
+    <rect x="${DOOR.x - 2}" y="${DOOR.y + 2}" width="${DOOR.w + 4}" height="${DOOR.h - 2}" fill="#000" opacity=".35" ${shadow}/>
     <rect x="${DOOR.x}" y="${DOOR.y}" width="${DOOR.w}" height="${DOOR.h}" rx="1.5" fill="url(#${u}-mwalnut)"/>
+    ${grain}
+    <rect x="${DOOR.x + 18}" y="${DOOR.y}" width="34" height="${DOOR.h}" fill="url(#${u}-msheen)" style="mix-blend-mode:screen"/>
     ${outside('dg')}
     <rect x="${DOOR_GLASS.x}" y="${DOOR_GLASS.y}" width="${DOOR_GLASS.w}" height="${DOOR_GLASS.h}" rx="2" fill="none" stroke="${C.walnutLo}" stroke-width="4"/>
     <rect x="${DOOR.x + 14}" y="${DOOR_GLASS.y + DOOR_GLASS.h + 20}" width="${DOOR.w - 28}" height="62" rx="1.5" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="1.4"/>
@@ -125,13 +145,13 @@ export function modernRoom(k) {
     <ellipse cx="200" cy="33" rx="20" ry="2.4" fill="#fff6e4"/>
     <ellipse cx="200" cy="36" rx="28" ry="9" fill="${C.warm}" opacity=".45" filter="url(#${u}-mblur)"/>`;
 
-  // 계산대: 히노키 상판 + 그을린 삼나무 세로 널 앞판
+  // 계산대: 꿀빛 원목 상판 + 그을린 삼나무 세로 널 앞판
   const counter = `
     <rect x="${f(V.x)}" y="${COUNTER_Y}" width="${f(V.w)}" height="${f(VB - COUNTER_Y)}" fill="url(#${u}-mslat)"/>
     <rect x="${f(V.x)}" y="${COUNTER_Y + 6}" width="${f(V.w)}" height="14" fill="#000" opacity=".45" ${shadow}/>
-    <rect x="${f(V.x)}" y="${COUNTER_Y - 8}" width="${f(V.w)}" height="14" fill="url(#${u}-mash)"/>
-    ${[0.3, 0.62].map((t, i) => `<path d="M${f(V.x)} ${f(COUNTER_Y - 8 + 14 * t)} C${f(V.x + V.w * 0.3)} ${f(COUNTER_Y - 8 + 14 * t + (i ? 1 : -1))} ${f(V.x + V.w * 0.6)} ${f(COUNTER_Y - 8 + 14 * t + (i ? -0.8 : 0.8))} ${f(VR)} ${f(COUNTER_Y - 8 + 14 * t)}" stroke="${C.ashLo}" stroke-width=".6" opacity=".4" fill="none"/>`).join('')}
-    <rect x="${f(V.x)}" y="${COUNTER_Y - 8}" width="${f(V.w)}" height="1.4" fill="#fff" opacity=".4"/>
+    <rect x="${f(V.x)}" y="${COUNTER_Y - 8}" width="${f(V.w)}" height="14" fill="url(#${u}-mhoney)"/>
+    ${[0.3, 0.62].map((t, i) => `<path d="M${f(V.x)} ${f(COUNTER_Y - 8 + 14 * t)} C${f(V.x + V.w * 0.3)} ${f(COUNTER_Y - 8 + 14 * t + (i ? 1 : -1))} ${f(V.x + V.w * 0.6)} ${f(COUNTER_Y - 8 + 14 * t + (i ? -0.8 : 0.8))} ${f(VR)} ${f(COUNTER_Y - 8 + 14 * t)}" stroke="${C.honeyLo}" stroke-width=".6" opacity=".5" fill="none"/>`).join('')}
+    <rect x="${f(V.x)}" y="${COUNTER_Y - 8}" width="${f(V.w)}" height="1.4" fill="#fff" opacity=".12"/>
     <ellipse cx="200" cy="${COUNTER_Y - 2}" rx="140" ry="9" fill="${C.warm}" opacity=".5" filter="url(#${u}-mblur)" style="mix-blend-mode:screen"/>
     <rect x="${f(V.x)}" y="${COUNTER_Y + 6}" width="${f(V.w)}" height="1.2" fill="#000" opacity=".5"/>`;
 
@@ -186,5 +206,5 @@ export function modernRoom(k) {
     <rect x="${f(V.x)}" y="${SY}" width="${f(V.w)}" height="6" fill="url(#${u}-mash)"/>
     <rect x="${f(V.x)}" y="${SY + 6}" width="${f(V.w)}" height="8" fill="#000" opacity=".4" ${shadow}/></g>`;
 
-  return { defs, wall, ceiling, frame, frameUnder, door, bellColor: C.black, brassLo: C.blackHi, lamp, counter, tray, menu, shelf, under, doorLeaf: C.walnut, doorLeafHi: C.walnutHi };
+  return { defs, wall, ceiling, frame, frameUnder, door, bellColor: `url(#${u}-mbrass)`, bellClapper: '#7a5626', brassLo: '#a8874f', lamp, counter, tray, menu, shelf, under, doorLeaf: C.walnut, doorLeafHi: C.walnutHi };
 }

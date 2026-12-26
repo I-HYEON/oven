@@ -287,7 +287,8 @@ export function shopMarkup(theme, u, o) {
   const bell = `<g class="bell" style="transform-origin:${DOOR.x + 54}px ${DOOR.y - 8}px">
       <path d="M${DOOR.x + 54} ${DOOR.y - 10} V${DOOR.y - 2}" stroke="${M ? M.brassLo : ink}" stroke-width="1"/>
       <path d="M${DOOR.x + 46} ${DOOR.y + 10} q0 -12 8 -12 q8 0 8 12 Z" fill="${M ? M.bellColor : '#f2d9a8'}" ${modern ? '' : `stroke="${ink}" stroke-width="1"`}/>
-      <circle cx="${DOOR.x + 54}" cy="${DOOR.y + 11.5}" r="1.8" fill="${M ? M.bellColor : ink}"/>
+      <circle cx="${DOOR.x + 54}" cy="${DOOR.y + 11.5}" r="1.8" fill="${M ? M.bellClapper : ink}"/>
+      ${M ? `<path d="M${DOOR.x + 50} ${DOOR.y + 7} q0 -6 3 -7.5" fill="none" stroke="#fff6dc" stroke-width="1" stroke-linecap="round" opacity=".7"/>` : ''}
     </g>`;
 
   // 계산대 앞에 선 손님 (계산대 뒤로 아랫몸이 가려진다)
