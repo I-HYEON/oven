@@ -151,7 +151,7 @@ function sayNo(label, modern, ink, u) {
  * @param {string} u   이 SVG 안에서 쓸 고유 id 앞부분
  * @param {{ hour: number, open: boolean,
  *   trays?: { type: string, piles: { key: string, type: string, stale: boolean, n: number, label?: string, breads: { type: string, seed: number, p: number, collapsed?: boolean }[] }[] }[],
- *   who?: { seed: number, hat?: number, hair?: string, elder?: 'f'|'m', animal?: 'dog'|'cat', size?: number }, line?: string, till?: number, gain?: number, noLabel?: string,
+ *   who?: { seed: number, hat?: number, hair?: string, skin?: string, outfit?: 'uniform', elder?: 'f'|'m', animal?: 'dog'|'cat', size?: number }, line?: string, till?: number, gain?: number, noLabel?: string,
  *   view?: { x: number, y: number, w: number, h: number } }} o   view: 그릴 범위 (sceneView). 없으면 핵심 구도만
  */
 export function shopMarkup(theme, u, o) {

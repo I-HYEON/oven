@@ -243,7 +243,7 @@ test('여러 개 구운 판은 하나씩 팔리고, 다 팔리면 팔림. 하나
   data = reduce(data, { type: 'sell', id, to: 'kid', amount: 25 }, 10).data;
   assert.equal(data.bakes[0].fate, null);
   assert.equal(reduce(data, { type: 'fate', id, fate: 'discarded' }, 11).data, data);
-  data = reduce(data, { type: 'sell', id, to: 'night', amount: 25 }, 12).data;
+  data = reduce(data, { type: 'sell', id, to: 'schoolgirl', amount: 25 }, 12).data;
   assert.equal(data.bakes[0].fate, 'sold');
   assert.equal(data.bakes[0].sales.length, 2);
   assert.equal(reduce(data, { type: 'sell', id, to: 'kid', amount: 25 }, 13).data, data);

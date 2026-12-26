@@ -35,13 +35,31 @@ test('실패한 빵과 묵은 빵도 찾는 손님이 있다', () => {
 test('손님은 시간대를 따르고, 같은 단골이 연달아 오지 않는다', () => {
   const rng = mulberry32(5);
   for (let i = 0; i < 200; i++) {
-    const c = nextCustomer(22, [bread({ type: 'boule' })], rng, 'night');
-    assert.notEqual(c.id, 'night');
+    const c = nextCustomer(22, [bread({ type: 'boule' })], rng, 'schoolgirl');
+    assert.notEqual(c.id, 'schoolgirl');
     assert.ok(!['commuter', 'grandpa', 'kid', 'grandma', 'student'].includes(c.id));
   }
   const seen = new Set();
   for (let i = 0; i < 300; i++) seen.add(nextCustomer(7, [bread()], rng).id);
   assert.ok(seen.has('commuter') && seen.has('grandma'));
+});
+
+test('여고생은 시간 상관없이 오지만 다른 단골보다 드물게 온다', () => {
+  const rng = mulberry32(11);
+  const croissant = [bread({ type: 'croissant' })];
+  for (const h of [3, 15, 22]) {
+    const seen = new Set();
+    for (let i = 0; i < 300; i++) seen.add(nextCustomer(h, croissant, rng).id);
+    assert.ok(seen.has('schoolgirl'), `${h}시`);
+  }
+  // 7시: 노릇한 크루아상은 회사원도 여고생도 찾는다. 여고생은 절반쯤만
+  let girl = 0, commuter = 0;
+  for (let i = 0; i < 3000; i++) {
+    const id = nextCustomer(7, croissant, rng).id;
+    if (id === 'schoolgirl') girl++;
+    if (id === 'commuter') commuter++;
+  }
+  assert.ok(girl > 0 && girl < commuter * 0.75, `${girl} / ${commuter}`);
 });
 
 test('종류만 말한 손님은 덜 익은 빵도 산다', () => {

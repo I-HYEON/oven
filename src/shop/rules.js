@@ -34,7 +34,8 @@
  * @property {'dog'|'cat'} [animal]  동물 손님: 묵은 빵을 0원에 전부 가져간다
  * @property {Want} want
  * @property {[number, number]} hours  오는 시간대 [시작, 끝) (끝이 작으면 자정을 넘김)
- * @property {{ seed: number, hat?: number, hair?: string, elder?: 'f'|'m', animal?: 'dog'|'cat', size: number }} look  생김새 (render/people.js가 seed로 그린다. hat은 머리 모양, hair는 머리색, elder는 할머니·할아버지)
+ * @property {number} [often]  다른 단골에 비해 얼마나 자주 오는지 (없으면 1, 0.5면 절반쯤)
+ * @property {{ seed: number, hat?: number, hair?: string, skin?: string, outfit?: 'uniform', elder?: 'f'|'m', animal?: 'dog'|'cat', size: number }} look  생김새 (render/people.js가 seed로 그린다. hat은 머리 모양, hair는 머리색, skin은 피부색, outfit은 옷차림(교복), elder는 할머니·할아버지)
  * @property {{ p: number, max: number }} [many]  여러 개 사 갈 확률과 최대 개수
  * @property {number} [n]  이번에 사 갈 개수 (nextCustomer가 정한다, 없으면 1)
  */
@@ -95,12 +96,13 @@ const ANY = /** @type {BakeResult[]} */ (['golden', 'uneven', 'early', 'underbak
 /** 단골: 고정된 생김새와 취향, 자주 오는 시간 */
 /** @type {Customer[]} */
 export const REGULARS = [
-  { id: 'commuter', regular: true, want: { results: ['golden'] }, hours: [6, 10], look: { seed: 11, hat: 0, size: 1 }, many: { p: 0.35, max: 3 } },
+  { id: 'commuter', regular: true, want: { results: ['golden'] }, hours: [6, 10], look: { seed: 11, hat: 4, hair: '#2a2a30', skin: '#f0caa9', size: 1 }, many: { p: 0.35, max: 3 } },
   { id: 'grandpa', regular: true, want: { type: 'baguette', results: ['golden'] }, hours: [9, 17], look: { seed: 23, hat: 3, hair: '#e4dfd8', elder: 'm', size: 0.94 } },
   { id: 'student', regular: true, want: { results: ['underbaked', 'early'] }, hours: [13, 20], look: { seed: 37, hat: 1, size: 0.95 } },
   { id: 'kid', regular: true, want: { type: 'cookie', results: ['golden', 'uneven', 'early', 'underbaked'] }, hours: [12, 18], look: { seed: 41, hat: 0, size: 0.74 }, many: { p: 0.5, max: 3 } },
   { id: 'grandma', regular: true, want: { stale: true, results: ['collapsed'] }, hours: [6, 12], look: { seed: 53, hat: 2, hair: '#e8e3dc', elder: 'f', size: 0.88 }, many: { p: 0.6, max: 4 } },
-  { id: 'night', regular: true, want: { type: 'boule' }, hours: [20, 3], look: { seed: 67, hat: 0, size: 1.04 } },
+  // 여고생: 시간 상관없이 종종 들른다. 바삭하게 구운 크루아상을 찾고, 가끔 친구들 몫까지 사 간다
+  { id: 'schoolgirl', regular: true, want: { type: 'croissant', results: ['golden', 'uneven'] }, hours: [0, 24], often: 0.5, look: { seed: 67, hat: 0, hair: '#5a3a26', skin: '#e0b08b', outfit: 'uniform', size: 1.04 }, many: { p: 0.5, max: 3 } },
 ];
 
 /**
@@ -152,7 +154,7 @@ export function nextCustomer(hour, cases, rng, lastId) {
     pool.push({ id: `passer-${i}`, regular: false, want, hours: [0, 24], look: { seed, hat: Math.floor(rng() * 4), size: 0.92 + rng() * 0.12 }, many: { p: 0.2, max: 3 } });
   });
     // 들어줄 수 없는 손님도 가끔은 온다 ("다음엔 바게트를 구워 볼까" 하는 작은 힌트)
-  const weight = (c) => (cases.some((b) => matches(c.want, b)) ? 1 : 0.2) * (c.regular ? 1.6 : 1);
+  const weight = (c) => (cases.some((b) => matches(c.want, b)) ? 1 : 0.2) * (c.regular ? 1.6 : 1) * (c.often ?? 1);
   const total = pool.reduce((s, c) => s + weight(c), 0);
   let r = rng() * total;
   let pick = pool[pool.length - 1];

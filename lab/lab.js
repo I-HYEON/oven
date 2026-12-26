@@ -299,7 +299,7 @@ const SAY = {
   student: { ask: '덜 구운 말랑한 거 있어요?', thanks: '이거예요, 이 말랑함!', none: '그럼 다음에 올게요. 시험 끝나고요!', no: {} },
   kid: { ask: '쿠키 있어요?', thanks: '와, 쿠키다!', none: '쿠키 없어요…? 내일 또 올래요.', no: { type: '이거 쿠키 아니잖아요!' } },
   grandma: { ask: '비둘기 줄 묵은 빵 있수?', thanks: '아이고, 고마워라.', none: '없으면 됐수. 비둘기들도 내일 오겠지.', no: {} },
-  night: { ask: '캄파뉴… 남았나요?', thanks: '좋은 밤 되세요.', none: '괜찮아요. 그냥 들러 본 거예요.', no: { type: '오늘은 캄파뉴가 당겨서요.' } },
+  schoolgirl: { ask: '크루아상 있어요? 바삭한 걸로요!', thanks: '와, 맛있겠다! 또 올게요~', none: '헉, 다 팔렸어요? 다음에 또 올게요!', no: { type: '오늘은 크루아상 먹고 싶었는데…', soft: '조금 더 바삭한 게 좋아요.' } },
 };
 const PASSER = [
   { ask: '오늘은 뭐가 맛있어요?', thanks: '잘 먹을게요!', none: '그럼 다음에 들를게요.', no: {} },
@@ -310,7 +310,7 @@ const PASSER = [
 ];
 const lines = (c) => SAY[c.id] ?? PASSER[Number(c.id.split('-')[1])];
 const noLine = (c, reason) => lines(c).no[reason] ?? NO[reason];
-const NAME = { commuter: '출근길 회사원', grandpa: '바게트 할아버지', student: '말랑파 학생', kid: '쿠키 사러 온 아이', grandma: '비둘기 할머니', night: '밤 산책자' };
+const NAME = { commuter: '출근길 회사원', grandpa: '바게트 할아버지', student: '말랑파 학생', kid: '쿠키 사러 온 아이', grandma: '비둘기 할머니', schoolgirl: '여고생' };
 
 // 견본 진열장: 결과와 날짜가 골고루 섞이게
 function sampleCase() {
@@ -462,8 +462,8 @@ document.querySelector('#favgrid').innerHTML = `<article class="fav-card">${stri
 // ---------- 손님 캐릭터 ----------
 // 단골 여섯 명과 지나가는 손님 몇 명: 계산대 앞 상반신, 문간 전신, 창밖을 걷는 옆모습
 const PEOPLE = [
-  { seed: 11, hat: 0 }, { seed: 23, hat: 3, hair: '#e4dfd8', elder: 'm' }, { seed: 37, hat: 1 },
-  { seed: 53, hat: 2, hair: '#e8e3dc', elder: 'f' }, { seed: 67, hat: 0 }, { seed: 88, hat: 0 },
+  { seed: 11, hat: 4, hair: '#2a2a30', skin: '#f0caa9' }, { seed: 23, hat: 3, hair: '#e4dfd8', elder: 'm' }, { seed: 37, hat: 1 },
+  { seed: 53, hat: 2, hair: '#e8e3dc', elder: 'f' }, { seed: 67, hat: 0, hair: '#5a3a26', skin: '#e0b08b', outfit: 'uniform' }, { seed: 88, hat: 5 },
   { seed: 7, animal: 'dog' }, { seed: 9, animal: 'cat' }, // 동물 손님 (묵은 빵을 0원에 전부 가져간다)
 ];
 const WOB = (u) => `<filter id="${u}-wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="5" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>`;
