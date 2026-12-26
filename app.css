@@ -507,14 +507,46 @@ body[data-page="shop"] .bar { background: linear-gradient(to bottom, color-mix(i
   background: var(--sheet); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
 }
 .shop-note:empty { display: none; }
-.shop-back {
-  appearance: none; border: 0; cursor: pointer; border-radius: 999px; padding: 7px 14px;
-  background: var(--sheet); color: var(--ink); font-size: 13px; font-variant-numeric: tabular-nums;
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-  transition: background .2s;
+/* 굽는 동안: 가게 불을 낮추고(장면을 살짝 어둡게), 화면 한가운데에 오븐 불빛 같은 원형 빛.
+   상자 없이 가운데에서 바깥으로 옅어지는 빛 위에 남은 시간 · 닫힘 안내 · '오븐으로'. 전체가 버튼이다 */
+.shop-svg { transition: filter .6s ease; }
+html[data-theme="line"] .shop-scene[data-phase="closed"] .shop-svg { filter: brightness(.9) saturate(.65); }
+html[data-theme="modern"] .shop-scene[data-phase="closed"] .shop-svg { filter: brightness(.62) saturate(.8); }
+.shop-closed {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 1;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  width: min(300px, 82vw); padding: 0 24px;
+  appearance: none; border: 0; background: none; cursor: pointer; color: var(--ink);
+  font: inherit; text-align: center; -webkit-tap-highlight-color: transparent;
+  animation: shop-fade .5s ease both;
 }
-.shop-back:hover { background: var(--seg-on); }
-.shop-back[hidden] { display: none; }
+.shop-closed[hidden] { display: none; }
+/* 원형 빛: 글자 덩어리보다 훨씬 크게, 가장자리는 완전히 투명하게 */
+.shop-closed::before {
+  content: ""; position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: -1;
+  width: min(420px, 118vw); aspect-ratio: 1; border-radius: 50%; pointer-events: none;
+  transition: scale .4s var(--ease);
+}
+html[data-theme="line"] .shop-closed::before {
+  background: radial-gradient(closest-side, rgba(251, 247, 240, .97) 0%, rgba(251, 247, 240, .9) 38%, rgba(246, 240, 229, .55) 62%, rgba(246, 240, 229, 0) 100%);
+}
+html[data-theme="modern"] .shop-closed::before {
+  background: radial-gradient(closest-side, rgba(24, 14, 9, .82) 0%, rgba(24, 14, 9, .7) 36%, rgba(70, 36, 16, .32) 64%, rgba(255, 143, 77, .06) 82%, rgba(255, 143, 77, 0) 100%);
+}
+.shop-closed:hover::before { scale: 1.03; }
+.shop-closed:focus-visible { outline: none; }
+.shop-closed:focus-visible .closed-hint { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 999px; }
+.closed-time {
+  font-family: var(--font-serif); font-weight: 400; line-height: 1;
+  font-size: clamp(48px, 14vw, 64px); letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+}
+html[data-theme="modern"] .closed-time { color: #fff3e6; text-shadow: 0 0 24px rgba(255, 143, 77, .35); }
+.closed-msg { font-size: 14px; line-height: 1.5; color: var(--sub); text-wrap: balance; word-break: keep-all; }
+.closed-hint {
+  margin-top: 4px; padding: 3px 4px; font-size: 13px; color: var(--ink);
+  text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 4px;
+}
+.closed-hint::after { content: " →"; }
 
 /* 손님: 장면은 단계마다 새로 그려지므로 전환 대신 애니메이션으로 */
 .shop-scene .cust, .shop-scene .say { opacity: 0; }

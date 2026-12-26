@@ -27,16 +27,23 @@ const STEPS = [['street', 2600], ['door', 1500], ['enter', 1600]];
  * @param {{ toOven: () => void }} nav
  */
 export function createShopView(root, app, theme, nav) {
-  // 장면은 화면 가득. 안내 문구와 '오븐으로' 버튼은 장면 아래쪽(계산대 앞판) 위에 겹친다
+  // 장면은 화면 가득. 안내 문구는 장면 아래쪽(계산대 앞판) 위에 겹친다.
+  // 굽는 동안(가게 문 닫힘)에는 장면을 살짝 어둡게 하고, 화면 한가운데 은은한 원형 빛 위에
+  // 남은 시간·닫힘 안내·'오븐으로'를 한 덩어리로 띄운다. 그 덩어리 전체가 오븐으로 가는 버튼이다
   root.innerHTML = `
     <div class="shop-scene" data-phase="gone">
       <svg class="shop-svg" viewBox="0 0 ${SHOP_VIEW.w} ${SHOP_VIEW.h}" role="img"></svg>
     </div>
+    <button class="shop-closed" type="button" hidden>
+      <span class="closed-time"></span>
+      <span class="closed-msg"></span>
+      <span class="closed-hint"></span>
+    </button>
     <div class="shop-ui">
       <p class="shop-note" aria-live="polite"></p>
-      <button class="shop-back" type="button" hidden></button>
     </div>`;
-  const back = /** @type {HTMLButtonElement} */ (root.querySelector('.shop-back'));
+  const back = /** @type {HTMLButtonElement} */ (root.querySelector('.shop-closed'));
+  const backTime = /** @type {HTMLElement} */ (root.querySelector('.closed-time'));
   const scene = /** @type {HTMLElement} */ (root.querySelector('.shop-scene'));
   const svg = /** @type {SVGSVGElement} */ (root.querySelector('.shop-svg'));
   const note = /** @type {HTMLElement} */ (root.querySelector('.shop-note'));
@@ -117,7 +124,9 @@ export function createShopView(root, app, theme, nav) {
     const pickable = phase === 'counter';
     svg.querySelectorAll('.case-pile, .say-no').forEach((el) => el.setAttribute('tabindex', pickable ? '0' : '-1'));
     if (talking) spoken = typeOut(svg, phase === 'counter' ? 850 : 200);
-    const noteText = !open ? t('shop.closed') : list.length ? '' : t('shop.empty');
+    back.querySelector('.closed-msg').textContent = t('shop.closed');
+    back.querySelector('.closed-hint').textContent = t('shop.toOven');
+    const noteText = !open || list.length ? '' : t('shop.empty');
     const relayout = note.textContent !== noteText;
     note.textContent = noteText;
     drawnKey = idleKey();
@@ -238,8 +247,8 @@ export function createShopView(root, app, theme, nav) {
       if (!visible) return;
       const s = app.data.session;
       const active = S.isActive(s);
-      if (back.hidden === active) { back.hidden = !active; measure(); }
-      if (active) back.textContent = t('shop.back', { time: fmtClock(S.remainingMs(s)) });
+      if (back.hidden === active) back.hidden = !active;
+      if (active) backTime.textContent = fmtClock(S.remainingMs(s));
       if (phase === 'gone' && idleKey() !== drawnKey) {
         draw();
         if (isOpen() && cases().length) later(1600, comeIn);

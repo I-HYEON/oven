@@ -156,7 +156,7 @@ export default {
   'say.many.4': '네 개 주세요.',
   'shop.stale': '묵은 빵',
   'shop.none': '지금은 없어요',
-  'shop.back': '오븐 · {time}',
+  'shop.toOven': '오븐으로',
   'shop.closed': '굽는 동안은 가게 문을 닫아 둬요.',
   'shop.empty': '진열장이 비었어요. 빵을 구워 오면 손님이 와요.',
   'shop.who.commuter': '출근길 회사원',

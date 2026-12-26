@@ -156,7 +156,7 @@ export default {
   'say.many.4': '要四个。',
   'shop.stale': '隔夜面包',
   'shop.none': '现在没有',
-  'shop.back': '烤箱 · {time}',
+  'shop.toOven': '回到烤箱',
   'shop.closed': '烤面包的时候，店门先关着。',
   'shop.empty': '橱柜空了。烤好面包，客人就会来。',
   'shop.who.commuter': '赶着上班的上班族',

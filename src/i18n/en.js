@@ -156,7 +156,7 @@ export default {
   'say.many.4': 'Four, please.',
   'shop.stale': 'day-old',
   'shop.none': 'None right now',
-  'shop.back': 'Oven · {time}',
+  'shop.toOven': 'To the oven',
   'shop.closed': 'The shop stays closed while you bake.',
   'shop.empty': 'The case is empty. Bake something and customers will come.',
   'shop.who.commuter': 'the commuter',
