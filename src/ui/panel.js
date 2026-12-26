@@ -227,6 +227,14 @@ export function createPanel(el, app, oven, theme) {
     if (target.id === 'label') target.placeholder = t('idle.placeholder');
   });
 
+  // 빵 목록은 화면에 다 안 들어갈 때만 옆으로 스크롤한다. 다 들어가면 옆으로 밀어도 화면이 넘어가게
+  // (스크롤 상자 위에서 시작한 가로 밀기는 브라우저가 가져가 버린다)
+  function fitPicker() {
+    const p = el.querySelector('.picker');
+    if (p) p.classList.toggle('scrolls', p.scrollWidth > p.clientWidth + 1);
+  }
+  window.addEventListener('resize', fitPicker);
+
   return {
     /** 언어, 톤, 설정이 바뀌면 다음 틱에 통째로 다시 그린다 */
     invalidate() { view = null; },
@@ -239,6 +247,7 @@ export function createPanel(el, app, oven, theme) {
         view = v;
         el.innerHTML = html();
         doughKey = '';
+        fitPicker();
       }
       if (view === 'idle') drawDough();
       const clock = el.querySelector('[data-clock]');

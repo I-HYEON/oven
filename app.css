@@ -188,6 +188,8 @@ body.peek-mode .bar, body.peek-mode .stage { opacity: 0; }
   scrollbar-width: none; scroll-snap-type: x proximity;
 }
 .picker::-webkit-scrollbar { display: none; }
+/* 다 들어가면 가로 밀기는 화면 넘기기로 (panel.js가 넘칠 때만 .scrolls를 붙인다) */
+.picker:not(.scrolls) { overflow-x: hidden; touch-action: pan-y pinch-zoom; }
 .pick {
   appearance: none; border: 0; background: transparent; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; gap: 1px;
@@ -473,11 +475,19 @@ body.peek-mode .bar, body.peek-mode .stage { opacity: 0; }
 .pager button:focus-visible { outline: none; }
 .pager button:focus-visible::before { box-shadow: 0 0 0 3px var(--glow); }
 
-.pages { display: grid; overflow: hidden; }
-.pages > * { grid-area: 1 / 1; min-width: 0; transition: transform .5s var(--ease), opacity .35s ease; }
-.shop-stage { transform: translateX(18%); opacity: 0; pointer-events: none; }
-body[data-page="shop"] .stage { transform: translateX(-18%); opacity: 0; pointer-events: none; }
-body[data-page="shop"] .shop-stage { transform: none; opacity: 1; pointer-events: auto; }
+/* 두 화면은 옆으로 나란히: 빵집이 오른쪽에 있고, 밀면 손가락을 따라 끌려온다 (main.js가 --drag로 옮긴다).
+   가려진 화면은 다 넘어간 뒤에 숨긴다 (visibility는 transform이 끝나고 바뀌게 늦춘다) */
+.pages { display: grid; overflow: hidden; touch-action: pan-y pinch-zoom; }
+.pages > * { grid-area: 1 / 1; min-width: 0; transition: transform .42s var(--ease), opacity .35s ease, visibility 0s; }
+.shop-stage { transform: translateX(100%); visibility: hidden; pointer-events: none; transition: transform .42s var(--ease), opacity .35s ease, visibility 0s .42s; }
+body[data-page="shop"] .stage { transform: translateX(-100%); visibility: hidden; pointer-events: none; transition: transform .42s var(--ease), opacity .35s ease, visibility 0s .42s; }
+body[data-page="shop"] .shop-stage { transform: none; visibility: visible; pointer-events: auto; transition: transform .42s var(--ease), opacity .35s ease, visibility 0s; }
+/* 미는 중: 애니메이션 없이 손가락 위치 그대로, 두 화면 다 보이게 */
+body.paging .pages > * { transition: none; visibility: visible; }
+body.paging .stage { transform: translateX(var(--drag, 0px)); }
+body.paging .shop-stage { transform: translateX(calc(100% + var(--drag, 0px))); }
+body.paging[data-page="shop"] .stage { transform: translateX(calc(-100% + var(--drag, 0px))); }
+body.paging[data-page="shop"] .shop-stage { transform: translateX(var(--drag, 0px)); }
 
 .app > .bar { position: relative; z-index: 2; transition: background .5s ease; }
 /* 빵집은 화면 가득: 상단 바 밑까지 장면이 깔리고, 바는 그 위에 뜬다 */
@@ -545,7 +555,11 @@ body[data-page="shop"] .bar { background: linear-gradient(to bottom, color-mix(i
 @keyframes shop-rise { 0% { opacity: 0; transform: translateY(6px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
 @keyframes shop-ring { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(16deg); } 45% { transform: rotate(-12deg); } 70% { transform: rotate(6deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .pages > * { transition: opacity .2s ease; transform: none !important; }
+  /* 움직임 줄이기: 옆으로 밀려나지 않고 제자리에서 바뀐다 (밀기는 손을 뗄 때 넘어간다) */
+  .pages > * { transition: opacity .2s ease, visibility 0s .2s !important; transform: none !important; }
+  body:not([data-page="shop"]) .stage, body[data-page="shop"] .shop-stage { transition: opacity .2s ease, visibility 0s !important; }
+  .shop-stage, body[data-page="shop"] .stage { opacity: 0; }
+  body[data-page="shop"] .shop-stage { opacity: 1; }
   .shop-scene .cust, .shop-scene .say, .shop-scene .gain, .shop-scene .bell, .shop-scene .wf-a, .shop-scene .wf-b { animation: none !important; }
 }
 

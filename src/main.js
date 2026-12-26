@@ -67,19 +67,64 @@ pager.addEventListener('click', (e) => {
   const b = /** @type {HTMLElement} */ (e.target).closest('button');
   if (b) go(b.dataset.page);
 });
-// 손가락으로 옆으로 밀기 (가로로 충분히, 세로로는 조금만 움직였을 때)
+// 손가락으로 옆으로 밀기: 화면이 손가락을 따라 끌려오고, 충분히 밀었거나 빠르게 튕기면 넘어간다 (아니면 제자리로).
+// 처음 몇 px로 방향을 정한다: 가로면 화면을 끌고, 세로면 브라우저 스크롤에 맡긴다 (.pages의 touch-action: pan-y).
+// 마우스는 끌지 않는다 (위쪽 점을 누른다). 움직임 줄이기를 켠 사람은 따라오지 않고 손을 뗄 때 넘어간다.
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const SLOP = 10;          // 이만큼 움직여야 방향을 정한다
+const FAR = 0.3;          // 화면 너비의 이만큼 밀면 넘어간다
+const FLICK = 0.4;        // 이보다 빠르게(px/ms) 튕기면 조금만 밀어도 넘어간다
+/** @type {{ id: number, x: number, y: number, dx: number, dragging: boolean, vx: number, lx: number, lt: number } | null} */
 let swipe = null;
+let noClickUntil = 0;     // 끌고 난 뒤 따라오는 click은 무시한다 (끌다 놓은 자리의 버튼이 눌리지 않게)
+
+const setDrag = (px) => document.body.style.setProperty('--drag', `${px}px`);
+const endDrag = () => { document.body.classList.remove('paging'); document.body.style.removeProperty('--drag'); };
+
 pages.addEventListener('pointerdown', (e) => {
-  swipe = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY };
+  if (e.pointerType === 'mouse' || !e.isPrimary) return;
+  swipe = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dragging: false, vx: 0, lx: e.clientX, lt: e.timeStamp };
 });
-pages.addEventListener('pointerup', (e) => {
-  if (!swipe) return;
+pages.addEventListener('pointermove', (e) => {
+  if (!swipe || e.pointerId !== swipe.id) return;
   const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
-  swipe = null;
-  if (Math.abs(dx) < 64 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
-  go(dx < 0 ? 'shop' : 'oven');
+  if (!swipe.dragging) {
+    if (Math.hypot(dx, dy) < SLOP) return;
+    if (Math.abs(dy) > Math.abs(dx)) { swipe = null; return; } // 세로로 움직였다: 스크롤
+    swipe.dragging = true;
+    try { pages.setPointerCapture(e.pointerId); } catch {}
+    if (!reduceMotion.matches) {
+      if (page === 'oven') shop.prepare();
+      document.body.classList.add('paging');
+    }
+  }
+  const dt = e.timeStamp - swipe.lt;
+  if (dt > 0) { swipe.vx = 0.8 * ((e.clientX - swipe.lx) / dt) + 0.2 * swipe.vx; swipe.lx = e.clientX; swipe.lt = e.timeStamp; }
+  swipe.dx = dx;
+  // 넘어갈 쪽으로는 손가락 그대로, 갈 곳이 없는 쪽(오븐에서 오른쪽, 빵집에서 왼쪽)으로는 고무줄처럼 조금만
+  const W = pages.clientWidth || innerWidth;
+  const toward = page === 'oven' ? dx < 0 : dx > 0;
+  setDrag(toward ? Math.max(-W, Math.min(W, dx)) : Math.sign(dx) * Math.min(Math.abs(dx) * 0.2, 36));
 });
-pages.addEventListener('pointercancel', () => { swipe = null; });
+function release(e, cancelled) {
+  if (!swipe || e.pointerId !== swipe.id) return;
+  const s = swipe;
+  swipe = null;
+  if (!s.dragging) return;
+  noClickUntil = e.timeStamp + 400;
+  const W = pages.clientWidth || innerWidth;
+  const dir = page === 'oven' ? -1 : 1; // 넘어가는 방향
+  const vx = e.timeStamp - s.lt > 100 ? 0 : s.vx; // 멈췄다 놓았으면 튕긴 게 아니다
+  const pass = !cancelled && (s.dx * dir > W * FAR || (vx * dir > FLICK && s.dx * dir > 24));
+  // 끄는 상태를 풀고 바로 화면을 정하면, 지금 끌려온 자리에서부터 애니메이션으로 이어진다
+  endDrag();
+  if (pass) go(page === 'oven' ? 'shop' : 'oven');
+}
+pages.addEventListener('pointerup', (e) => release(e, false));
+pages.addEventListener('pointercancel', (e) => release(e, true));
+pages.addEventListener('click', (e) => {
+  if (e.timeStamp < noClickUntil) { e.preventDefault(); e.stopPropagation(); }
+}, { capture: true });
 
 // ---------- 톤, 언어 ----------
 function applyLook() {
