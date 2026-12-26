@@ -206,7 +206,7 @@ export function showWelcome(tone, ring, onClose) {
     setTimeout(() => { el.remove(); onClose?.(); }, reduce.matches ? 0 : 420);
   };
   el.addEventListener('pointerdown', close);
-  setTimeout(close, 1500);
+  setTimeout(close, 2400); // 종(0초) → 멘트가 올라옴(0.6초) → 읽을 틈 → 사라짐
   ring?.();
 }
 
