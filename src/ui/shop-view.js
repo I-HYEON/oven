@@ -9,6 +9,8 @@ import { unitSeed } from '../bake/batch.js';
 import * as S from '../bake/session.js';
 import { mulberry32 } from '../core/util.js';
 import { t, fmtClock } from '../i18n/index.js';
+import * as sound from '../audio.js';
+import { voiceOf, vowelOf, pitchOf, isQuestion } from '../shop/voice.js';
 
 const DAY = 86400000;
 const { localDay } = S;
@@ -123,7 +125,7 @@ export function createShopView(root, app, theme, nav) {
     // 계산대에 손님이 있을 때만 빵과 답을 고를 수 있다 (키보드로도)
     const pickable = phase === 'counter';
     svg.querySelectorAll('.case-pile, .say-no').forEach((el) => el.setAttribute('tabindex', pickable ? '0' : '-1'));
-    if (talking) spoken = typeOut(svg, phase === 'counter' ? 850 : 200);
+    if (talking) spoken = typeOut(svg, phase === 'counter' ? 850 : 200, cust ? speaker(cust) : undefined);
     back.querySelector('.closed-msg').textContent = t('shop.closed');
     back.querySelector('.closed-hint').textContent = t('shop.toOven');
     const noteText = !open || list.length ? '' : t('shop.empty');
@@ -134,6 +136,21 @@ export function createShopView(root, app, theme, nav) {
   }
   // 손님이 없을 때 다시 그릴 이유: 톤·언어·진열장·매출·영업 여부·시각(10분 단위)
   const idleKey = () => `${theme().id}|${t('shop.none')}|${isOpen()}|${app.data.bakes.length}|${cases().map((b) => b.id).join()}|${app.data.till}|${Math.floor(hourNow() * 6)}`;
+
+  // 손님 목소리: 글자가 찍힐 때마다 짧게 웅얼거린다. 효과음을 끈 사람에게는 나지 않는다.
+  // 손님마다 정해진 간격보다 촘촘하게는 내지 않는다 (긴 대사에서 따다닥 거슬리지 않게, 할아버지는 느릿하게)
+  function speaker(/** @type {import('../shop/rules.js').Customer} */ who) {
+    const v = voiceOf(who);
+    let last = 0;
+    return (/** @type {string} */ ch, /** @type {number} */ progress, /** @type {string} */ text) => {
+      if (!app.data.settings.sound.effects || !visible) return;
+      const vowel = vowelOf(ch);
+      const now = performance.now();
+      if (!vowel || now - last < v.gap) return;
+      last = now;
+      sound.babble({ kind: v.kind, vowel, freq: pitchOf(ch, v, progress, isQuestion(text)), len: v.len, wobble: v.wobble, bright: v.bright });
+    };
+  }
 
   const later = (ms, fn) => { clearTimeout(timer); timer = window.setTimeout(fn, ms); };
 

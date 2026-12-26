@@ -169,6 +169,8 @@ document.addEventListener('visibilitychange', () => {
   frame();
 });
 window.addEventListener('pagehide', () => app.save());
+// 소리는 사용자가 한 번 누른 뒤에야 날 수 있다: 아무 데나 처음 누를 때 깨워 둔다 (손님 목소리는 누름 없이도 나야 하니까)
+document.addEventListener('pointerdown', () => { const s = app.data.settings.sound; if (s.effects || s.ambience) sound.unlock(); }, { passive: true });
 
 // ---------- 시트 ----------
 const sheetCtx = {

@@ -405,9 +405,11 @@ export function shopMarkup(theme, u, o) {
  * 장면이 다시 그려져 말풍선이 바뀌면 알아서 멈춘다.
  * @param {Element} root  가게 SVG
  * @param {number} [delay] 시작까지 기다릴 ms (말풍선이 나타나는 시간)
+ * @param {(ch: string, progress: number, text: string) => void} [onChar]  글자를 찍을 때마다 (손님 목소리).
+ *   progress는 그 말풍선에서 몇 번째 글자인지 (0~1), text는 말풍선 전체 문장. 움직임 줄이기면 말풍선마다 첫 글자로 한 번만
  * @returns {Promise<void>} 마지막 말풍선까지 다 찍으면
  */
-export function typeOut(root, delay = 0) {
+export function typeOut(root, delay = 0, onChar) {
   const bubbles = [...root.querySelectorAll('.say')];
   if (!bubbles.length) return Promise.resolve();
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -419,12 +421,20 @@ export function typeOut(root, delay = 0) {
 
   async function type(b, k) {
     const spans = spansOf(b);
-    if (reduce) { spans.forEach((t, i) => { t.textContent = full[k][i]; }); return; }
+    const text = full[k].join(' '), total = Math.max(1, [...full[k].join('')].length);
+    if (reduce) {
+      spans.forEach((t, i) => { t.textContent = full[k][i]; });
+      const first = [...text].find((ch) => ch.trim());
+      if (first) onChar?.(first, 0, text);
+      return;
+    }
+    let done = 0;
     for (let i = 0; i < spans.length; i++) {
       const chars = [...full[k][i]];
       for (let n = 1; n <= chars.length; n++) {
         if (!alive()) return;
         spans[i].textContent = chars.slice(0, n).join('');
+        onChar?.(chars[n - 1], done++ / total, text);
         await wait(/[,…]/.test(chars[n - 1]) ? 160 : 42); // 쉼표·말줄임표에서는 잠깐 쉰다
       }
     }

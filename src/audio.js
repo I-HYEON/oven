@@ -49,6 +49,65 @@ export function coin() {
   });
 }
 
+// 손님 목소리 한 마디 (뜻 없는 웅얼거림). 무엇을 낼지는 shop/voice.js가 정한다. 여러 번 이어지니 동전 소리보다 작게
+// 사람: 톱니파를 두 개의 공명(모음 포먼트)으로 걸러 "바/베/비/보/부" 같은 소리를 낸다. 끝이 살짝 내려가 귀엽게
+// 강아지: 짧게 떨어지는 "웍", 고양이: 올라갔다 내려오는 "냥"
+const FORMANT = { a: [800, 1250], e: [500, 1850], i: [320, 2300], o: [520, 900], u: [360, 800] };
+/**
+ * @param {{ kind: 'human'|'dog'|'cat', freq: number, vowel: 'a'|'e'|'i'|'o'|'u', len: number, wobble: number, bright: number }} o
+ */
+export function babble(o) {
+  const c = ac(); if (!c) return;
+  const t = c.currentTime + 0.005;
+  const end = t + o.len;
+  const osc = c.createOscillator();
+  const env = c.createGain();
+  env.gain.setValueAtTime(0.0001, t);
+  if (o.kind === 'dog') {
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(o.freq * 1.35, t);
+    osc.frequency.exponentialRampToValueAtTime(o.freq * 0.75, end);
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 1100; lp.Q.value = 2;
+    env.gain.exponentialRampToValueAtTime(0.07, t + 0.008);
+    env.gain.exponentialRampToValueAtTime(0.0001, end);
+    osc.connect(lp).connect(env).connect(master);
+  } else if (o.kind === 'cat') {
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(o.freq * 0.85, t);
+    osc.frequency.exponentialRampToValueAtTime(o.freq * 1.25, t + o.len * 0.45);
+    osc.frequency.exponentialRampToValueAtTime(o.freq * 0.9, end);
+    env.gain.exponentialRampToValueAtTime(0.075, t + 0.03);
+    env.gain.exponentialRampToValueAtTime(0.0001, end);
+    osc.connect(env).connect(master);
+  } else {
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(o.freq * 1.03, t);
+    osc.frequency.exponentialRampToValueAtTime(o.freq * 0.95, end);
+    if (o.wobble) {
+      // 떨리는 목소리: 7Hz로 음높이를 흔든다
+      const lfo = c.createOscillator(), depth = c.createGain();
+      lfo.frequency.value = 7; depth.gain.value = o.freq * o.wobble;
+      lfo.connect(depth).connect(osc.frequency);
+      lfo.start(t); lfo.stop(end + 0.02);
+    }
+    const [f1, f2] = FORMANT[o.vowel];
+    const mixer = c.createGain();
+    // 높은 목소리는 첫 공명을 기본음보다 위로 올린다 (기본음이 공명에 걸리면 'i'·'u'만 유난히 커진다)
+    for (const [f, q, amp] of [[Math.max(f1 * o.bright, o.freq * 1.7), 5, 1], [f2 * o.bright, 8, 0.55]]) {
+      const bp = c.createBiquadFilter(), g = c.createGain();
+      bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q;
+      g.gain.value = amp;
+      osc.connect(bp).connect(g).connect(mixer);
+    }
+    env.gain.exponentialRampToValueAtTime(0.3, t + 0.008);
+    env.gain.setValueAtTime(0.3, t + o.len * 0.45);
+    env.gain.exponentialRampToValueAtTime(0.0001, end);
+    mixer.connect(env).connect(master);
+  }
+  osc.start(t); osc.stop(end + 0.02);
+}
+
 // 다이얼 딸깍
 export function tick() {
   const c = ac(); if (!c) return;
