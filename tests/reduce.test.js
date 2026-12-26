@@ -253,5 +253,5 @@ test('사용법 다시 보기: 온보딩과 코치마크만 처음부터, 다른
   const d = defaults();
   d.flags = { ...d.flags, doorExplained: true, onboarded: true, coachReroll: true, coachPeek: true, coachSwipe: true };
   const { data } = reduce(d, { type: 'resetGuide' }, 1000);
-  assert.deepEqual(data.flags, { doorExplained: true, swipeLearned: false, onboarded: false, coachReroll: false, coachPeek: false, coachSwipe: false });
+  assert.deepEqual(data.flags, { doorExplained: true, swipeLearned: false, onboarded: false, coachReroll: false, coachPeek: false, coachSwipe: false, inappDismissed: false });
 });

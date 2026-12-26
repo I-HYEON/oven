@@ -18,6 +18,7 @@ import { createShopView } from './ui/shop-view.js';
 import { registerSW, onInstallChange } from './pwa.js';
 import { createSaver } from './ui/saver.js';
 import { openOnboarding, showWelcome, showCoach, hideCoach } from './ui/guide.js';
+import { currentInApp, showInAppSheet } from './ui/inapp.js';
 
 const env = { lang: detectLang() };
 
@@ -197,6 +198,20 @@ function welcome(then) {
     if (app.data.settings.sound.effects && await sound.tryResume()) sound.doorBell();
   }, then);
 }
+/**
+ * 앱 안 브라우저(인스타·카톡 등)면 바깥 브라우저로 안내한다. "여기서 그냥 쓸게요"를 누른 적 있으면 넘어간다
+ * @param {() => void} then  안내를 닫은 뒤 (또는 안내가 필요 없을 때 바로)
+ * @param {boolean} [force]  설정에서 다시 열 때
+ */
+function inAppNotice(then, force = false) {
+  const inApp = currentInApp();
+  if (!inApp || (!force && app.data.flags.inappDismissed)) return then();
+  showInAppSheet(inApp, {
+    line: theme().id === 'line',
+    toast,
+    onStay: () => { if (!app.data.flags.inappDismissed) app.dispatch({ type: 'flag', name: 'inappDismissed' }); then(); },
+  });
+}
 function startOnboarding() {
   onboarding = true;
   hideCoach();
@@ -225,6 +240,7 @@ const sheetCtx = {
   importData(data) { app.dispatch({ type: 'replace', data: { ...data, session: null } }); },
   eraseAll() { store.erase(); app.dispatch({ type: 'replace', data: store.defaults(env) }); },
   replayGuide() { app.dispatch({ type: 'resetGuide' }); go('oven'); startOnboarding(); },
+  openInApp() { inAppNotice(() => {}, true); },
 };
 shelfBtn.insertAdjacentHTML('afterbegin', icons.shelf);
 settingsBtn.insertAdjacentHTML('afterbegin', icons.settings);
@@ -242,7 +258,10 @@ frame();
 setInterval(frame, 250);
 // 앱을 열 때마다 먼저 빵집 문 종으로 인사하고 (굽는 중이면 바로 오븐), 처음 온 사람(기록도 굽는 중인 것도 없음)은 이어서 온보딩
 if (!app.data.flags.onboarded && (app.data.bakes.length || app.data.session)) app.dispatch({ type: 'flag', name: 'onboarded' });
-if (!isActive(app.data.session)) welcome(() => { if (!app.data.flags.onboarded) startOnboarding(); });
+// 앱 안 브라우저면 인사와 온보딩 사이에 바깥 브라우저 안내
+const afterWelcome = () => inAppNotice(() => { if (!app.data.flags.onboarded) startOnboarding(); });
+if (!isActive(app.data.session)) welcome(afterWelcome);
+else afterWelcome();
 
 // ---------- 홈 화면 앱: 인터넷 없이도 열리게 ----------
 registerSW();

@@ -751,3 +751,31 @@ html[data-theme="modern"] #oven { filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 
 
 /* 온보딩: 포커스 테두리 없이 (붉은 기본 테두리가 버튼을 감싸 보이지 않게) */
 .onb:focus, .onb button:focus-visible { outline: none; }
+
+/* ---------- 앱 안 브라우저 안내: 아래에서 올라오는 카드 ---------- */
+.inapp { position: fixed; inset: 0; z-index: 55; display: flex; align-items: flex-end; justify-content: center; background: rgba(20, 14, 10, 0); transition: background .3s ease; outline: none; }
+.inapp.in { background: rgba(20, 14, 10, .42); }
+.inapp-card {
+  width: 100%; max-width: 440px; box-sizing: border-box; margin: 0 12px max(12px, env(safe-area-inset-bottom));
+  padding: 22px 22px 14px; border-radius: 26px; background: var(--bg); color: var(--ink);
+  display: grid; justify-items: center; text-align: center; gap: 6px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .25);
+  transform: translateY(110%); transition: transform .38s cubic-bezier(.2, .8, .2, 1);
+}
+.inapp.in .inapp-card { transform: none; }
+.inapp-art { width: 108px; height: 72px; color: var(--ink); }
+.inapp-arrow { stroke: var(--pop); }
+.inapp h2 { margin: 4px 0 0; font-size: 21px; line-height: 1.35; font-weight: 700; }
+.inapp-d { margin: 0; font-size: 14px; line-height: 1.55; color: var(--sub); }
+.inapp-how { margin: 10px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--surface); font-size: 14px; line-height: 1.5; }
+.inapp-go { display: block; width: 100%; box-sizing: border-box; margin-top: 12px; text-decoration: none; text-align: center; }
+.inapp-copy, .inapp-stay { appearance: none; border: 0; background: transparent; font: inherit; cursor: pointer; color: var(--ink); }
+.inapp-copy { margin-top: 6px; padding: 10px 16px; font-size: 15px; font-weight: 600; border-radius: 999px; }
+.inapp-copy:hover { background: var(--surface); }
+.inapp-stay { padding: 8px 12px; font-size: 13px; color: var(--sub); text-decoration: underline; text-underline-offset: 3px; }
+.inapp button:focus-visible, .inapp a:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--glow); }
+/* 아이폰: 오른쪽 위 메뉴를 가리키는 화살표 */
+.inapp-point { position: fixed; top: max(6px, env(safe-area-inset-top)); right: 14px; width: 54px; height: 54px; color: #fff; opacity: 0; transition: opacity .3s ease .2s; }
+.inapp.in .inapp-point { opacity: 1; animation: inapp-nudge 1.4s ease-in-out .5s infinite; }
+@keyframes inapp-nudge { 50% { transform: translate(4px, -4px); } }
+@media (prefers-reduced-motion: reduce) { .inapp-card { transition: none; } .inapp.in .inapp-point { animation: none; } }

@@ -8,6 +8,7 @@ import { localDay } from '../bake/session.js';
 import { exportBackup, parseBackup } from '../store.js';
 import { COOLING, soldOf } from '../app/reduce.js';
 import { installState, promptInstall } from '../pwa.js';
+import { currentInApp } from './inapp.js';
 
 /**
  * 시트가 쓰는 앱 기능 (main.js의 sheetCtx). 상태는 set/importData/eraseAll로만 바꾼다.
@@ -21,6 +22,7 @@ import { installState, promptInstall } from '../pwa.js';
  * @property {(data: import('../types.js').Data) => void} importData
  * @property {() => void} eraseAll
  * @property {() => void} replayGuide  사용법(온보딩·코치마크) 다시 보기
+ * @property {() => void} openInApp  앱 안 브라우저 안내 다시 열기
  */
 
 let current = null;
@@ -402,6 +404,7 @@ const resetLink = (/** @type {'minutes'|'coolMinutes'} */ name, s) => Object.key
 export function openSettings(app) {
   let langOpen = false; // 언어 목록 펼침
   let howOpen = false;  // 홈 화면에 추가: 방법 안내 펼침
+  const inApp = currentInApp();  // 앱 안 브라우저: 홈 화면 추가 대신 바깥 브라우저 안내
   return openSheet({
     id: 'settings',
     title: () => t('settings.title'),
@@ -453,7 +456,7 @@ export function openSettings(app) {
           <label class="row"><span>${t('s.ambience')}</span>${sw('ambience', s.sound.ambience, t('s.ambience'))}</label>
         </div>
 
-${installGroup(howOpen)}
+${inApp ? '' : installGroup(howOpen)}
 
         <h3 class="group-title">${t('s.help')}</h3>
         <div class="group">
@@ -462,11 +465,13 @@ ${installGroup(howOpen)}
 
         <h3 class="group-title">${t('s.data')}</h3>
         <div class="group">
+          ${inApp ? `<button class="row row-btn" type="button" data-act="inapp">${t('inapp.row')}</button>` : ''}
           <button class="row row-btn" type="button" data-act="export">${t('s.export')}</button>
           <button class="row row-btn" type="button" data-act="import">${t('s.import')}</button>
           <button class="row row-btn danger" type="button" data-act="erase">${t('s.erase')}</button>
         </div>
         <input type="file" accept="application/json,.json" hidden data-file>
+        ${inApp ? `<p class="note">${t('inapp.note', { app: inApp.name })}</p>` : ''}
         <p class="note foot">${t('s.local')}</p>`;
     },
     bind(root, sheet) {
@@ -525,6 +530,7 @@ ${installGroup(howOpen)}
           return;
         }
         if (act === 'guide') { sheet.close(); app.replayGuide(); return; }
+        if (act === 'inapp') { sheet.close(); app.openInApp(); return; }
         if (act === 'export') exportBackup(app.data);
         if (act === 'import') root.querySelector('[data-file]').click();
         if (act === 'erase' && confirm(t('s.eraseConfirm'))) { app.eraseAll(); sheet.close(); }
