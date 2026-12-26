@@ -6,6 +6,10 @@ import * as S from '../bake/session.js';
 import { t, fmtClock, fmtDuration } from '../i18n/index.js';
 import { breadThumb, esc } from './art.js';
 import { affordable, batchCost, maxCount } from '../bake/batch.js';
+import { toast } from './chrome.js';
+
+// 빵집 금고와 같은 동전 (색은 톤마다 app.css에서)
+const COIN = '<svg class="coin" viewBox="-6.5 -6.5 13 13" aria-hidden="true"><circle r="5.5"/><circle class="coin-in" r="2.6"/></svg>';
 
 /** @typedef {'idle'|'baking'|'done'|'cooling'|'collapsed'} PanelView */
 
@@ -152,12 +156,16 @@ export function createPanel(el, app, oven, theme, saver) {
     const cost = batchCost(min, n);
     box.innerHTML = `
       <button class="dough-btn" type="button" data-act="less" aria-label="${t('dough.less')}" ${n <= 1 ? 'disabled' : ''}>−</button>
-      <span class="dough-n" aria-live="polite">${t('dough.count', { n })}</span>
-      <button class="dough-btn" type="button" data-act="more" aria-label="${t('dough.more')}" ${canMore ? '' : 'disabled'}>+</button>
-      <span class="dough-cost" title="${esc(t('dough.till', { till: till.toLocaleString() }))}">${cost ? t('dough.cost', { cost: cost.toLocaleString() }) : t('dough.free')}</span>`;
+      <span class="dough-n" aria-live="polite">${t('dough.count', { n })} <span class="dough-cost" title="${esc(t('dough.till', { till: till.toLocaleString() }))}">(${COIN}${cost.toLocaleString()})</span></span>
+      <button class="dough-btn" type="button" data-act="more" aria-label="${t('dough.more')}" ${canMore ? '' : 'aria-disabled="true"'}>+</button>`;
   }
   function changeDough(d) {
     const type = app.data.settings.lastType;
+    // 더 올릴 수 없으면 + 버튼은 흐리게만 두고(누를 수는 있게), 누르면 왜 안 되는지 알려준다
+    if (d > 0 && el.querySelector('[data-act="more"]')?.getAttribute('aria-disabled') === 'true') {
+      const max = maxCount(type);
+      return toast(doughNow() >= max ? t('dough.max', { n: max }) : t('dough.broke'));
+    }
     const n = Math.max(1, Math.min(maxCount(type), doughNow() + d));
     app.dispatch({ type: 'count', bread: type, n });
     drawDough(true);

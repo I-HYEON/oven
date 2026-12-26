@@ -245,8 +245,8 @@ body.peek-mode .bar, body.peek-mode .stage { opacity: 0; }
 
 /* ---------- 토스트 ---------- */
 .toast {
-  position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom));
-  transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
+  position: fixed; left: 50%; top: 50%;
+  transform: translate(-50%, calc(-50% + 12px)); opacity: 0; pointer-events: none;
   width: max-content; max-width: min(92vw, 440px); padding: 12px 18px; border-radius: 18px;
   background: var(--sheet); color: var(--ink); font-size: 14px; line-height: 1.45; text-align: center; text-wrap: balance; word-break: keep-all;
   -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3);
@@ -254,7 +254,7 @@ body.peek-mode .bar, body.peek-mode .stage { opacity: 0; }
   transition: opacity .35s ease, transform .45s var(--ease);
   z-index: 30;
 }
-.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.show { opacity: 1; transform: translate(-50%, -50%); }
 
 /* ---------- 시트 ---------- */
 .sheet-root { position: fixed; inset: 0; z-index: 20; }
@@ -502,10 +502,10 @@ body[data-page="shop"] .bar { background: linear-gradient(to bottom, color-mix(i
 }
 .shop-ui > * { pointer-events: auto; }
 .shop-note {
-  margin: 0; padding: 6px 14px; border-radius: 999px; max-width: 34em;
+  margin: 0; padding: 6px 14px; max-width: 34em;
   font-size: 13px; color: var(--ink); text-align: center; text-wrap: balance; word-break: keep-all;
-  background: var(--sheet); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
 }
+html[data-theme="modern"] .shop-note { text-shadow: 0 1px 6px rgba(0, 0, 0, .55); }
 .shop-note:empty { display: none; }
 /* 굽는 동안: 가게 불을 낮추고(장면을 살짝 어둡게), 화면 한가운데에 오븐 불빛 같은 원형 빛.
    상자 없이 가운데에서 바깥으로 옅어지는 빛 위에 남은 시간 · 닫힘 안내 · '오븐으로'. 전체가 버튼이다 */
@@ -606,10 +606,15 @@ html[data-theme="modern"] .closed-time { color: #fff3e6; text-shadow: 0 0 24px r
   width: 32px; height: 32px; border-radius: 999px; font-size: 18px; line-height: 1;
   transition: background .2s, opacity .2s;
 }
-.dough-btn:hover:not([disabled]) { background: var(--surface); }
-.dough-btn[disabled] { opacity: .28; cursor: default; }
-.dough-n { min-width: 5.2em; text-align: center; font-weight: 560; font-variant-numeric: tabular-nums; }
-.dough-cost { margin-left: 8px; color: var(--sub); font-size: 13px; font-variant-numeric: tabular-nums; }
+.dough-btn:hover:not([disabled]):not([aria-disabled="true"]) { background: var(--surface); }
+.dough-btn[disabled], .dough-btn[aria-disabled="true"] { opacity: .28; cursor: default; }
+.dough-n { min-width: 7.6em; text-align: center; font-weight: 560; font-variant-numeric: tabular-nums; }
+.dough-cost { color: var(--sub); font-weight: 400; }
+.dough-cost .coin { width: .85em; height: .85em; margin: 0 .18em 0 .05em; vertical-align: -.08em; overflow: visible; }
+.coin circle { fill: #f2d9a8; stroke: var(--ink); stroke-width: 1; }
+.coin .coin-in { fill: none; stroke-width: .8; opacity: .7; }
+html[data-theme="modern"] .coin circle { fill: #e0b26a; stroke: none; }
+html[data-theme="modern"] .coin .coin-in { fill: none; stroke: #a8783e; }
 
 /* ---------- 모던 톤의 벽: 해 질 녘의 따뜻한 주방 ----------
    타이머 화면은 선 톤처럼 한 면으로: 화면 전체가 따뜻한 흙빛 정사각 타일 벽 (바둑판 줄눈, 상판·수납장은 빵집에만) */
