@@ -123,7 +123,9 @@ export function openOnboarding(th, onDone) {
   });
   show(0);
   requestAnimationFrame(() => el.classList.add('in'));
-  next.focus({ preventScroll: true });
+  // 포커스는 대화상자 자체에 (버튼에 주면 첫 장부터 포커스 테두리가 보인다)
+  el.tabIndex = -1;
+  el.focus({ preventScroll: true });
 }
 
 // ---------- 입장: 문 종이 흔들리며 인사 ----------
@@ -187,8 +189,9 @@ function lineBell() {
 /**
  * @param {string} tone  톤 id (line · modern)
  * @param {() => void} [ring]  종소리 (낼 수 있을 때만 부른다)
+ * @param {() => void} [onClose]  인사가 사라진 뒤 (처음 온 사람은 이어서 온보딩)
  */
-export function showWelcome(tone, ring) {
+export function showWelcome(tone, ring, onClose) {
   const modern = tone === 'modern';
   const el = document.createElement('div');
   el.className = 'welcome';
@@ -200,7 +203,7 @@ export function showWelcome(tone, ring) {
   const close = () => {
     if (el.classList.contains('leaving')) return;
     el.classList.add('leaving');
-    setTimeout(() => el.remove(), reduce.matches ? 0 : 420);
+    setTimeout(() => { el.remove(); onClose?.(); }, reduce.matches ? 0 : 420);
   };
   el.addEventListener('pointerdown', close);
   setTimeout(close, 1500);

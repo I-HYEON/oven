@@ -191,10 +191,11 @@ document.addEventListener('pointerdown', () => { const s = app.data.settings.sou
 // ---------- 안내: 온보딩 · 입장 인사 · 코치마크 ----------
 let onboarding = false;
 const guideReady = () => !onboarding && app.data.flags.onboarded;
-function welcome() {
+/** @param {() => void} [then] */
+function welcome(then) {
   showWelcome(theme().id, async () => {
     if (app.data.settings.sound.effects && await sound.tryResume()) sound.doorBell();
-  });
+  }, then);
 }
 function startOnboarding() {
   onboarding = true;
@@ -202,7 +203,6 @@ function startOnboarding() {
   openOnboarding(theme(), () => {
     onboarding = false;
     app.dispatch({ type: 'flag', name: 'onboarded' });
-    welcome();
   });
 }
 // 같은 빵을 다시 누르면 새 반죽: 처음 빵을 고른 직후 알려 준다
@@ -240,10 +240,9 @@ document.body.dataset.page = 'oven';
 applyLook();
 frame();
 setInterval(frame, 250);
-// 처음 온 사람(기록도 굽는 중인 것도 없음)은 온보딩부터. 그 밖에는 앱을 열 때마다 빵집 문 종으로 인사한다 (굽는 중이면 바로 오븐)
+// 앱을 열 때마다 먼저 빵집 문 종으로 인사하고 (굽는 중이면 바로 오븐), 처음 온 사람(기록도 굽는 중인 것도 없음)은 이어서 온보딩
 if (!app.data.flags.onboarded && (app.data.bakes.length || app.data.session)) app.dispatch({ type: 'flag', name: 'onboarded' });
-if (!app.data.flags.onboarded) startOnboarding();
-else if (!isActive(app.data.session)) welcome();
+if (!isActive(app.data.session)) welcome(() => { if (!app.data.flags.onboarded) startOnboarding(); });
 
 // ---------- 홈 화면 앱: 인터넷 없이도 열리게 ----------
 registerSW();

@@ -748,3 +748,6 @@ html[data-theme="modern"] #oven { filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 
   .onb-slide.on .onb-art > *, .onb-slide.on .onb-copy, .onb-slide.on .onb-loaf, .onb-slide.on .onb-steam path,
   .onb-slide.on .onb-bread, .welcome-swing, .welcome-text, .welcome-ring { animation: none; }
 }
+
+/* 온보딩: 포커스 테두리 없이 (붉은 기본 테두리가 버튼을 감싸 보이지 않게) */
+.onb:focus, .onb button:focus-visible { outline: none; }
