@@ -16,8 +16,6 @@ export function defaults(env = {}) {
       coolMinutes: {}, // 바꾼 식히는 시간만
       door: 'normal',
       sound: { effects: true, ambience: true },
-      showTime: true,
-      notify: false,
       saver: false,    // 절전 모드: 굽는 동안 화면을 켜 두고, 손대지 않으면 어둡게
       lastType: 'croissant',
       batch: false,
@@ -67,7 +65,8 @@ function overrides(saved, field) {
 function tidy(data) {
   const s = data.settings;
   const theme = s.theme === 'ember' ? 'modern' : s.theme;
-  return { ...data, settings: { ...s, theme: TONES.includes(theme) ? theme : 'line', minutes: overrides(s.minutes, 'minutes'), coolMinutes: overrides(s.coolMinutes, 'cool') } };
+  const { showTime, notify, ...rest } = /** @type {any} */ (s); // 없앤 설정 (남은 시간은 늘 보이고, 알림은 띄우지 않는다)
+  return { ...data, settings: { ...rest, theme: TONES.includes(theme) ? theme : 'line', minutes: overrides(s.minutes, 'minutes'), coolMinutes: overrides(s.coolMinutes, 'cool') } };
 }
 
 export function load(env) {

@@ -70,8 +70,6 @@
  * @property {Partial<Record<BreadType, number>>} coolMinutes  사용자가 바꾼 식히는 시간만 (coolOf로 읽는다)
  * @property {DoorMode} door
  * @property {{ effects: boolean, ambience: boolean }} sound
- * @property {boolean} showTime
- * @property {boolean} notify
  * @property {boolean} saver  절전 모드: 굽는 동안 화면 켜 두기 + 손대지 않으면 절전 화면
  * @property {BreadType} lastType
  * @property {boolean} batch  한 판에 여러 개 굽기 (켠 사람만)
@@ -113,7 +111,6 @@
  * 상태 변경의 부수 효과. 리듀서는 이름만 남기고, 실행은 main.js가 한다.
  * @typedef {{ kind: 'sound', name: 'ding'|'thud'|'chime'|'dial'|'tick'|'coin' }
  *   | { kind: 'toast', key: string, ms?: number }
- *   | { kind: 'notify', title: string, body: string }
  *   | { kind: 'baked', record: Bake }
  * } Effect
  */

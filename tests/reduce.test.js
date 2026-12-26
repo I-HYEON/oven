@@ -38,7 +38,7 @@ test('굽기 → 완성: 기록이 남고 완성 화면(done)에서 멈춘다', 
   assert.deepEqual(kinds(effects), ['sound:tick', 'sound:dial', 'baked', 'sound:ding']);
 });
 
-test('(식히기를 켰을 때) 식히기가 끝나면 세션이 비고 알림·토스트가 나간다', () => {
+test('(식히기를 켰을 때) 식히기가 끝나면 세션이 비고 토스트가 나간다', () => {
   const t0 = 2_000_000;
   let { data } = run(fresh(), [
     [{ type: 'bake', seed: 1 }, t0],
@@ -48,7 +48,7 @@ test('(식히기를 켰을 때) 식히기가 끝나면 세션이 비고 알림·
   data = { ...data, session: startCooling(data.session, t0 + 3000 + 25 * MIN) };
   const r = reduce(data, { type: 'tick' }, t0 + 3000 + 31 * MIN);
   assert.equal(r.data.session, null);
-  assert.deepEqual(kinds(r.effects), ['sound:chime', 'notify', 'toast']);
+  assert.deepEqual(kinds(r.effects), ['sound:chime', 'toast']);
 });
 
 test('효과음을 끄면 소리 효과가 나오지 않는다', () => {

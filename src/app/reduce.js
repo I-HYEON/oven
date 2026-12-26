@@ -164,7 +164,6 @@ function settle(prev, data, now, effects, fx) {
   } else if (s.phase === 'cooled') {
     data = { ...data, session: null };
     fx('chime');
-    effects.push({ kind: 'notify', title: 'notify.cooled', body: 'notify.cooledBody' });
     effects.push({ kind: 'toast', key: 'cool.done' });
   }
   return data;

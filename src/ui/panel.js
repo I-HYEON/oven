@@ -89,8 +89,7 @@ export function createPanel(el, app, oven, theme) {
       return `
         <div class="view view-bake">
           ${s.label ? `<p class="task">${esc(s.label)}</p>` : ''}
-          <div class="clock ${st.showTime ? '' : 'is-hidden'}" data-clock></div>
-          ${st.showTime ? '' : `<p class="headline">${t('bread.' + s.type)}</p>`}
+          <div class="clock" data-clock></div>
           <p class="caption" data-caption aria-live="polite"></p>
           <div class="actions" data-actions>${bakeActions()}</div>
         </div>`;

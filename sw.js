@@ -80,14 +80,3 @@ self.addEventListener('fetch', (e) => {
     }
   })());
 });
-
-// 알림을 누르면 열려 있는 oven으로 돌아오고, 없으면 새로 연다
-self.addEventListener('notificationclick', (e) => {
-  e.notification.close();
-  e.waitUntil((async () => {
-    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    const open = all.find((c) => new URL(c.url).pathname.startsWith(new URL(self.registration.scope).pathname));
-    if (open) return open.focus();
-    return self.clients.openWindow(self.registration.scope);
-  })());
-});

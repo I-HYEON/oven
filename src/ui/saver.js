@@ -92,7 +92,7 @@ export function createSaver(app, ui) {
       const sec = Math.floor(now / 1000);
       if (sec === shownSec) return; // 1초에 한 번만 고친다
       shownSec = sec;
-      time.textContent = settings.showTime ? fmtClock(remainingMs(session)) : '';
+      time.textContent = fmtClock(remainingMs(session));
       const d = driftAt(now);
       inner.style.transform = `translate(${d.x}px, ${d.y}px)`;
       if (now - lastInput > IDLE_MS + 6e3) hint.textContent = ''; // 안내는 처음 몇 초만

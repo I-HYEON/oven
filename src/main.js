@@ -1,6 +1,6 @@
 // oven — 시작점. 부품을 만들고 잇기만 한다.
 //   상태 변경 규칙 → app/reduce.js     오븐 그림 → ui/oven-view.js
-//   하단 패널     → ui/panel.js         탭 제목·토스트·알림 → ui/chrome.js
+//   하단 패널     → ui/panel.js         탭 제목·토스트 → ui/chrome.js
 //   시트          → ui/sheets.js
 
 import * as store from './store.js';
@@ -12,8 +12,7 @@ import { isBaking } from './bake/session.js';
 import { icons } from './ui/icons.js';
 import { createOvenView } from './ui/oven-view.js';
 import { createPanel } from './ui/panel.js';
-import { updateTab, toast, notify, askNotify, scheduleDoorNotices, clearDoorNotices } from './ui/chrome.js';
-import { doorRule } from './app/reduce.js';
+import { updateTab, toast } from './ui/chrome.js';
 import { openShelf, openSettings, refreshSheet } from './ui/sheets.js';
 import { createShopView } from './ui/shop-view.js';
 import { registerSW, onInstallChange } from './pwa.js';
@@ -35,7 +34,6 @@ const app = createApp({
   onEffect(e) {
     if (e.kind === 'sound') { sound.unlock(); sound[e.name](); }
     else if (e.kind === 'toast') toast(t(e.key), e.ms);
-    else if (e.kind === 'notify') { if (app.data.settings.notify) notify(t(e.title), t(e.body)); }
     else if (e.kind === 'baked') { if (!e.record.fate) shelfBtn.classList.add('has-new'); }
   },
 });
@@ -164,9 +162,7 @@ document.addEventListener('visibilitychange', () => {
     if (page === 'shop') shop.hide();
     app.dispatch({ type: 'leave' });
     sound.setHum(false);
-    if (app.data.session?.phase === 'door' && app.data.settings.notify) scheduleDoorNotices(doorRule(app.data));
   } else {
-    clearDoorNotices();
     app.dispatch({ type: 'back' });
     if (page === 'shop') shop.show();
   }
@@ -180,7 +176,6 @@ const sheetCtx = {
   env,
   theme,
   toast,
-  askNotify,
   set: app.set,
   dispatch: app.dispatch,
   importData(data) { app.dispatch({ type: 'replace', data: { ...data, session: null } }); },

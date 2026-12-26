@@ -16,7 +16,6 @@ import { installState, promptInstall } from '../pwa.js';
  * @property {{ lang: string }} env
  * @property {() => any} theme
  * @property {(msg: string, ms?: number, action?: { label: string, run: () => void }) => void} toast
- * @property {() => Promise<boolean>} askNotify
  * @property {(path: string, value: unknown) => void} set
  * @property {(action: import('../types.js').Action) => void} dispatch
  * @property {(data: import('../types.js').Data) => void} importData
@@ -400,7 +399,6 @@ const resetLink = (/** @type {'minutes'|'coolMinutes'} */ name, s) => Object.key
 
 /** @param {SheetCtx} app */
 export function openSettings(app) {
-  let notifyNote = '';
   let langOpen = false; // 언어 목록 펼침
   let howOpen = false;  // 홈 화면에 추가: 방법 안내 펼침
   return openSheet({
@@ -460,12 +458,6 @@ export function openSettings(app) {
           <label class="row"><span>${t('s.ambience')}</span>${sw('ambience', s.sound.ambience, t('s.ambience'))}</label>
         </div>
 
-        <h3 class="group-title">${t('s.display')}</h3>
-        <div class="group">
-          <label class="row"><span>${t('s.showTime')}</span>${sw('showTime', s.showTime, t('s.showTime'))}</label>
-          <label class="row"><span>${t('s.notify')}</span>${sw('notify', s.notify, t('s.notify'))}</label>
-        </div>
-        <p class="note">${notifyNote || t('s.notify.d')}</p>
 ${installGroup(howOpen)}
 
         <h3 class="group-title">${t('s.data')}</h3>
@@ -540,13 +532,6 @@ ${installGroup(howOpen)}
         const el = e.target;
         if (el.dataset.sw) {
           const name = el.dataset.sw;
-          if (name === 'notify' && el.checked) {
-            const ok = await app.askNotify();
-            notifyNote = ok ? '' : t('s.notifyBlocked');
-            app.set('notify', ok);
-            sheet.refresh();
-            return;
-          }
           app.set(name === 'effects' || name === 'ambience' ? `sound.${name}` : name, el.checked);
         }
         if (el.dataset.file !== undefined && el.files?.[0]) {
