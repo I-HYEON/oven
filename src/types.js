@@ -70,7 +70,6 @@
  * @property {Partial<Record<BreadType, number>>} coolMinutes  사용자가 바꾼 식히는 시간만 (coolOf로 읽는다)
  * @property {DoorMode} door
  * @property {{ effects: boolean, ambience: boolean }} sound
- * @property {boolean} saver  절전 모드: 굽는 동안 화면 켜 두기 + 손대지 않으면 절전 화면
  * @property {BreadType} lastType
  * @property {boolean} batch  한 판에 여러 개 굽기 (켠 사람만)
  * @property {Record<BreadType, number>} counts  종류별로 지난번에 올린 반죽 수

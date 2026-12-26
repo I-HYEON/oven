@@ -40,8 +40,8 @@ const app = createApp({
 
 const theme = () => THEMES[app.data.settings.theme] || THEMES.line;
 const oven = createOvenView($('#oven'), app, theme);
-const panel = createPanel($('#panel'), app, oven, theme);
 const saver = createSaver(app, { toast });
+const panel = createPanel($('#panel'), app, oven, theme, saver);
 
 // ---------- 두 화면: 오븐 ↔ 나만의 베이커리 ----------
 // 위쪽 점 두 개로, 또는 화면을 옆으로 밀어서 오간다. 가게에 있어도 탭은 보이는 중이라 굽기는 이어진다

@@ -35,8 +35,9 @@ const CONFIRM_MS = 5000;
  * @param {ReturnType<typeof import('../app/app.js').createApp>} app
  * @param {ReturnType<typeof import('./oven-view.js').createOvenView>} oven
  * @param {() => any} theme
+ * @param {ReturnType<typeof import('./saver.js').createSaver>} saver
  */
-export function createPanel(el, app, oven, theme) {
+export function createPanel(el, app, oven, theme, saver) {
   /** @type {PanelView|null} */
   let view = null;
   let label = '';       // 고르는 동안 입력해 둔 할 일
@@ -91,6 +92,7 @@ export function createPanel(el, app, oven, theme) {
           ${s.label ? `<p class="task">${esc(s.label)}</p>` : ''}
           <div class="clock" data-clock></div>
           <p class="caption" data-caption aria-live="polite"></p>
+          ${saver.supported() ? '<button class="quiet saver-btn" type="button" data-act="saver" data-saver></button>' : ''}
           <div class="actions" data-actions>${bakeActions()}</div>
         </div>`;
     }
@@ -162,6 +164,16 @@ export function createPanel(el, app, oven, theme) {
     /** @type {HTMLElement|null} */ (el.querySelector(`[data-act="${d > 0 ? 'more' : 'less'}"]:not([disabled])`) || el.querySelector('.dough-btn:not([disabled])'))?.focus({ preventScroll: true });
   }
 
+  // 절전 모드 버튼: 평소엔 "절전 모드", 누르면 "5초 뒤 절전 모드로 구워요 · 취소"로 센다
+  function drawSaver(now) {
+    const btn = el.querySelector('[data-saver]');
+    if (!btn) return;
+    const st = saver.state(now);
+    const text = st.soon ? t('saver.soon', { n: st.sec }) : t('saver.button');
+    if (btn.textContent !== text) btn.textContent = text;
+    btn.classList.toggle('soon', st.soon);
+  }
+
   function bake() {
     const type = app.data.settings.lastType;
     app.dispatch({ type: 'bake', seed: oven.seedFor(type), label, count: app.data.settings.batch ? doughNow() : 1 });
@@ -194,6 +206,7 @@ export function createPanel(el, app, oven, theme) {
     else if (act === 'keep') setConfirming(false);
     else if (act === 'takeOutNow') { setConfirming(false); app.dispatch({ type: 'takeOut' }); }
     else if (act === 'next') next();
+    else if (act === 'saver') { saver.toggle(); drawSaver(Date.now()); }
     else if (act === 'less') changeDough(-1);
     else if (act === 'more') changeDough(1);
     else if (act === 'clear') app.dispatch({ type: 'clear' });
@@ -252,6 +265,7 @@ export function createPanel(el, app, oven, theme) {
       const clock = el.querySelector('[data-clock]');
       if (view === 'baking') {
         if (clock) clock.textContent = fmtClock(S.remainingMs(s));
+        drawSaver(now);
         const cap = el.querySelector('[data-caption]');
         const text = stageText(s);
         if (cap && cap.textContent !== text) cap.textContent = text;

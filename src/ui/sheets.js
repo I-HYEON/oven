@@ -440,12 +440,6 @@ export function openSettings(app) {
         </div>
         <p class="note">${t('door.' + s.door + '.d')}</p>
 
-        <h3 class="group-title">${t('s.saver')}</h3>
-        <div class="group">
-          <label class="row"><span>${t('s.saver.row')}</span>${sw('saver', s.saver, t('s.saver.row'))}</label>
-        </div>
-        <p class="note">${t('s.saver.d')}${'wakeLock' in navigator ? '' : ' ' + t('s.saver.unsupported')}</p>
-
         <h3 class="group-title">${t('s.bakery')}</h3>
         <div class="group">
           <label class="row"><span>${t('s.batch')}</span>${sw('batch', s.batch, t('s.batch'))}</label>

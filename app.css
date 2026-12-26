@@ -604,6 +604,7 @@ html[data-theme="modern"] #oven { filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 
 .saver-in { display: flex; flex-direction: column; align-items: center; gap: 14px; transition: transform 2s ease; }
 .saver-glow { width: 46px; height: 30px; border-radius: 9px; background: radial-gradient(ellipse at 50% 62%, #8a4a1c 0%, #3a1c0a 70%, #1a0c05 100%); box-shadow: 0 0 24px 4px rgba(150, 70, 20, .18); animation: saver-breathe 6s ease-in-out infinite; }
 .saver-time { font: 300 30px/1 ui-rounded, system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .04em; color: #6d5c4e; min-height: 1em; }
+.saver-baking { font-size: 14px; color: #5e4f43; letter-spacing: .02em; }
 .saver-hint { font-size: 12px; color: #4a3f36; min-height: 1em; }
 @keyframes saver-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes saver-breathe { 50% { opacity: .65; } }
@@ -613,3 +614,7 @@ html[data-theme="modern"] #oven { filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 
 .install-steps { margin: 0; padding: 4px 16px 12px 36px; font-size: 14px; line-height: 1.6; color: var(--sub); box-shadow: inset 0 1px 0 var(--hair); }
 .install-steps li { padding: 4px 0; }
 .install-steps svg { display: inline-block; vertical-align: -3px; margin: 0 1px; color: var(--ink); }
+
+/* 굽기 화면의 절전 모드 버튼: 꺼내기 위. 세는 동안은 조금 또렷하게 */
+.saver-btn { margin-top: 2px; }
+.saver-btn.soon { color: var(--ink); font-variant-numeric: tabular-nums; }

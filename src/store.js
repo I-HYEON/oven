@@ -16,7 +16,6 @@ export function defaults(env = {}) {
       coolMinutes: {}, // 바꾼 식히는 시간만
       door: 'normal',
       sound: { effects: true, ambience: true },
-      saver: false,    // 절전 모드: 굽는 동안 화면을 켜 두고, 손대지 않으면 어둡게
       lastType: 'croissant',
       batch: false,
       counts: { cookie: 1, croissant: 1, baguette: 1, boule: 1 },
@@ -65,7 +64,8 @@ function overrides(saved, field) {
 function tidy(data) {
   const s = data.settings;
   const theme = s.theme === 'ember' ? 'modern' : s.theme;
-  const { showTime, notify, ...rest } = /** @type {any} */ (s); // 없앤 설정 (남은 시간은 늘 보이고, 알림은 띄우지 않는다)
+  // 없앤 설정: 남은 시간은 늘 보이고, 알림은 띄우지 않고, 절전 모드는 굽기 화면에서 그때그때 켠다
+  const { showTime, notify, saver, ...rest } = /** @type {any} */ (s);
   return { ...data, settings: { ...rest, theme: TONES.includes(theme) ? theme : 'line', minutes: overrides(s.minutes, 'minutes'), coolMinutes: overrides(s.coolMinutes, 'cool') } };
 }
 
