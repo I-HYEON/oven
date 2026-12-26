@@ -781,3 +781,16 @@ html[data-theme="modern"] #oven { filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 
 .inapp.in .inapp-point { opacity: 1; animation: inapp-nudge 1.4s ease-in-out .5s infinite; }
 @keyframes inapp-nudge { 50% { transform: translate(4px, -4px); } }
 @media (prefers-reduced-motion: reduce) { .inapp-card { transition: none; } .inapp.in .inapp-point { animation: none; } }
+
+/* 홈 화면 설치 권유 카드 (앱 안 브라우저 안내 카드와 같은 틀) */
+.install-art { padding: 4px 0 2px; }
+.install-phone {
+  display: grid; grid-template-columns: repeat(3, 22px); gap: 8px; padding: 18px 12px 22px;
+  border: 2.4px solid var(--ink); border-radius: 18px; background: var(--surface);
+}
+.install-phone i { width: 22px; height: 22px; border-radius: 6px; background: var(--ink); opacity: .14; }
+.install-phone img { width: 22px; height: 22px; border-radius: 6px; box-shadow: 0 0 0 3px var(--glow); animation: install-pop 1.6s ease-in-out .4s infinite; }
+@keyframes install-pop { 50% { transform: scale(1.12); } }
+.install-steps { margin: 12px 0 0; padding: 12px 14px 12px 32px; border-radius: 14px; background: var(--surface); text-align: left; font-size: 14px; line-height: 1.7; }
+.install-steps svg { width: 1.15em; height: 1.15em; vertical-align: -.22em; }
+@media (prefers-reduced-motion: reduce) { .install-phone img { animation: none; } }

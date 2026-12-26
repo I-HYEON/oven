@@ -269,4 +269,7 @@ export default {
   'share.text': '集中しているあいだパンが焼けるタイマー、oven',
   'share.copied': 'リンクをコピーしました',
   'share.fail': 'リンクをコピーできませんでした',
+  'inst.t': 'ホーム画面に置くと便利です',
+  'inst.d': 'アプリのようにすぐ開けて、記録も長く残ります。',
+  'inst.later': 'あとで',
 };

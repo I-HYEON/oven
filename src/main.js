@@ -15,7 +15,8 @@ import { createPanel } from './ui/panel.js';
 import { updateTab, toast } from './ui/chrome.js';
 import { openShelf, openSettings, refreshSheet } from './ui/sheets.js';
 import { createShopView } from './ui/shop-view.js';
-import { registerSW, onInstallChange } from './pwa.js';
+import { registerSW, onInstallChange, offerInstall, installState, isMobile } from './pwa.js';
+import { showInstallSheet } from './ui/install-sheet.js';
 import { createSaver } from './ui/saver.js';
 import { openOnboarding, showWelcome, showCoach, hideCoach } from './ui/guide.js';
 import { currentInApp, showInAppSheet } from './ui/inapp.js';
@@ -269,7 +270,13 @@ setInterval(frame, 250);
 // 앱을 열 때마다 먼저 빵집 문 종으로 인사하고 (굽는 중이면 바로 오븐), 처음 온 사람(기록도 굽는 중인 것도 없음)은 이어서 온보딩
 if (!app.data.flags.onboarded && (app.data.bakes.length || app.data.session)) app.dispatch({ type: 'flag', name: 'onboarded' });
 // 앱 안 브라우저면 인사와 온보딩 사이에 바깥 브라우저 안내
-const afterWelcome = () => inAppNotice(() => { if (!app.data.flags.onboarded) startOnboarding(); });
+// 써 본 사람이 휴대폰 브라우저로 다시 오면 홈 화면 설치를 한 번 권한다 (지난번까지 구운 빵이 있어야: 첫 방문엔 권하지 않는다)
+const usedBefore = app.data.bakes.length > 0;
+function installNotice() {
+  if (isActive(app.data.session) || !offerInstall({ kind: installState(), mobile: isMobile(), inApp: !!currentInApp(), dismissed: app.data.flags.installDismissed, used: usedBefore })) return;
+  showInstallSheet({ toast, onClose: () => app.dispatch({ type: 'flag', name: 'installDismissed' }) });
+}
+const afterWelcome = () => inAppNotice(() => { if (!app.data.flags.onboarded) startOnboarding(); else installNotice(); });
 if (!isActive(app.data.session)) welcome(afterWelcome);
 else afterWelcome();
 

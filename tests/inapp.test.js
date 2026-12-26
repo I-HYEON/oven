@@ -22,3 +22,14 @@ test('바깥 브라우저 열기: 안드로이드는 크롬, 카톡은 어느 �
   assert.match(String(outsideUrl(/** @type {any} */ (detectInApp(KAKAO)), url)), /^kakaotalk:\/\/web\/openExternal\?url=https%3A%2F%2Foven\.example/);
   assert.equal(outsideUrl(/** @type {any} */ (detectInApp(IG_IOS)), url), null);
 });
+
+test('홈 화면 설치 권유: 써 본 사람이 휴대폰 진짜 브라우저로 왔을 때만', async () => {
+  const { offerInstall } = await import('../src/pwa.js');
+  const base = { kind: /** @type {const} */ ('ios'), mobile: true, inApp: false, dismissed: false, used: true };
+  assert.equal(offerInstall(base), true);
+  assert.equal(offerInstall({ ...base, used: false }), false, '첫 방문');
+  assert.equal(offerInstall({ ...base, kind: 'installed' }), false, '홈 화면 앱');
+  assert.equal(offerInstall({ ...base, inApp: true }), false, '앱 안 브라우저');
+  assert.equal(offerInstall({ ...base, dismissed: true }), false, '다음에 할게요');
+  assert.equal(offerInstall({ ...base, mobile: false }), false, '컴퓨터');
+});

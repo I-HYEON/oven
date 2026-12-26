@@ -63,3 +63,17 @@ export async function promptInstall() {
 
 /** 설치 방법이 바뀌면 (설치 창을 띄울 수 있게 됨, 설치됨) 알린다 @param {() => void} f */
 export function onInstallChange(f) { listeners.add(f); }
+
+// ---------- 홈 화면 설치 권유 카드 ----------
+// 써 본 적 있는 사람(지난번까지 구운 빵이 있음)이 휴대폰의 진짜 브라우저로 다시 왔을 때 한 번.
+// 홈 화면 앱으로 열었거나, 앱 안 브라우저거나, "다음에 할게요"를 눌렀으면 안 띄운다.
+// (설치해 두고 브라우저 탭으로 연 경우는 브라우저가 알려 주지 않아서 가릴 수 없다. 그래서 한 번 닫으면 끝)
+
+/**
+ * @param {{ kind: InstallKind, mobile: boolean, inApp: boolean, dismissed: boolean, used: boolean }} env
+ */
+export const offerInstall = ({ kind, mobile, inApp, dismissed, used }) =>
+  used && mobile && !inApp && !dismissed && kind !== 'installed';
+
+/** 휴대폰·태블릿 */
+export const isMobile = () => isIOS() || /Android/i.test(navigator.userAgent);

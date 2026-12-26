@@ -269,4 +269,7 @@ export default {
   'share.text': '집중하는 동안 빵이 구워지는 타이머, oven',
   'share.copied': '링크를 복사했어요',
   'share.fail': '링크를 복사하지 못했어요',
+  'inst.t': '홈 화면에 두면 더 편해요',
+  'inst.d': '앱처럼 바로 열리고, 기록도 더 오래 남아요.',
+  'inst.later': '다음에 할게요',
 };

@@ -269,4 +269,7 @@ export default {
   'share.text': '专注时会烤面包的计时器 oven',
   'share.copied': '已复制链接',
   'share.fail': '没能复制链接',
+  'inst.t': '放到主屏幕更方便',
+  'inst.d': '像应用一样直接打开，记录也能保存得更久。',
+  'inst.later': '以后再说',
 };

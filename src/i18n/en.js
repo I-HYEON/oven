@@ -269,4 +269,7 @@ export default {
   'share.text': 'oven, a focus timer that bakes bread while you work',
   'share.copied': 'Link copied',
   'share.fail': "Couldn't copy the link",
+  'inst.t': 'Keep oven on your home screen',
+  'inst.d': 'It opens like an app, and your records last longer.',
+  'inst.later': 'Maybe later',
 };
