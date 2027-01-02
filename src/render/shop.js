@@ -174,7 +174,7 @@ function menuBoard(x, y, w, h, items, M, u, ink) {
   const modern = !!M, f = (n) => n.toFixed(1);
   const color = modern ? '#efe4d2' : ink, size = 12;
   const text = items.map((it, i) => {
-    const ry = y + 56 + i * 24, pw = priceW(it.price, 11);
+    const ry = y + 65 + i * 22, pw = priceW(it.price, 11);
     const fs = Math.min(size, (w - 28 - pw - 5) / nameEm(it.name));
     const from = x + 14 + nameEm(it.name) * fs + 6, to = x + w - 14 - pw - 5;
     return `<text x="${f(x + 14)}" y="${f(ry)}" font-size="${f(fs)}" font-family="var(--font-sans)" fill="${color}">${it.name}</text>
@@ -182,7 +182,7 @@ function menuBoard(x, y, w, h, items, M, u, ink) {
       ${priceTag(x + w - 14 - pw, ry, it.price, 11, modern, ink, color)}`;
   }).join('');
   const rows = items.length ? '' : [0, 1, 2, 3].map((i) => {
-    const ry = y + 52 + i * 22, w1 = [0.42, 0.5, 0.36, 0.46][i] * (w - 28);
+    const ry = y + 61 + i * 22, w1 = [0.42, 0.5, 0.36, 0.46][i] * (w - 28);
     return modern
       ? `<path d="M${f(x + 14)} ${ry} h${f(w1)}" stroke="#efe4d2" stroke-width="2" stroke-linecap="round" opacity=".55"/>
          <path d="M${f(x + 20 + w1)} ${ry} H${f(x + w - 30)}" stroke="#efe4d2" stroke-width="1" stroke-dasharray="1 4" opacity=".35"/>
@@ -190,11 +190,13 @@ function menuBoard(x, y, w, h, items, M, u, ink) {
       : `<path d="M${f(x + 14)} ${ry} h${f(w1)}" stroke-width="1.2"/><path d="M${f(x + 20 + w1)} ${ry} H${f(x + w - 30)}" stroke-width=".7" stroke-dasharray="1 4" opacity=".5"/>
          <circle cx="${f(x + w - 20)}" cy="${ry}" r="3" stroke-width="1"/>`;
   }).join('');
-  if (M) return `<g class="menu">${M.menu(x, y, w, h, rows)}${text}</g>`;
+  // 제목은 로고와 같은 글씨체로 (선 톤은 문의 open 팻말도 같다), 어느 언어에서나 영어로 둔다. 아래 짧은 구분선은 톤마다 그린다
+  const title = `<text x="${f(x + w / 2)}" y="${f(y + 31)}" text-anchor="middle" font-size="19" font-family="var(--font-serif)" font-style="italic" fill="${color}">menu</text>`;
+  if (M) return `<g class="menu">${M.menu(x, y, w, h, rows)}${title}${text}</g>`;
   return `<g class="menu"><g class="decor" filter="url(#${u}-wob)" stroke="${ink}" fill="none" stroke-linecap="round">
        <rect x="${f(x)}" y="${y}" width="${f(w)}" height="${h}" rx="4" fill="#fbf7ef" stroke-width="1.6"/>
-       <path d="M${f(x + 14)} ${y + 24} q${f(w / 4 - 7)} -8 ${f(w / 2 - 14)} 0 t${f(w / 2 - 14)} 0" stroke-width="1.6"/>
-       ${rows}</g>${text}</g>`;
+       <path d="M${f(x + w / 2 - 16)} ${y + 42} h32" stroke-width="1.1" opacity=".55"/>
+       ${rows}</g>${title}${text}</g>`;
 }
 
 /** 메뉴판만 크게 볼 때의 viewBox (나무 틀과 그림자까지) */

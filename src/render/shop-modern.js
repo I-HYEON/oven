@@ -221,7 +221,7 @@ export function modernRoom(k) {
     <rect x="${f(x - 5)}" y="${y - 5}" width="${f(w + 10)}" height="${h + 10}" rx="2" fill="url(#${u}-mash)"/>
     <rect x="${f(x)}" y="${y}" width="${f(w)}" height="${h}" fill="${C.black}"/>
     <g stroke="#fff" stroke-opacity=".04">${Array.from({ length: Math.floor(h / 6) }, (_, i) => `<path d="M${f(x)} ${y + 3 + i * 6} h${f(w)}"/>`).join('')}</g>
-    <path d="M${f(x + 14)} ${y + 24} q${f(w / 4 - 7)} -8 ${f(w / 2 - 14)} 0 t${f(w / 2 - 14)} 0" fill="none" stroke="#efe4d2" stroke-width="2.4" stroke-linecap="round" opacity=".65"/>
+    <path d="M${f(x + w / 2 - 16)} ${y + 42} h32" fill="none" stroke="#efe4d2" stroke-width="1.1" stroke-linecap="round" opacity=".55"/>
     ${rows}</g>`;
   /** @param {number} x @param {number} y @param {number} w */
   const shelf = (x, y, w) => {
