@@ -99,6 +99,9 @@ const LOCKS = 'M-33 3 C-37 18 -38 40 -41 66 Q-36 73 -30 68 Q-29 46 -27 26 C-26 1
 const EAR = (/** @type {any} */ t) => (t.style === 8 ? { x: 30.5, r: 5.6 } : { x: 29, r: 5 });
 const EAR_IN = 'M-31.5 1.5 q-2.5 2.5 0 5 M31.5 1.5 q2.5 2.5 0 5';
 const LOCK_LINES = 'M-34 20 q-2 20 -4 42 M34 20 q2 20 4 42';
+// 전신은 몸통이 좁으니 긴 머리의 끝도 퍼지지 않고 곧게 떨어진다
+const LOCKS_S = 'M-33 3 C-36 18 -35 40 -35 66 Q-31 73 -25 68 Q-25 46 -26 26 C-26 16 -26 8 -27 3 Z M33 3 C36 18 35 40 35 66 Q31 73 25 68 Q25 46 26 26 C26 16 26 8 27 3 Z';
+const LOCK_LINES_S = 'M-32.5 20 q-.5 20 0 42 M32.5 20 q.5 20 0 42';
 const SIDEHAIR = 'M-31 5 C-33 -4 -32 -10 -29 -14 L-22 -14 C-25 -7 -27 -1 -31 5 Z M31 5 C33 -4 32 -10 29 -14 L22 -14 C25 -7 27 -1 31 5 Z';
 
 /** 머리 위쪽(모자·앞머리)과 그 색 */
@@ -119,18 +122,20 @@ const longHair = (/** @type {any} */ t) => t.style === 4 || t.style === 8;
 /** 머리 그릴 때의 모양: 긴 머리의 뒷머리는 몸 뒤에 이미 그렸으니 앞머리만 */
 /** 몸 뒤에 그리는 긴 뒷머리 */
 const backLong = (/** @type {any} */ t) => (t.style === 8 ? BACK_8 : BACK[4]);
+const backLongS = (/** @type {any} */ t) => backLong(t).replace('L41 62 Q0 72 -41 62', 'L34 62 Q0 72 -34 62');
 const headStyle = (/** @type {any} */ t) => (t.style === 4 ? 0 : t.style);
 
 const TORSO = 'M-50 0 C-50 -30 -44 -55 -21 -63 Q0 -68 21 -63 C44 -55 50 -30 50 0 Z';
 const SCARF_B = 'M-25 -65 Q0 -52 25 -65 Q28 -57 21 -52 Q0 -44 -21 -52 Q-28 -57 -25 -65 Z M7 -52 L15 -24 L4 -22 L0 -50 Z';
-// 전신 몸통(외투): 어깨 ±19, 가슴 ±25, 밑단 ±26 (처음: 어깨 ±23, 가슴 ±33, 밑단 ±37). 팔(ARM_S)도 줄어든 만큼 안쪽으로 붙였다
-const COAT_S = 'M-19 -110 Q0 -115 19 -110 C24 -106 26 -96 25 -80 L26 -46 Q0 -42 -26 -46 L-25 -80 C-26 -96 -24 -106 -19 -110 Z';
-// 전신 양팔 (모양은 처음 그대로, 몸통이 좁아진 만큼 9 안쪽으로) 과 손 위치
-const ARM_S = 'M-22 -104 C-32 -94 -34 -78 -32 -62 M22 -104 C32 -94 34 -78 32 -62';
-const HAND_X = 32;
+// 전신 몸통(외투): 어깨 ±15, 가슴 ±19, 밑단 ±20. 머리(반지름 24)보다 좁아야 어깨가 떡 벌어져 보이지 않는다.
+// 팔(ARM_S)·손·앞섶·치마·지팡이도 이 폭에 맞춰져 있으니 몸통을 바꾸면 함께 바꾼다
+const COAT_S = 'M-15 -110 Q0 -115 15 -110 C19 -106 20 -96 19 -80 L20 -46 Q0 -42 -20 -46 L-19 -80 C-20 -96 -19 -106 -15 -110 Z';
+// 전신 양팔 (몸통 옆에 붙여 내린다) 과 손 위치
+const ARM_S = 'M-16 -104 C-25 -94 -27 -78 -25.5 -62 M16 -104 C25 -94 27 -78 25.5 -62';
+const HAND_X = 25.5;
 // 서 있는 손님의 목: 턱 밑에서 옷깃 안으로 (윗부분은 얼굴에, 아랫부분은 옷에 덮인다)
 const NECK_S = 'M-6.5 -132 h13 V-108 h-13 Z';
-const SCARF_S = 'M-18 -112 Q0 -102 18 -112 Q20 -105 15 -101 Q0 -95 -15 -101 Q-20 -105 -18 -112 Z';
+const SCARF_S = 'M-15 -112 Q0 -102 15 -112 Q17 -105 13 -101 Q0 -95 -13 -101 Q-17 -105 -15 -112 Z';
 
 // 어르신 얼굴: 눈가·입가 주름, 눈썹, 할아버지 콧수염, 할머니 돋보기 (머리 가운데 원점)
 function elderMarks(/** @type {any} */ t, /** @type {string} */ ink, /** @type {string} */ hairCol, /** @type {boolean} */ outline) {
@@ -182,15 +187,15 @@ function lineHead(t) {
 const B_OPEN = 'M-14 -64 L0 -60 L14 -64 L5 0 L-5 0 Z';
 const B_VEST = 'M-35 0 C-35 -26 -33 -48 -20 -60 L-12 -64 L0 -30 L12 -64 L20 -60 C33 -48 35 -26 35 0 Z';
 const B_COLLAR = 'M-13 -65 L-4 -55 L0 -61 L4 -55 L13 -65 Q0 -60 -13 -65 Z';
-const S_OPEN = 'M-9 -112 L0 -108 L9 -112 L4 -46 L-4 -46 Z';
-const S_VEST = 'M-17 -108 L-10 -112 L0 -86 L10 -112 L17 -108 C21 -98 23 -80 23 -52 Q0 -48 -23 -52 C-23 -80 -22 -98 -17 -108 Z';
+const S_OPEN = 'M-8 -112 L0 -108 L8 -112 L3.5 -46 L-3.5 -46 Z';
+const S_VEST = 'M-13 -108 L-9 -112 L0 -86 L9 -112 L13 -108 C16 -98 17.5 -80 17.5 -52 Q0 -48 -17.5 -52 C-17.5 -80 -16 -98 -13 -108 Z';
 const S_COLLAR = 'M-10 -113 L-3 -105 L0 -110 L3 -105 L10 -113 Q0 -109 -10 -113 Z';
-// 할머니 긴 치마 (외투 밑단 ±26에 맞춰 좁혔다)
-const SKIRT = 'M-24 -50 L-28 -16 Q0 -11 28 -16 L24 -50 Z';
+// 할머니 긴 치마 (외투 밑단 ±20에 맞춘 폭)
+const SKIRT = 'M-18.5 -50 L-23 -16 Q0 -11 23 -16 L18.5 -50 Z';
 // 교복 주름치마: 무릎 위까지, 주름 세 줄
-const U_SKIRT = 'M-24 -50 L-28 -27 Q0 -23 28 -27 L24 -50 Z';
-const U_PLEATS = 'M-12 -45 L-14 -25.5 M0 -45 V-24.5 M12 -45 L14 -25.5';
-const CANE = 'M48 -2 L42 -58 q-1 -9 -9 -8';
+const U_SKIRT = 'M-18.5 -50 L-23 -27 Q0 -23 23 -27 L18.5 -50 Z';
+const U_PLEATS = 'M-9.5 -45 L-11.5 -25.5 M0 -45 V-24.5 M9.5 -45 L11.5 -25.5';
+const CANE = 'M41.5 -2 L35.5 -58 q-1 -9 -9 -8';
 function elderBust(/** @type {any} */ t, /** @type {(d: string, c: string) => string} */ paint) {
   if (t.elder === 'f') return paint(B_OPEN, t.inner) + paint(B_COLLAR, '#fbf7ef') + paint('M-26 -44 a3.6 3.6 0 1 0 .01 0 Z', t.hat);
   if (t.elder === 'm') return paint(B_VEST, t.inner) + paint(B_COLLAR, '#fbf7ef') + paint('M0 -22 a1.8 1.8 0 1 0 .01 0 Z M0 -10 a1.8 1.8 0 1 0 .01 0 Z', '#3a2c22');
@@ -199,24 +204,24 @@ function elderBust(/** @type {any} */ t, /** @type {(d: string, c: string) => st
 // 교복 앞섶: 재킷 사이로 보이는 셔츠(V), 셔츠 깃, 넥타이, 교표
 const U_SHIRT_B = 'M-15 -64 L0 -34 L15 -64 Z';
 const U_TIE_B = 'M-3.2 -58 L3.2 -58 L5 -36 L0 -30 L-5 -36 Z';
-const U_SHIRT_S = 'M-10 -112 L0 -90 L10 -112 Z';
+const U_SHIRT_S = 'M-9 -112 L0 -90 L9 -112 Z';
 const U_TIE_S = 'M-2.2 -107 L2.2 -107 L3.4 -92 L0 -88 L-3.4 -92 Z';
 function uniformBust(/** @type {any} */ t, /** @type {(d: string, c: string) => string} */ paint) {
   if (t.outfit !== 'uniform') return '';
   return paint(U_SHIRT_B, '#fbf7ef') + paint(B_COLLAR, '#fbf7ef') + paint(U_TIE_B, TIE) + paint('M-30 -40 h9 v6 q-4.5 4 -9 0 Z', BADGE);
 }
 function uniformStand(/** @type {any} */ t, /** @type {(d: string, c: string) => string} */ paint) {
-  return paint(U_SHIRT_S, '#fbf7ef') + paint(S_COLLAR, '#fbf7ef') + paint(U_TIE_S, TIE) + paint('M-15 -96 h5.5 v4 q-2.75 3 -5.5 0 Z', BADGE);
+  return paint(U_SHIRT_S, '#fbf7ef') + paint(S_COLLAR, '#fbf7ef') + paint(U_TIE_S, TIE) + paint('M-13.5 -96 h5.5 v4 q-2.75 3 -5.5 0 Z', BADGE);
 }
 function elderStand(/** @type {any} */ t, /** @type {(d: string, c: string) => string} */ paint) {
-  if (t.elder === 'f') return paint(S_OPEN, t.inner) + paint(S_COLLAR, '#fbf7ef') + paint('M-14 -94 a3 3 0 1 0 .01 0 Z', t.hat);
+  if (t.elder === 'f') return paint(S_OPEN, t.inner) + paint(S_COLLAR, '#fbf7ef') + paint('M-11.5 -94 a3 3 0 1 0 .01 0 Z', t.hat);
   if (t.elder === 'm') return paint(S_VEST, t.inner) + paint(S_COLLAR, '#fbf7ef');
   return '';
 }
 
 /** 선 톤: 어깨 앞으로 흘러내린 머리 */
-const lineLocks = (/** @type {any} */ t, /** @type {number} */ w) => `<path d="${LOCKS}" fill="${hairWash(t)}" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round"/>
-  <path d="${LOCK_LINES}" fill="none" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".38"/>`;
+const lineLocks = (/** @type {any} */ t, /** @type {number} */ w, d = LOCKS, lines = LOCK_LINES) => `<path d="${d}" fill="${hairWash(t)}" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round"/>
+  <path d="${lines}" fill="none" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".38"/>`;
 
 /** 선 톤 손님. u는 그 SVG의 wob 필터 접두 (없으면 손떨림 없이) */
 function linePerson(/** @type {any} */ t, /** @type {'bust'|'stand'} */ pose, /** @type {string} */ u) {
@@ -237,7 +242,7 @@ function linePerson(/** @type {any} */ t, /** @type {'bust'|'stand'} */ pose, /*
     </g>`;
   }
   return `<g ${wob} stroke-linejoin="round">
-    ${longHair(t) ? `<g transform="translate(0 ${hy}) scale(.8)"><path d="${backLong(t)}" fill="${hairWash(t)}" stroke="${INK}" stroke-width="2"/></g>` : ''}
+    ${longHair(t) ? `<g transform="translate(0 ${hy}) scale(.8)"><path d="${backLongS(t)}" fill="${hairWash(t)}" stroke="${INK}" stroke-width="2"/></g>` : ''}
     <path d="M-12 -46 L-11 -6 M12 -46 L11 -6" stroke="${INK}" stroke-width="12.5" stroke-linecap="round"/>
     <path d="M-12 -46 L-11 -6 M12 -46 L11 -6" stroke="${wash(t.tights ?? t.pants, t.tights ? 0.25 : 0.45)}" stroke-width="9.5" stroke-linecap="round"/>
     <ellipse cx="-13" cy="-3" rx="9" ry="4.6" fill="${INK}"/><ellipse cx="13" cy="-3" rx="9" ry="4.6" fill="${INK}"/>
@@ -251,7 +256,7 @@ function linePerson(/** @type {any} */ t, /** @type {'bust'|'stand'} */ pose, /*
     <path d="${COAT_S}" fill="${top}" stroke="${INK}" stroke-width="1.7"/>
     ${t.elder ? elderStand(t, paint) : t.outfit === 'uniform' ? uniformStand(t, paint) : `<path d="M0 -108 V-44 M-4 -92 h.1 M-4 -78 h.1 M-4 -64 h.1" fill="none" stroke="${INK}" stroke-width="1.1" stroke-linecap="round" opacity=".7"/>`}
     ${t.acc === 2 ? `<path d="${SCARF_S}" fill="${wash(t.hat, 0.4)}" stroke="${INK}" stroke-width="1.4"/>` : ''}
-    ${t.style === 8 ? `<g transform="translate(0 ${hy}) scale(.8)">${lineLocks(t, 2)}</g>` : ''}
+    ${t.style === 8 ? `<g transform="translate(0 ${hy}) scale(.8)">${lineLocks(t, 2, LOCKS_S, LOCK_LINES_S)}</g>` : ''}
     <g transform="translate(0 ${hy}) scale(.8)">${lineHead({ ...t, style: headStyle(t) })}</g>
   </g>`;
 }
@@ -312,9 +317,10 @@ function modernPerson(/** @type {any} */ t, /** @type {'bust'|'stand'} */ pose, 
   };
 
   // 어깨 앞으로 흘러내린 머리: 몸 위에 떨어지는 옅은 그림자 + 머리칼 + 바깥쪽 윤기
-  const locks = `<path d="${LOCKS}" fill="#000" opacity=".2" filter="url(#${id}-s3)" transform="translate(2 3)"/>
-    <path d="${LOCKS}" fill="${col.hair}"/>
-    <path d="${LOCK_LINES}" fill="none" stroke="#fff" stroke-width="2" opacity=".16" stroke-linecap="round" filter="url(#${id}-s1)"/>`;
+  const [lockD, lockLines] = pose === 'stand' ? [LOCKS_S, LOCK_LINES_S] : [LOCKS, LOCK_LINES];
+  const locks = `<path d="${lockD}" fill="#000" opacity=".2" filter="url(#${id}-s3)" transform="translate(2 3)"/>
+    <path d="${lockD}" fill="${col.hair}"/>
+    <path d="${lockLines}" fill="none" stroke="#fff" stroke-width="2" opacity=".16" stroke-linecap="round" filter="url(#${id}-s1)"/>`;
   if (pose === 'bust') {
     return `${defs}
     <ellipse cx="0" cy="-6" rx="52" ry="12" fill="#000" opacity=".25" filter="url(#${id}-s6)"/>
@@ -333,22 +339,22 @@ function modernPerson(/** @type {any} */ t, /** @type {'bust'|'stand'} */ pose, 
     <g transform="translate(0 -104)">${head(headStyle(t))}</g>`;
   }
   return `${defs}
-    <ellipse cx="0" cy="-1" rx="34" ry="6" fill="#000" opacity=".28" filter="url(#${id}-s3)"/>
-    ${longHair(t) ? `<g transform="translate(0 ${hy}) scale(.8)"><path d="${backLong(t)}" fill="${col.hair}"/></g>` : ''}
+    <ellipse cx="0" cy="-1" rx="29" ry="6" fill="#000" opacity=".28" filter="url(#${id}-s3)"/>
+    ${longHair(t) ? `<g transform="translate(0 ${hy}) scale(.8)"><path d="${backLongS(t)}" fill="${col.hair}"/></g>` : ''}
     <path d="M-12 -46 L-11 -7 M12 -46 L11 -7" stroke="${t.tights ?? `url(#${id}-pt)`}" stroke-width="11" stroke-linecap="round"/>
     <g fill="#2b201b"><ellipse cx="-13" cy="-4" rx="9.5" ry="5"/><ellipse cx="13" cy="-4" rx="9.5" ry="5"/></g>
     <g fill="#fff" opacity=".18"><ellipse cx="-15" cy="-6.5" rx="4" ry="1.4"/><ellipse cx="11" cy="-6.5" rx="4" ry="1.4"/></g>
     ${t.elder === 'f' ? `<path d="${SKIRT}" fill="url(#${id}-pt)"/>` : ''}
-    ${t.skirt ? `<path d="${U_SKIRT}" fill="${t.skirt}"/><path d="${U_PLEATS}" fill="none" stroke="${mix(t.skirt, '#000', 0.35)}" stroke-width="1.4" stroke-linecap="round"/><path d="M-24 -48 L-27 -30" stroke="#fff" stroke-width="2" opacity=".1" stroke-linecap="round"/>` : ''}
+    ${t.skirt ? `<path d="${U_SKIRT}" fill="${t.skirt}"/><path d="${U_PLEATS}" fill="none" stroke="${mix(t.skirt, '#000', 0.35)}" stroke-width="1.4" stroke-linecap="round"/><path d="M-18 -48 L-21.5 -30" stroke="#fff" stroke-width="2" opacity=".1" stroke-linecap="round"/>` : ''}
     ${t.elder === 'm' ? `<path d="${CANE}" fill="none" stroke="#8a6440" stroke-width="3.4" stroke-linecap="round"/>` : ''}
     <path d="${ARM_S}" stroke="${mix(t.top, '#2a1810', 0.18)}" stroke-width="10.5" stroke-linecap="round" fill="none"/>
     <circle cx="${-HAND_X}" cy="-57" r="5.2" fill="url(#${id}-sk)"/><circle cx="${HAND_X}" cy="-57" r="5.2" fill="url(#${id}-sk)"/>
     <path d="${NECK_S}" fill="${mix(t.skin, '#7a3a20', 0.15)}"/>
     <path d="${COAT_S}" fill="url(#${id}-tp)"/>
     <g clip-path="url(#${id}-coat)">
-      <ellipse cx="0" cy="-110" rx="20" ry="7" fill="#2a1408" opacity=".3" filter="url(#${id}-s3)"/>
-      <ellipse cx="15" cy="-60" rx="13" ry="30" fill="#2a1408" opacity=".14" filter="url(#${id}-s6)"/>
-      <path d="M-22 -96 Q-18 -110 -8 -112" fill="none" stroke="#ffcf8c" stroke-width="3" opacity=".45" filter="url(#${id}-s1)"/>
+      <ellipse cx="0" cy="-110" rx="16" ry="7" fill="#2a1408" opacity=".3" filter="url(#${id}-s3)"/>
+      <ellipse cx="12" cy="-60" rx="10" ry="30" fill="#2a1408" opacity=".14" filter="url(#${id}-s6)"/>
+      <path d="M-17 -96 Q-14.5 -110 -7 -112" fill="none" stroke="#ffcf8c" stroke-width="3" opacity=".45" filter="url(#${id}-s1)"/>
     </g>
     ${t.elder ? elderStand(t, mpaint) : t.outfit === 'uniform' ? uniformStand(t, mpaint) : `<path d="M0 -108 V-44" stroke="${mix(t.top, '#2a1810', 0.3)}" stroke-width="1.3" opacity=".6"/>
     <g fill="${mix(t.top, '#2a1810', 0.4)}"><circle cx="-4" cy="-92" r="1.6"/><circle cx="-4" cy="-78" r="1.6"/><circle cx="-4" cy="-64" r="1.6"/></g>`}
