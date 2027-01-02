@@ -1,7 +1,9 @@
 // 모던 톤 빵집: 해 질 녘의 따뜻한 주방.
 // 따뜻한 흙빛 정사각 타일(바둑판 줄눈), 히노키 원목, 먹색 창틀과 손잡이, 짙은 호두나무 문,
-// 종이빛 펜던트, 원목 도마 위 무명천. 펜던트와 초 불빛이 벽에 번지고, 물체마다 부드러운 그림자가 진다.
+// 종이빛 펜던트, 검은 오븐 철판 위 유산지. 펜던트와 초 불빛이 벽에 번지고, 물체마다 부드러운 그림자가 진다.
 // 구도와 좌표는 shop.js와 같다. shop.js가 장면 조각(벽·천장·창틀·문·계산대…)을 이걸로 바꿔 끼운다.
+
+import { mulberry32 } from '../core/util.js';
 
 const C = {
   tiles: ['#826d58', '#806b56', '#846f5a', '#7e6954'], grout: '#94806a',
@@ -9,7 +11,7 @@ const C = {
   ash: '#d7b98c', ashHi: '#ead3ac', ashLo: '#a98a5f',
   walnut: '#3e3129', walnutHi: '#4f4036', walnutLo: '#2c231d',
   honey: '#8d6f4c', honeyHi: '#a58560', honeyLo: '#6b5338', // 계산대 상판: 짙은 앞판 위에서 튀지 않는 꿀빛 갈색
-  linen: '#efe6d3', linenLo: '#d8ccb4',
+  paper: '#bd9f76', fold: '#4a2a12', // 표백하지 않은 유산지와 접힌 금
   front: '#2a221d', white: '#f4e8d0',
   warm: '#ffcf8c',
 };
@@ -58,9 +60,11 @@ export function modernRoom(k) {
     <linearGradient id="${u}-mash" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="${C.ashHi}"/><stop offset=".4" stop-color="${C.ash}"/><stop offset="1" stop-color="${C.ashLo}"/>
     </linearGradient>
-    <linearGradient id="${u}-mboard" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="${C.ashHi}"/><stop offset="1" stop-color="${C.ash}"/>
+    <linearGradient id="${u}-mpan" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4b4744"/><stop offset=".06" stop-color="#33302e"/><stop offset="1" stop-color="#272422"/>
     </linearGradient>
+    <radialGradient id="${u}-moil"><stop offset="0" stop-color="#5a3010" stop-opacity=".32"/><stop offset=".7" stop-color="#5a3010" stop-opacity=".15"/><stop offset="1" stop-color="#5a3010" stop-opacity="0"/></radialGradient>
+    <filter id="${u}-msoft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.2"/></filter>
     <linearGradient id="${u}-mwalnut" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="${C.walnutHi}"/><stop offset=".6" stop-color="${C.walnut}"/><stop offset="1" stop-color="${C.walnutLo}"/>
     </linearGradient>
@@ -72,10 +76,7 @@ export function modernRoom(k) {
     </linearGradient>
     <linearGradient id="${u}-msheen" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="${C.warm}" stop-opacity="0"/><stop offset=".5" stop-color="${C.warm}" stop-opacity=".09"/><stop offset="1" stop-color="${C.warm}" stop-opacity="0"/>
-    </linearGradient>
-    <pattern id="${u}-mweave" width="4" height="4" patternUnits="userSpaceOnUse">
-      <rect width="4" height="4" fill="${C.linen}"/><rect width="4" height="1" fill="${C.linenLo}" opacity=".14"/><rect width="1" height="4" fill="${C.linenLo}" opacity=".1"/>
-    </pattern>`;
+    </linearGradient>`;
 
   // 벽: 흙빛 정사각 타일 + 무광 질감 + 펜던트 빛이 고인 자리
   const wall = `
@@ -145,28 +146,71 @@ export function modernRoom(k) {
     <ellipse cx="200" cy="33" rx="20" ry="2.4" fill="#fff6e4"/>
     <ellipse cx="200" cy="36" rx="28" ry="9" fill="${C.warm}" opacity=".45" filter="url(#${u}-mblur)"/>`;
 
-  // 계산대: 꿀빛 원목 상판 + 그을린 삼나무 세로 널 앞판
+  // 계산대: 꿀빛 원목 상판 + 그을린 삼나무 세로 널 앞판.
+  // 상판은 COUNTER_Y 아래로만 얇게 그리고 불빛도 그 안에 가둔다 (위로 올라오면 손님 윗몸을 덮는다)
+  const TOP_H = 6;
   const counter = `
     <rect x="${f(V.x)}" y="${COUNTER_Y}" width="${f(V.w)}" height="${f(VB - COUNTER_Y)}" fill="url(#${u}-mslat)"/>
-    <rect x="${f(V.x)}" y="${COUNTER_Y + 6}" width="${f(V.w)}" height="14" fill="#000" opacity=".45" ${shadow}/>
-    <rect x="${f(V.x)}" y="${COUNTER_Y - 8}" width="${f(V.w)}" height="14" fill="url(#${u}-mhoney)"/>
-    ${[0.3, 0.62].map((t, i) => `<path d="M${f(V.x)} ${f(COUNTER_Y - 8 + 14 * t)} C${f(V.x + V.w * 0.3)} ${f(COUNTER_Y - 8 + 14 * t + (i ? 1 : -1))} ${f(V.x + V.w * 0.6)} ${f(COUNTER_Y - 8 + 14 * t + (i ? -0.8 : 0.8))} ${f(VR)} ${f(COUNTER_Y - 8 + 14 * t)}" stroke="${C.honeyLo}" stroke-width=".6" opacity=".5" fill="none"/>`).join('')}
-    <rect x="${f(V.x)}" y="${COUNTER_Y - 8}" width="${f(V.w)}" height="1.4" fill="#fff" opacity=".12"/>
-    <ellipse cx="200" cy="${COUNTER_Y - 2}" rx="140" ry="9" fill="${C.warm}" opacity=".5" filter="url(#${u}-mblur)" style="mix-blend-mode:screen"/>
-    <rect x="${f(V.x)}" y="${COUNTER_Y + 6}" width="${f(V.w)}" height="1.2" fill="#000" opacity=".5"/>`;
+    <rect x="${f(V.x)}" y="${COUNTER_Y + TOP_H}" width="${f(V.w)}" height="14" fill="#000" opacity=".45" ${shadow}/>
+    <rect x="${f(V.x)}" y="${COUNTER_Y}" width="${f(V.w)}" height="${TOP_H}" fill="url(#${u}-mhoney)"/>
+    <path d="M${f(V.x)} ${COUNTER_Y + 3} C${f(V.x + V.w * 0.3)} ${COUNTER_Y + 2.4} ${f(V.x + V.w * 0.6)} ${COUNTER_Y + 3.6} ${f(VR)} ${COUNTER_Y + 3}" stroke="${C.honeyLo}" stroke-width=".6" opacity=".5" fill="none"/>
+    <rect x="${f(V.x)}" y="${COUNTER_Y}" width="${f(V.w)}" height="1" fill="#fff" opacity=".14"/>
+    <clipPath id="${u}-mtop"><rect x="${f(V.x)}" y="${COUNTER_Y}" width="${f(V.w)}" height="${TOP_H}"/></clipPath>
+    <g clip-path="url(#${u}-mtop)" style="mix-blend-mode:screen"><ellipse cx="200" cy="${COUNTER_Y + 3}" rx="140" ry="9" fill="${C.warm}" opacity=".4" filter="url(#${u}-mblur)"/></g>
+    <rect x="${f(V.x)}" y="${COUNTER_Y + TOP_H}" width="${f(V.w)}" height="1.2" fill="#000" opacity=".5"/>`;
 
-  // 진열: 히노키 도마 + 무명천
-  /** @param {{ x: number, y: number, w: number, h: number }} B */
-  const tray = (B) => {
-    const tilt = `rotate(${(B.x % 3) - 1} ${B.x + B.w / 2} ${B.y + B.h / 2})`;
+  // 진열: 검은 오븐 철판 + 구겼다 편 유산지. 구김은 자리마다 다르지만 늘 같은 모양이다 (다시 그려도 바뀌지 않게)
+  /** @typedef {[number, number]} Pt */
+  /** @param {{ x: number, y: number, w: number, h: number }} B @param {number} i 몇 번째 철판 @param {number[]} [oil] 빵이 놓인 높이들 (기름이 밴 자리) */
+  const tray = (B, i, oil = []) => {
+    const r = mulberry32(90 + i * 13);
+    const pt = (/** @type {Pt} */ q) => `${f(q[0])} ${f(q[1])}`;
+    const x0 = B.x + 7, y0 = B.y + 8, w = B.w - 14, h = B.h - 16, x1 = x0 + w, y1 = y0 + h;
+    // 가장자리: 손으로 자른 듯 살짝 삐뚤하게
+    const j = () => (r() - 0.5) * 2;
+    /** @type {Pt[]} */
+    const edge = [];
+    for (let k = 0; k < 5; k++) edge.push([x0 + (w * k) / 5, y0 + j()]);
+    for (let k = 0; k < 9; k++) edge.push([x1 + j(), y0 + (h * k) / 9]);
+    for (let k = 0; k < 5; k++) edge.push([x1 - (w * k) / 5, y1 + j()]);
+    for (let k = 0; k < 9; k++) edge.push([x0 + j(), y1 - (h * k) / 9]);
+    const sheet = `M${edge.map(pt).join(' L')} Z`;
+    // 구김: 면마다 빛을 아주 조금 다르게 받고, 몇몇 모서리만 접힌 금으로 남는다
+    const NX = 3, NY = 5;
+    /** @type {Pt[][]} */
+    const P = Array.from({ length: NY + 1 }, (_, b) => Array.from({ length: NX + 1 }, (_, a) => /** @type {Pt} */ ([
+      x0 - 3 + ((w + 6) * (a + (a % NX ? (r() - 0.5) * 0.8 : 0))) / NX,
+      y0 - 3 + ((h + 6) * (b + (b % NY ? (r() - 0.5) * 0.8 : 0))) / NY])));
+    let faces = '', folds = '';
+    for (let b = 0; b < NY; b++) for (let a = 0; a < NX; a++) {
+      const q = [P[b][a], P[b][a + 1], P[b + 1][a + 1], P[b + 1][a]];
+      if (r() < 0.5) q.push(/** @type {Pt} */ (q.shift())); // 대각선 방향을 섞는다
+      for (const t of [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]) {
+        const v = r() - 0.5;
+        faces += `<path d="M${t.map(pt).join(' L')} Z" fill="${v > 0 ? '#fff' : '#3a1f0a'}" opacity="${(Math.abs(v) * 0.13).toFixed(3)}"/>`;
+      }
+      if (r() < 0.32) folds += `<path d="M${pt(q[0])} L${pt(q[2])}" stroke="${C.fold}" stroke-opacity=".16"/><path d="M${pt(q[0])} L${pt(q[2])}" stroke="#fff" stroke-opacity=".18" transform="translate(.8 .7)"/>`;
+    }
+    const crumbs = Array.from({ length: 7 }, () => `<circle cx="${f(x0 + 7 + r() * (w - 14))}" cy="${f(y0 + 8 + r() * (h - 16))}" r="${f(0.5 + r() * 0.7)}"/>`).join('');
+    // 한 장 걸러 하나씩 오른쪽 아래 귀퉁이가 말려 올라온다
+    const c = 14, curl = `M${f(x1 - c)} ${f(y1 + 1)} L${f(x1 + 1)} ${f(y1 - c)} Q${f(x1 - c * 0.55)} ${f(y1 - c * 0.95)} ${f(x1 - c + 1.5)} ${f(y1 - c + 3)} Q${f(x1 - c * 1.1)} ${f(y1 - c * 0.5)} ${f(x1 - c)} ${f(y1 + 1)} Z`;
+    const corner = i % 2 ? '' : `<path d="M${f(x1 - c)} ${f(y1 + 2)} L${f(x1 + 2)} ${f(y1 - c)} V${f(y1 + 4)} H${f(x1 - c)} Z" fill="#282523"/>
+      <path d="M${f(x1 - c)} ${f(y1 + 1)} L${f(x1 + 1)} ${f(y1 - c)} L${f(x1 - c + 2)} ${f(y1 - c + 3)} Z" fill="#000" opacity=".35" filter="url(#${u}-msoft)"/>
+      <path d="${curl}" fill="${C.paper}"/><path d="${curl}" fill="#fff" opacity=".18"/>`;
     return `
-    <rect x="${B.x + 1}" y="${B.y + 6}" width="${B.w}" height="${B.h}" rx="10" fill="#000" opacity=".45" ${shadow}/>
-    <rect x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" rx="10" fill="url(#${u}-mboard)"/>
-    <rect x="${B.x + 0.6}" y="${B.y + 0.6}" width="${B.w - 1.2}" height="${B.h - 1.2}" rx="9.4" fill="none" stroke="#fff" stroke-opacity=".3"/>
-    <path d="M${B.x + 10} ${B.y + 4} V${B.y + B.h - 4} M${B.x + B.w - 12} ${B.y + 6} V${B.y + B.h - 6}" stroke="${C.ashLo}" stroke-width=".6" opacity=".35"/>
-    <g transform="${tilt}">
-      <rect x="${B.x + 8}" y="${B.y + 10}" width="${B.w - 16}" height="${B.h - 20}" rx="1.5" fill="#000" opacity=".18" transform="translate(0 2)"/>
-      <rect x="${B.x + 8}" y="${B.y + 10}" width="${B.w - 16}" height="${B.h - 20}" rx="1.5" fill="url(#${u}-mweave)"/>
+    <rect x="${B.x + 1}" y="${B.y + 6}" width="${B.w}" height="${B.h}" rx="8" fill="#000" opacity=".5" ${shadow}/>
+    <rect x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" rx="8" fill="#5b5550"/>
+    <rect x="${B.x + 2.5}" y="${B.y + 2.5}" width="${B.w - 5}" height="${B.h - 5}" rx="6" fill="url(#${u}-mpan)"/>
+    <rect x="${B.x + 0.6}" y="${B.y + 0.6}" width="${B.w - 1.2}" height="${B.h - 1.2}" rx="7.4" fill="none" stroke="#fff" stroke-opacity=".2"/>
+    <clipPath id="${u}-msheet${i}"><path d="${sheet}"/></clipPath>
+    <g transform="rotate(${[-1.3, 0.9, -0.7, 1.4][i % 4]} ${f(B.x + B.w / 2)} ${f(B.y + B.h / 2)})">
+      <path d="${sheet}" fill="#000" opacity=".5" transform="translate(0 2.5)" filter="url(#${u}-msoft)"/>
+      <path d="${sheet}" fill="${C.paper}"/>
+      <g clip-path="url(#${u}-msheet${i})">${faces}<g stroke-width=".7">${folds}</g>
+        ${oil.map((y) => `<ellipse cx="${f(B.x + B.w / 2)}" cy="${f(y + 5)}" rx="${f(w * 0.55)}" ry="${oil.length > 1 ? 28 : 38}" fill="url(#${u}-moil)"/>`).join('')}
+        <g fill="#6b4120" opacity=".6">${crumbs}</g></g>
+      <path d="${sheet}" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width=".7"/>
+      ${corner}
     </g>`;
   };
 

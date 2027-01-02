@@ -358,15 +358,15 @@ export function shopMarkup(theme, u, o) {
   const atDoor = `<g clip-path="url(#${u}-sdg)"><g class="cust cust-door" transform="translate(${DOOR.x + 54} ${DOOR_GLASS.y + DOOR_GLASS.h + 30}) scale(${0.62 * size})">
       ${person(modern, who, 'bust', u, { key: 'door', sil: 'flat' })}</g></g>`;
 
-  // 계산대와 유리 진열장
+  // 계산대와 진열대. 상판은 COUNTER_Y 아래로만 얇게 그린다 (위로 올라오면 손님 윗몸을 가로지른다)
   const counter = M ? M.counter : `<rect x="${f(V.x)}" y="${COUNTER_Y}" width="${f(V.w)}" height="${f(VB - COUNTER_Y)}" fill="#efe6d6"/>
        <g filter="url(#${u}-wob)" stroke="${ink}" fill="none" stroke-linecap="round">
-        <path d="M${f(V.x - 4)} ${COUNTER_Y - 6} H${f(VR + 4)} M${f(V.x - 4)} ${COUNTER_Y + 8} H${f(VR + 4)}" stroke-width="1.6"/>
-        <path d="M30 ${COUNTER_Y + 1} h60 M150 ${COUNTER_Y + 2} h90 M300 ${COUNTER_Y} h50" stroke-width=".6" opacity=".45"/>
+        <path d="M${f(V.x - 4)} ${COUNTER_Y} H${f(VR + 4)} M${f(V.x - 4)} ${COUNTER_Y + 5.5} H${f(VR + 4)}" stroke-width="1.6"/>
+        <path d="M30 ${COUNTER_Y + 2.6} h60 M150 ${COUNTER_Y + 3} h90 M300 ${COUNTER_Y + 2.6} h50" stroke-width=".6" opacity=".45"/>
        </g>`;
 
-  // 네모 나무 트레이와 무더기. 트레이 안에서 무더기는 위아래로, 같은 빵은 두세 개만 겹쳐 그리고 "×n"
-  const tray = (T) => M ? M.tray(T) : `<g filter="url(#${u}-wob)" fill="none" stroke="${ink}" stroke-linecap="round">
+  // 네모 트레이(선: 나무, 모던: 오븐 철판과 유산지)와 무더기. 트레이 안에서 무더기는 위아래로, 같은 빵은 두세 개만 겹쳐 그리고 "×n"
+  const tray = (T, ti, oil) => M ? M.tray(T, ti, oil) : `<g filter="url(#${u}-wob)" fill="none" stroke="${ink}" stroke-linecap="round">
         <rect x="${T.x}" y="${T.y}" width="${T.w}" height="${T.h}" rx="9" fill="#f2e3c8" stroke-width="1.5"/>
         <rect x="${T.x + 5}" y="${T.y + 5}" width="${T.w - 10}" height="${T.h - 10}" rx="6" stroke-width=".8" opacity=".55"/>
         <path d="M${T.x + 16} ${T.y + 12} V${T.y + T.h - 30} M${T.x + T.w - 18} ${T.y + 30} V${T.y + T.h - 12}" stroke-width=".6" opacity=".3"/>
@@ -397,7 +397,7 @@ export function shopMarkup(theme, u, o) {
           <rect x="${(-T.w / 2 + 4).toFixed(1)}" y="${(-cellH / 2).toFixed(1)}" width="${T.w - 8}" height="${cellH.toFixed(1)}" fill="transparent"/>${stack}
         </g>${p.n > 1 ? badge(T.x + T.w - 18, cy + Math.min(cellH / 2 - 10, uh * s0 / 2 + 4), p.n) : ''}`;
     }).join('');
-    return `<g class="case-tray" data-type="${tr.type}">${tray(T)}${piles}</g>`;
+    return `<g class="case-tray" data-type="${tr.type}">${tray(T, ti, tr.piles.slice(0, 4).map((_, pi) => T.y + 6 + cellH * (pi + 0.5)))}${piles}</g>`;
   }).join('');
 
   const glass = slots;
