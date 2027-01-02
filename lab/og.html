@@ -3,42 +3,39 @@
 <head>
   <meta charset="utf-8" />
   <title>oven · og image</title>
-  <!-- 공유 미리보기 이미지(icons/og.png, 1200×630)를 그리는 페이지. 헤드리스 브라우저로 찍어서 저장한다 -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap" />
+  <!-- 공유 미리보기 이미지(icons/og.png, 1200×630)를 그리는 페이지. 헤드리스 브라우저로 찍어서 저장한다.
+       다시 찍으면 index.html의 og:image 주소 뒤 ?v= 숫자를 올린다 (메신저가 저장해 둔 예전 이미지를 피하려고) -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;1,9..144,400&family=Gowun+Batang:wght@400;700&display=swap" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <link rel="stylesheet" href="../app.css" />
   <style>
-    html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #f6f0e5; }
-    body { display: grid; grid-template-columns: 600px 1fr; align-items: center; color: #2b2521; }
-    .art { display: grid; place-items: center; height: 630px; }
-    .art svg { width: 560px; overflow: visible; }
-    .copy { padding-right: 70px; }
-    .mark { font-family: "Gowun Batang", serif; font-style: italic; font-size: 132px; line-height: 1; letter-spacing: -.01em; }
-    .tag { margin: 26px 0 0; font-family: "Gowun Batang", serif; font-weight: 700; font-size: 50px; line-height: 1.25; }
-    .sub { margin: 22px 0 0; font-family: "Gowun Dodum", sans-serif; font-size: 27px; color: #857a6e; }
-    .breads { display: flex; gap: 22px; margin-top: 38px; }
-    .breads svg { width: 76px; height: 50px; }
+    html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #f6f0e5; color: #2b2521; }
+    body { display: block; }
+    .og { width: 1200px; height: 630px; overflow: hidden; background: #f6f0e5; display: flex; align-items: center; justify-content: center; gap: 64px; }
+    .og svg { display: block; overflow: visible; }
+    .og * { animation: none !important; } /* 찍는 순간마다 달라지지 않게 멈춘다 */
+    .og .shimmer { opacity: .5; }
+    .og .shimmer:nth-of-type(2) { opacity: .85; }
+    .og .art { width: 540px; margin: 0 -24px; }
+    .og .copy { margin-top: -40px; }
+    .og .mark { font-family: Fraunces, serif; font-style: italic; font-size: 136px; line-height: 1; letter-spacing: -.02em; margin-left: -4px; }
+    .og .tag { margin: 22px 0 0; font-family: "Gowun Batang", serif; font-weight: 700; font-size: 50px; line-height: 1.25; white-space: nowrap; }
+    .og .sub { margin: 18px 0 0; font-family: "Pretendard Variable", sans-serif; font-size: 27px; line-height: 1.4; color: #857a6e; white-space: nowrap; }
+    .og .breads { display: flex; justify-content: space-between; margin-top: 34px; }
+    .og .breads svg { width: 76px; height: 50px; }
   </style>
 </head>
 <body>
-  <div class="art" id="art"></div>
-  <div class="copy">
-    <div class="mark">oven</div>
-    <p class="tag">집중을 굽는 빵집</p>
-    <p class="sub">공부·작업할 때 켜 두는 집중 타이머</p>
-    <div class="breads" id="breads"></div>
-  </div>
+  <div class="og"><div class="art"></div><div class="copy"><div class="mark">oven</div><p class="tag">집중을 굽는 빵집</p><p class="sub">공부·작업할 때 켜 두는 집중 타이머</p><div class="breads"></div></div></div>
   <script type="module">
     import { THEMES } from '../src/render/themes/index.js';
     import { ovenMarkup } from '../src/render/oven.js';
     import { frontBatch, drawBatch } from '../src/bake/batch.js';
     import { breadThumb } from '../src/ui/art.js';
-    const th = THEMES.line;
-    const m = ovenMarkup(th, 'og');
+    const th = THEMES.line, m = ovenMarkup(th, 'og');
     const loaf = drawBatch(th, frontBatch({ type: 'croissant', seed: 4, n: 1, p: 1 }), 'og');
-    const html = m.html.replace('<g class="bread" data-i="0" transform="translate(200 227)"></g>', `<g class="bread" transform="translate(200 227)">${loaf}</g>`);
-    document.getElementById('art').innerHTML = `<svg viewBox="${m.viewBox}">${html}</svg>`;
-    document.getElementById('breads').innerHTML = ['cookie', 'croissant', 'baguette', 'boule'].map((k) => breadThumb(th, k)).join('');
-    document.fonts.ready.then(() => document.body.dataset.ready = '1');
+    document.querySelector('.art').innerHTML = `<svg viewBox="${m.viewBox}">${m.html.replace('translate(200 227)"></g>', `translate(200 227)">${loaf}</g>`)}</svg>`;
+    document.querySelector('.breads').innerHTML = ['cookie', 'croissant', 'baguette', 'boule'].map((k) => breadThumb(th, k)).join('');
   </script>
 </body>
 </html>
