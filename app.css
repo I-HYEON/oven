@@ -237,12 +237,6 @@ body.peek-mode .bar, body.peek-mode .stage { opacity: 0; }
 .headline.big { font-family: var(--font-serif); font-weight: 400; font-style: italic; }
 .view-done .cta { margin-top: 12px; }
 
-/* 꺼내기 확인: 팝업 없이 그 자리에서 */
-.actions { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 44px; }
-.confirm { margin: 2px 0 0; font-size: 14px; color: var(--ink); animation: rise .35s var(--ease) both; }
-.pair { display: flex; gap: 4px; animation: rise .35s var(--ease) both; }
-.quiet.strong { color: var(--pop); font-weight: 600; }
-.quiet.strong:hover { color: var(--pop); }
 .caption { margin: 0; font-size: 15px; color: var(--sub); min-height: 1.5em; text-align: center; }
 
 /* ---------- 토스트 ---------- */
@@ -412,7 +406,7 @@ body.peek-mode .bar, body.peek-mode .stage { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .flicker { animation: none; }
-  .view, .choices, .confirm, .pair { animation: none; }
+  .view, .choices { animation: none; }
   .sheet, .toast, .loaf, #oven, .oven-wrap .serve, .peek-stage { transition: none; }
 }
 
@@ -638,7 +632,7 @@ html[data-theme="modern"] #oven { filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 
 
 /* ---------- 절전 화면 (설정 → 절전 모드) ---------- */
 /* 화면 대부분을 검게: OLED는 검은 화소가 거의 전기를 쓰지 않는다. 오븐 불빛과 남은 시간만 희미하게 */
-.saver { position: fixed; inset: 0; z-index: 40; background: #000; display: grid; place-items: center; cursor: pointer; animation: saver-in 1.2s ease both; }
+.saver { position: fixed; inset: 0; z-index: 40; background: #000; display: grid; place-items: center; cursor: pointer; }
 .saver[hidden] { display: none; }
 .saver-in { display: flex; flex-direction: column; align-items: center; gap: 14px; transition: transform 2s ease; }
 .saver-glow { width: 46px; height: 30px; border-radius: 9px; background: radial-gradient(ellipse at 50% 62%, #8a4a1c 0%, #3a1c0a 70%, #1a0c05 100%); box-shadow: 0 0 24px 4px rgba(150, 70, 20, .18); animation: saver-breathe 6s ease-in-out infinite; }
@@ -647,16 +641,46 @@ html[data-theme="modern"] #oven { filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 
 .saver-hint { font-size: 12px; color: #4a3f36; min-height: 1em; }
 @keyframes saver-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes saver-breathe { 50% { opacity: .65; } }
-@media (prefers-reduced-motion: reduce) { .saver, .saver-glow { animation: none; } .saver-in { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .saver-glow { animation: none; } .saver-in { transition: none; } }
 
 /* 설정 → 홈 화면에 추가: iOS 공유 메뉴 순서 */
 .install-steps { margin: 0; padding: 4px 16px 12px 36px; font-size: 14px; line-height: 1.6; color: var(--sub); box-shadow: inset 0 1px 0 var(--hair); }
 .install-steps li { padding: 4px 0; }
 .install-steps svg { display: inline-block; vertical-align: -3px; margin: 0 1px; color: var(--ink); }
 
-/* 굽기 화면의 절전 모드 버튼: 꺼내기 위. 세는 동안은 조금 또렷하게 */
-.saver-btn { margin-top: 2px; }
-.saver-btn.soon { color: var(--ink); font-variant-numeric: tabular-nums; }
+/* 들어가기 전 안내: 뒤가 비치는 어두운 막이 점점 캄캄해지다가 그대로 절전 화면이 된다 (--soon은 saver.js) */
+.saver-soon { display: none; }
+.saver.soon { background: rgba(8, 5, 3, .82); animation: saver-dusk var(--soon) ease-in both; }
+.saver.soon .saver-in { display: none; }
+.saver.soon .saver-soon { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 28px 12vh; text-align: center; word-break: keep-all; text-wrap: balance; animation: saver-say var(--soon) ease both; }
+.saver-soon b { font-size: 19px; font-weight: 600; letter-spacing: -.01em; color: #f6ead9; }
+.saver-soon span { font-size: 14px; color: #c9b9a6; }
+@keyframes saver-dusk { 0% { background: rgba(8, 5, 3, 0); } 12% { background: rgba(8, 5, 3, .82); } 50% { background: rgba(8, 5, 3, .87); } 100% { background: #000; } }
+@keyframes saver-say { 0% { opacity: 0; transform: translateY(8px); } 14%, 84% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+/* 안내에서 넘어올 때는 이미 캄캄하니 안쪽 내용만 떠오른다 */
+.saver:not(.soon) .saver-in { animation: saver-in 1.2s ease both; }
+@media (prefers-reduced-motion: reduce) { .saver.soon, .saver.soon .saver-soon, .saver:not(.soon) .saver-in { animation: none; } }
+
+/* 굽기 화면 맨 아래 한 줄: 절전 모드 | 꺼내기 */
+.bake-row { display: flex; align-items: center; gap: 6px; min-height: 44px; }
+.bake-sep { width: 1px; height: 13px; background: var(--sub); opacity: .4; }
+
+/* 꺼내기 확인: 절전 모드 안내와 같은 어두운 막. 캄캄해지지 않고 고를 때까지 기다린다 */
+.ask { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(8, 5, 3, .82); color: #f6ead9; }
+.ask[open] { display: grid; place-items: center; animation: saver-in .3s ease both; }
+.ask::backdrop { background: none; }
+.ask-in { display: flex; flex-direction: column; align-items: center; padding: 0 28px 12vh; text-align: center; animation: rise .4s var(--ease) both; }
+.ask-text { margin: 0 0 14px; font-size: 19px; font-weight: 600; line-height: 1.4; letter-spacing: -.01em; word-break: keep-all; text-wrap: balance; }
+/* 굽기 화면 아랫줄(절전 모드 | 꺼내기)과 같은 모양. 계속 굽기만 밝고 굵게 */
+.ask-row { display: flex; align-items: center; gap: 6px; color: #c9b9a6; }
+.ask-row .bake-sep { background: currentColor; }
+.ask-btn { appearance: none; border: 0; cursor: pointer; font: inherit; font-size: 16px; min-height: 44px; padding: 10px 20px; border-radius: 999px; background: transparent; transition: background .2s, color .2s; }
+.ask-keep { font-weight: 650; color: #ffc98a; }
+.ask-out { color: #c9b9a6; }
+.ask-btn:hover { background: rgba(246, 234, 217, .1); }
+.ask-out:hover { color: #f6ead9; }
+.ask :focus-visible { outline-color: #f0a868; border-radius: 999px; }
+@media (prefers-reduced-motion: reduce) { .ask[open], .ask-in { animation: none; } }
 
 /* ---------- 온보딩: 한 화면에 한 가지씩, 아래 큰 버튼 ---------- */
 .onb {

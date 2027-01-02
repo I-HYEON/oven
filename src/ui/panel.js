@@ -8,6 +8,7 @@ import { breadThumb, esc } from './art.js';
 import { affordable, batchCost, maxCount } from '../bake/batch.js';
 import { toast } from './chrome.js';
 import { setClock } from './clock.js';
+import { createTakeOut } from './take-out.js';
 
 // 빵집 금고와 같은 동전 (색은 톤마다 app.css에서)
 const COIN = '<svg class="coin" viewBox="-6.5 -6.5 13 13" aria-hidden="true"><circle r="5.5"/><circle class="coin-in" r="2.6"/></svg>';
@@ -33,8 +34,6 @@ export function stageText(s) {
   return t('stage.almost');
 }
 
-const CONFIRM_MS = 5000;
-
 /**
  * @param {HTMLElement} el
  * @param {ReturnType<typeof import('../app/app.js').createApp>} app
@@ -43,10 +42,10 @@ const CONFIRM_MS = 5000;
  * @param {ReturnType<typeof import('./saver.js').createSaver>} saver
  */
 export function createPanel(el, app, oven, theme, saver) {
+  const takeOut = createTakeOut(app);
   /** @type {PanelView|null} */
   let view = null;
   let label = '';       // 고르는 동안 입력해 둔 할 일
-  let confirming = 0;   // 꺼내기 확인 중이면 그 타이머 id
   let leaving = false;  // 완성된 빵이 나가는 중
 
   const doneHead = (rec) => {
@@ -58,18 +57,10 @@ export function createPanel(el, app, oven, theme, saver) {
     return t('done.golden', { bread: t('bread.' + rec.type) });
   };
 
-  // 굽는 중 화면 아래쪽: 평소엔 "꺼내기", 한 번 누르면 확인 두 개
-  const confirmText = () => {
-    const r = S.takeOutResult(app.data.session);
-    return t(r === 'raw' ? 'bake.confirm.raw' : r === 'early' || r === 'golden' ? 'bake.confirm.early' : 'bake.confirm');
-  };
-  const bakeActions = () => (confirming ? `
-      <p class="confirm">${confirmText()}</p>
-      <div class="pair">
-        <button class="quiet" type="button" data-act="keep">${t('bake.keep')}</button>
-        <button class="quiet strong" type="button" data-act="takeOutNow">${t('bake.takeOut')}</button>
-      </div>` : `
-      <button class="quiet" type="button" data-act="takeOut">${t('bake.takeOut')}</button>`);
+  // 굽는 중 화면 맨 아래 한 줄: "절전 모드 | 꺼내기"
+  const bakeActions = () => `
+      ${saver.supported() ? `<button class="quiet" type="button" data-act="saver">${t('saver.button')}</button><span class="bake-sep" aria-hidden="true"></span>` : ''}
+      <button class="quiet" type="button" data-act="takeOut">${t('bake.takeOut')}</button>`;
 
   function html() {
     const { session: s, settings: st, bakes } = app.data;
@@ -97,8 +88,7 @@ export function createPanel(el, app, oven, theme, saver) {
           ${s.label ? `<p class="task">${esc(s.label)}</p>` : ''}
           <div class="clock" data-clock></div>
           <p class="caption" data-caption aria-live="polite"></p>
-          ${saver.supported() ? '<button class="quiet saver-btn" type="button" data-act="saver" data-saver></button>' : ''}
-          <div class="actions" data-actions>${bakeActions()}</div>
+          <div class="bake-row">${bakeActions()}</div>
         </div>`;
     }
     if (view === 'done') {
@@ -126,15 +116,6 @@ export function createPanel(el, app, oven, theme, saver) {
         <p class="caption">${t('collapsed.hint')}</p>
         <button class="cta" type="button" data-act="clear">${t('collapsed.again')}</button>
       </div>`;
-  }
-
-  function setConfirming(on, focus = true) {
-    clearTimeout(confirming);
-    confirming = on ? window.setTimeout(() => setConfirming(false), CONFIRM_MS) : 0;
-    const box = el.querySelector('[data-actions]');
-    if (!box) return;
-    box.innerHTML = bakeActions();
-    if (focus) /** @type {HTMLElement|null} */ (box.querySelector(on ? '[data-act="keep"]' : '[data-act="takeOut"]'))?.focus({ preventScroll: true });
   }
 
   // 여러 개 굽기를 켠 사람만: 반죽 수와 반죽값. 금고로 살 수 있는 만큼만 고를 수 있다
@@ -173,16 +154,6 @@ export function createPanel(el, app, oven, theme, saver) {
     /** @type {HTMLElement|null} */ (el.querySelector(`[data-act="${d > 0 ? 'more' : 'less'}"]:not([disabled])`) || el.querySelector('.dough-btn:not([disabled])'))?.focus({ preventScroll: true });
   }
 
-  // 절전 모드 버튼: 평소엔 "절전 모드", 누르면 "5초 뒤 절전 모드로 구워요 · 취소"로 센다
-  function drawSaver(now) {
-    const btn = el.querySelector('[data-saver]');
-    if (!btn) return;
-    const st = saver.state(now);
-    const text = st.soon ? t('saver.soon', { n: st.sec }) : t('saver.button');
-    if (btn.textContent !== text) btn.textContent = text;
-    btn.classList.toggle('soon', st.soon);
-  }
-
   function bake() {
     const type = app.data.settings.lastType;
     app.dispatch({ type: 'bake', seed: oven.seedFor(type), label, count: app.data.settings.batch ? doughNow() : 1 });
@@ -211,11 +182,9 @@ export function createPanel(el, app, oven, theme, saver) {
     if (p) return pick(p.getAttribute('data-type'));
     const act = target.closest('[data-act]')?.getAttribute('data-act');
     if (act === 'bake') bake();
-    else if (act === 'takeOut') setConfirming(true);
-    else if (act === 'keep') setConfirming(false);
-    else if (act === 'takeOutNow') { setConfirming(false); app.dispatch({ type: 'takeOut' }); }
+    else if (act === 'takeOut') takeOut.open();
     else if (act === 'next') next();
-    else if (act === 'saver') { saver.toggle(); drawSaver(Date.now()); }
+    else if (act === 'saver') saver.toggle();
     else if (act === 'less') changeDough(-1);
     else if (act === 'more') changeDough(1);
     else if (act === 'clear') app.dispatch({ type: 'clear' });
@@ -223,7 +192,6 @@ export function createPanel(el, app, oven, theme, saver) {
   el.addEventListener('keydown', (e) => {
     const target = /** @type {HTMLElement} */ (e.target);
     if (e.key === 'Enter' && target.id === 'label') return bake();
-    if (e.key === 'Escape' && confirming) return setConfirming(false);
     // 화살표로 빵 고르기
     const p = target.closest('.pick');
     if (p && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
@@ -263,8 +231,8 @@ export function createPanel(el, app, oven, theme, saver) {
     render(now) {
       const s = app.data.session;
       const v = viewOf(s);
+      takeOut.render();
       if (v !== view) {
-        if (view === 'baking') setConfirming(false, false);
         view = v;
         el.innerHTML = html();
         doughKey = '';
@@ -274,7 +242,6 @@ export function createPanel(el, app, oven, theme, saver) {
       const clock = el.querySelector('[data-clock]');
       if (view === 'baking') {
         if (clock) setClock(clock, fmtClock(S.remainingMs(s)));
-        drawSaver(now);
         const cap = el.querySelector('[data-caption]');
         const text = stageText(s);
         if (cap && cap.textContent !== text) cap.textContent = text;
