@@ -249,7 +249,7 @@ export default {
   'onb.5.l1': 'They don’t sync to other devices.',
   'onb.5.l2': 'Clearing browser data, or not visiting for a long time, can erase them.',
   'coach.label': 'You can jot down a task here. Give it a tap',
-  'coach.reroll': 'Each tap gives you a new dough shape',
+  'coach.reroll': 'New dough every tap! Bake your favorite',
   'coach.peek': 'Tap the oven to peek at your bread',
   'coach.swipe': 'Swipe sideways to visit your bakery',
   'coach.dots': 'Tap this dot to visit your bakery',

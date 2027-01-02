@@ -11,7 +11,7 @@ import { t, setLang, detectLang } from './i18n/index.js';
 import { isBaking, isActive } from './bake/session.js';
 import { icons } from './ui/icons.js';
 import { createOvenView } from './ui/oven-view.js';
-import { createPanel } from './ui/panel.js';
+import { createPanel, needsRedraw } from './ui/panel.js';
 import { updateTab, toast } from './ui/chrome.js';
 import { openShelf, openSettings, refreshSheet } from './ui/sheets.js';
 import { createShopView } from './ui/shop-view.js';
@@ -144,9 +144,9 @@ function applyLook() {
   shop.rebuild();
 }
 
-app.subscribe((next, prev) => {
+app.subscribe((next, prev, action) => {
   if (next.settings.theme !== prev.settings.theme || next.settings.lang !== prev.settings.lang) applyLook();
-  else if (next.settings !== prev.settings && next.settings.lastType === prev.settings.lastType) panel.invalidate();
+  else if (needsRedraw(next, prev, action)) panel.invalidate();
   if (next.bakes !== prev.bakes) refreshSheet();
   // 통계: 굽기 시작 · 완성 (빵 종류와 결과, 몇 번째인지만)
   if (next.session && next.session.startedAt !== prev.session?.startedAt) {

@@ -24,6 +24,14 @@ export function viewOf(s) {
   return 'baking';
 }
 
+/**
+ * 설정이 바뀌어 패널을 통째로 다시 그려야 하는가. 빵 고르기(같은 빵을 다시 눌러 새 반죽을 만들 때도)와
+ * 반죽 수는 패널이 그 자리에서 고치니 뺀다: 다시 그리면 누를 때마다 전부 깜빡인다
+ * @param {import('../types.js').Data} next @param {import('../types.js').Data} prev @param {import('../types.js').Action} action
+ */
+export const needsRedraw = (next, prev, action) =>
+  next.settings !== prev.settings && action.type !== 'pick' && action.type !== 'count';
+
 export function stageText(s) {
   const p = S.progress(s);
   if (s.phase === 'preheat') return t('stage.preheat');
