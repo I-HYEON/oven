@@ -92,7 +92,7 @@ function bakedTime(b) {
   return full ? fmtDuration(b.bakedMs) : t('dur.of', { a: fmtDuration(b.bakedMs), b: fmtDuration(b.plannedMs) });
 }
 
-const SWIPE_OPEN = 92;  // 밀어서 드러나는 "버리기" 폭
+const SWIPE_OPEN = 112; // 밀어서 드러나는 "버리기"·"기록 지우기" 폭 (영어 "Delete record"까지 들어가게)
 const SWIPE_FIRE = 48;  // 이만큼 밀고 놓으면 열린 채로 남는다
 const ARM_MS = 3000;    // 휴지통을 한 번 누른 뒤 "버리기"로 남아 있는 시간
 // 휴지통을 숨기는 화면 (터치 기기·좁은 화면). app.css의 미디어 쿼리와 같다
@@ -108,7 +108,11 @@ export function openShelf(app) {
   const title = (b) => (b.label || breadName(b)) + many(b);
   // 팔린 표시: 다 팔렸으면 "판매됨", 일부만 팔렸으면 "2개 판매"
   const soldText = (b) => (b.fate === 'sold' ? t('card.soldShort') : soldOf(b) ? t('card.soldSome', { n: soldOf(b) }) : '');
-  const kept = (b) => b.fate === 'sold' || soldOf(b) > 0; // 하나라도 팔린 판은 버릴 수 없다
+  // 하나라도 팔린 판은 "버리기" 대신 "기록 지우기"라고 부른다 (이미 손님이 사 간 빵이라). 하는 일은 같다
+  const words = (b) => (b && (b.fate === 'sold' || soldOf(b) > 0)
+    ? { act: t('shelf.erase'), confirm: t('shelf.eraseConfirm'), done: t('shelf.erased') }
+    : { act: t('shelf.discard'), confirm: t('shelf.discardConfirm'), done: t('shelf.discarded') });
+  const wordsOf = (id) => words(app.data.bakes.find((b) => b.id === id));
   /** 지금 열어 둔 빵 카드 (없으면 목록) */
   let detail = null;
   let cardArmed = 0; // 카드의 "버리기"를 한 번 누른 상태 (타이머 id)
@@ -134,17 +138,18 @@ export function openShelf(app) {
           <div><dt>${t('card.length')}</dt><dd>${bakedTime(b)}</dd></div>
           <div><dt>${t('card.result')}</dt><dd>${t('result.' + b.result)}${soldText(b) ? ` · <span class="sold-tag">${soldText(b)}</span>` : ''}</dd></div>
         </dl>
-        ${kept(b) ? '' : `<button class="card-discard${cardArmed ? ' armed' : ''}" type="button" data-card-discard>${cardArmed ? t('shelf.discardConfirm') : t('shelf.discard')}</button>`}
+        <button class="card-discard${cardArmed ? ' armed' : ''}" type="button" data-card-discard>${cardArmed ? words(b).confirm : words(b).act}</button>
       </div>`;
   }
 
-  // 가게에서 판 빵은 기록으로 남고 버릴 수 없다. 누구에게 얼마에 팔았는지는 데이터(sale)에만 둔다
+  // 팔린 빵의 기록을 지워도 번 돈(금고)은 그대로다. 되돌리면 팔린 표시까지 원래대로 돌아온다
   function discard(id, bySwipe) {
+    const fate = app.data.bakes.find((b) => b.id === id)?.fate ?? null, { done } = wordsOf(id);
     app.dispatch({ type: 'fate', id, fate: 'discarded' });
     if (bySwipe && !app.data.flags.swipeLearned) app.dispatch({ type: 'flag', name: 'swipeLearned' });
-    app.toast(t('shelf.discarded'), 5000, {
+    app.toast(done, 5000, {
       label: t('shelf.undo'),
-      run: () => app.dispatch({ type: 'fate', id, fate: null }),
+      run: () => app.dispatch({ type: 'fate', id, fate }),
     });
   }
 
@@ -173,9 +178,9 @@ export function openShelf(app) {
           <div class="shelf-rows">${shelfRows(app.theme(), bakes, label)}</div>
           <ul class="bake-list">
             ${bakes.slice().reverse().map((b) => `
-              <li class="bake${kept(b) ? ' sold' : ''}" data-id="${b.id}" tabindex="0"
+              <li class="bake" data-id="${b.id}" tabindex="0"
                   aria-label="${esc(title(b))}, ${fmtTime(b.startedAt)}, ${bakedTime(b)}, ${t('result.' + b.result)}${soldText(b) ? `, ${soldText(b)}` : ''}">
-                <button class="swipe-action" type="button" data-discard tabindex="-1">${t('shelf.discard')}</button>
+                <button class="swipe-action" type="button" data-discard tabindex="-1">${words(b).act}</button>
                 <div class="bake-row">
                   <span class="bake-art">${bakeIcon(app.theme(), b)}</span>
                   <span class="bake-main">
@@ -183,7 +188,7 @@ export function openShelf(app) {
                     <span class="meta">${fmtTime(b.startedAt)} · ${t('result.' + b.result)}${soldText(b) ? ` · <span class="sold-tag">${b.fate === 'sold' ? t('card.sale') : soldText(b)}</span>` : ''}</span>
                   </span>
                   <span class="dur">${bakedTime(b)}</span>
-                  ${kept(b) ? '<span class="trash" aria-hidden="true"></span>' : `<button class="trash" type="button" data-discard aria-label="${t('shelf.discard')}">${icons.trash}</button>`}
+                  <button class="trash" type="button" data-discard aria-label="${words(b).act}">${icons.trash}</button>
                 </div>
               </li>`).join('')}
           </ul>` : `
@@ -236,15 +241,16 @@ export function openShelf(app) {
           li.classList.remove('arming');
           const tr = li.querySelector('.trash');
           tr.innerHTML = icons.trash;
-          tr.setAttribute('aria-label', t('shelf.discard'));
+          tr.setAttribute('aria-label', wordsOf(li.dataset.id).act);
         }
       };
       const arm = (li) => {
         disarm();
         li.classList.add('arming');
         const tr = li.querySelector('.trash');
-        tr.textContent = t('shelf.discard');
-        tr.setAttribute('aria-label', t('shelf.discardConfirm'));
+        const w = wordsOf(li.dataset.id);
+        tr.textContent = w.act;
+        tr.setAttribute('aria-label', w.confirm);
         armTimer = window.setTimeout(disarm, ARM_MS);
       };
 
@@ -303,7 +309,7 @@ export function openShelf(app) {
           openCard(li.dataset.id, true);
           return;
         }
-        if (li && e.target === li && !li.classList.contains('sold') && (e.key === 'Delete' || e.key === 'Backspace')) {
+        if (li && e.target === li && (e.key === 'Delete' || e.key === 'Backspace')) {
           e.preventDefault();
           if (li.classList.contains('arming')) { disarm(); discard(li.dataset.id, false); }
           else arm(li);
@@ -319,7 +325,7 @@ export function openShelf(app) {
         // 휴지통이 있는 화면에서는 마우스로 밀지 않는다 (휴지통을 숨기는 조건은 app.css와 같다)
         if (e.pointerType === 'mouse' && !NO_TRASH.matches) return;
         const li = /** @type {HTMLElement} */ (e.target).closest('.bake');
-        if (!li || li.classList.contains('sold') || /** @type {HTMLElement} */ (e.target).closest('[data-discard]')) return;
+        if (!li || /** @type {HTMLElement} */ (e.target).closest('[data-discard]')) return;
         closeAll(li);
         const base = li.classList.contains('open') ? -SWIPE_OPEN : 0;
         drag = { li, id: e.pointerId, x0: e.clientX, y0: e.clientY, base, x: base, dir: null };

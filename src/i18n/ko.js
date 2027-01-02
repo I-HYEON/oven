@@ -71,6 +71,9 @@ export default {
   'card.away': '오븐 문이 {n}번 열렸어요 · {time} 자리 비움',
   'card.open': '자세히 보기',
   'shelf.discarded': '버렸어요.',
+  'shelf.erase': '기록 지우기',
+  'shelf.eraseConfirm': '한 번 더 누르면 기록을 지워요',
+  'shelf.erased': '기록을 지웠어요.',
   'shelf.undo': '되돌리기',
   'dur.of': '{a} / {b}',
 

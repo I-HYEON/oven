@@ -231,7 +231,7 @@ test('한 판에 여러 개: 켠 사람만, 반죽값은 금고에서, 살 수 �
   assert.equal(d.session.count, 8);
 });
 
-test('여러 개 구운 판은 하나씩 팔리고, 다 팔리면 팔림. 하나라도 팔면 못 버린다', () => {
+test('여러 개 구운 판은 하나씩 팔리고, 다 팔리면 팔림. 팔린 기록을 지워도 번 돈은 그대로고 되돌릴 수 있다', () => {
   const base = fresh();
   let { data } = run({ ...base, till: 100, settings: { ...base.settings, batch: true } }, [
     [{ type: 'bake', seed: 1, count: 2 }, 0],
@@ -242,11 +242,14 @@ test('여러 개 구운 판은 하나씩 팔리고, 다 팔리면 팔림. 하나
   assert.equal(data.bakes[0].count, 2);
   data = reduce(data, { type: 'sell', id, to: 'kid', amount: 25 }, 10).data;
   assert.equal(data.bakes[0].fate, null);
-  assert.equal(reduce(data, { type: 'fate', id, fate: 'discarded' }, 11).data, data);
   data = reduce(data, { type: 'sell', id, to: 'schoolgirl', amount: 25 }, 12).data;
   assert.equal(data.bakes[0].fate, 'sold');
   assert.equal(data.bakes[0].sales.length, 2);
   assert.equal(reduce(data, { type: 'sell', id, to: 'kid', amount: 25 }, 13).data, data);
+  const erased = reduce(data, { type: 'fate', id, fate: 'discarded' }, 14).data;
+  assert.equal(erased.bakes[0].fate, 'discarded');
+  assert.equal(erased.till, data.till);
+  assert.deepEqual(reduce(erased, { type: 'fate', id, fate: 'sold' }, 15).data.bakes, data.bakes);
 });
 
 test('사용법 다시 보기: 온보딩과 코치마크만 처음부터, 다른 안내는 그대로', () => {

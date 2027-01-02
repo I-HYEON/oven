@@ -96,7 +96,7 @@ export function createPanel(el, app, oven, theme, saver) {
           ${s.label ? `<p class="task">${esc(s.label)}</p>` : ''}
           <div class="clock" data-clock></div>
           <p class="caption" data-caption aria-live="polite"></p>
-          <div class="bake-row">${bakeActions()}</div>
+          <div class="bake-actions">${bakeActions()}</div>
         </div>`;
     }
     if (view === 'done') {

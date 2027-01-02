@@ -597,7 +597,6 @@ html[data-theme="modern"] .closed-time { color: #fff3e6; text-shadow: 0 0 24px r
 
 /* 진열대: 가게에서 팔린 빵 */
 .bake .sold-tag { color: var(--pop); }
-.bake.sold span.trash { visibility: hidden; }
 
 /* ---------- 한 판에 여러 개: 반죽 수 (켠 사람만) ---------- */
 .dough { display: flex; align-items: center; gap: 2px; margin-top: -2px; font-size: 14px; animation: rise .35s var(--ease) both; }
@@ -667,7 +666,7 @@ html[data-theme="modern"] #oven { filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 
 @media (prefers-reduced-motion: reduce) { .saver.soon, .saver.soon .saver-soon, .saver:not(.soon) .saver-in { animation: none; } }
 
 /* 굽기 화면 맨 아래 한 줄: 절전 모드 | 꺼내기 */
-.bake-row { display: flex; align-items: center; gap: 6px; min-height: 44px; }
+.bake-actions { display: flex; align-items: center; gap: 6px; min-height: 44px; }
 .bake-sep { width: 1px; height: 13px; background: var(--sub); opacity: .4; }
 
 /* 꺼내기 확인: 절전 모드 안내와 같은 어두운 막. 캄캄해지지 않고 고를 때까지 기다린다 */

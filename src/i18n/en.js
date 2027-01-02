@@ -71,6 +71,9 @@ export default {
   'card.away': 'Oven door opened {n}× · away {time}',
   'card.open': 'Details',
   'shelf.discarded': 'Discarded.',
+  'shelf.erase': 'Delete record',
+  'shelf.eraseConfirm': 'Press again to delete the record',
+  'shelf.erased': 'Record deleted.',
   'shelf.undo': 'Undo',
   'dur.of': '{a} / {b}',
 

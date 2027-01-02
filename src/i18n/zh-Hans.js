@@ -71,6 +71,9 @@ export default {
   'card.away': '烤箱门开了{n}次 · 离开{time}',
   'card.open': '查看详情',
   'shelf.discarded': '已扔掉。',
+  'shelf.erase': '删除记录',
+  'shelf.eraseConfirm': '再按一次即删除记录',
+  'shelf.erased': '记录已删除。',
   'shelf.undo': '撤销',
   'dur.of': '{a} / {b}',
 

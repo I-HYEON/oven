@@ -71,6 +71,9 @@ export default {
   'card.away': 'オーブンの扉が{n}回開きました · {time}離席',
   'card.open': '詳しく見る',
   'shelf.discarded': '捨てました。',
+  'shelf.erase': '記録を消す',
+  'shelf.eraseConfirm': 'もう一度押すと記録を消します',
+  'shelf.erased': '記録を消しました。',
   'shelf.undo': '元に戻す',
   'dur.of': '{a} / {b}',
 

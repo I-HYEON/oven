@@ -106,11 +106,10 @@ export function reduce(data, action, now) {
       next = { ...data, settings: setPath(data.settings, action.path, action.value) };
       break;
 
-    // 진열대의 빵 버리기 / 되돌리기. 기록은 남기고 결말(fate)만 바꾼다
+    // 진열대의 빵 버리기(팔린 빵은 기록 지우기) / 되돌리기. 기록은 남기고 결말(fate)만 바꾼다. 번 돈(till)은 그대로
     case 'fate': {
       const i = data.bakes.findIndex((b) => b.id === action.id);
-      // 하나라도 판 판은 기록으로 남는다: 버릴 수 없다
-      if (i < 0 || (action.fate === 'discarded' && soldOf(data.bakes[i]) > 0)) { save = false; break; }
+      if (i < 0) { save = false; break; }
       const bakes = data.bakes.slice();
       bakes[i] = { ...bakes[i], fate: action.fate };
       next = { ...data, bakes };
