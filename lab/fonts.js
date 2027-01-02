@@ -39,7 +39,7 @@ function card(s) {
       <div class="fs-bar"><span class="fs-mark">oven</span></div>
       <div class="fs-clock">24:59</div>
       <p class="fs-done">짠! 크루아상 완성이에요.</p>
-      <p class="fs-place">무엇을 굽나요?</p>
+      <p class="fs-place">무엇에 집중할까요?</p>
       <div class="fs-picks"><span><b>쿠키</b><i>15분</i></span><span><b>크루아상</b><i>25분</i></span><span><b>바게트</b><i>50분</i></span></div>
       <button class="fs-cta" type="button">굽기</button>
       <p class="fs-body"><b>집중하는 동안 빵이 구워져요</b><br>타이머 대신 오븐을 켜고 할 일에 집중해 보세요.</p>

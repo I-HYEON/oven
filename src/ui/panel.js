@@ -206,7 +206,7 @@ export function createPanel(el, app, oven, theme, saver) {
     const target = /** @type {HTMLInputElement} */ (e.target);
     if (target.id === 'label') label = target.value;
   });
-  // 평소엔 "무엇을 굽나요?", 적으려는 순간 예시로 바뀐다
+  // 평소엔 "무엇에 집중할까요?", 적으려는 순간 예시로 바뀐다
   el.addEventListener('focusin', (e) => {
     const target = /** @type {HTMLInputElement} */ (e.target);
     if (target.id === 'label') target.placeholder = t('idle.example');
