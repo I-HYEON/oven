@@ -100,7 +100,8 @@ export const REGULARS = [
   { id: 'grandpa', regular: true, want: { type: 'baguette', results: ['golden'] }, hours: [9, 17], look: { seed: 23, hat: 3, hair: '#e4dfd8', elder: 'm', size: 0.94 } },
   { id: 'student', regular: true, want: { results: ['underbaked', 'early'] }, hours: [13, 20], look: { seed: 37, hat: 1, size: 0.95 } },
   { id: 'kid', regular: true, want: { type: 'cookie', results: ['golden', 'uneven', 'early', 'underbaked'] }, hours: [12, 18], look: { seed: 41, hat: 0, size: 0.74 }, many: { p: 0.5, max: 3 } },
-  { id: 'grandma', regular: true, want: { stale: true, results: ['collapsed'] }, hours: [6, 12], look: { seed: 53, hat: 2, hair: '#e8e3dc', elder: 'f', size: 0.88 }, many: { p: 0.6, max: 4 } },
+  // 비둘기 할머니: 시간과 상관없이, 가져갈 빵(묵은 빵·주저앉은 빵)이 있을 때만 GRANDMA_P 확률로 온다 (nextCustomer)
+  { id: 'grandma', regular: true, want: { stale: true, results: ['collapsed'] }, hours: [0, 24], look: { seed: 53, hat: 2, hair: '#e8e3dc', elder: 'f', size: 0.88 }, many: { p: 0.6, max: 4 } },
   // 여고생: 시간 상관없이 종종 들른다. 바삭하게 구운 크루아상을 찾고, 가끔 친구들 몫까지 사 간다
   { id: 'schoolgirl', regular: true, want: { type: 'croissant', results: ['golden', 'uneven'] }, hours: [0, 24], often: 0.5, look: { seed: 67, hat: 0, hair: '#5a3a26', skin: '#e0b08b', outfit: 'uniform', size: 1.04 }, many: { p: 0.5, max: 3 } },
 ];
@@ -116,6 +117,7 @@ export const ANIMALS = [
 ];
 export const ANIMAL_MIN = 3;
 const ANIMAL_P = 0.5; // 묵은 빵이 쌓였을 때 다음 손님이 동물일 확률
+const GRANDMA_P = 0.5; // 묵은 빵이나 주저앉은 빵이 있을 때 (동물이 안 오면) 다음 손님이 할머니일 확률
 
 /** 진열장의 묵은 빵 수 @param {CaseBread[]} cases */
 export const staleCount = (cases) => cases.filter(isStale).length;
@@ -133,7 +135,7 @@ const inHours = ([a, b], h) => (a <= b ? h >= a && h < b : h >= a || h < b);
 
 /**
  * 다음 손님 고르기. 진열장으로 들어줄 수 있는 손님을 5배 더 자주 고른다.
- * 같은 단골이 연달아 오지는 않는다. 묵은 빵이 쌓였으면 동물 손님이 먼저 올 수 있다.
+ * 같은 단골이 연달아 오지는 않는다. 묵은 빵이 쌓였으면 동물 손님이, 그다음으로 비둘기 할머니가 먼저 올 수 있다.
  * @param {number} hour 0~24
  * @param {CaseBread[]} cases
  * @param {() => number} rng
@@ -147,8 +149,13 @@ export function nextCustomer(hour, cases, rng, lastId) {
     const a = ANIMALS[Math.floor(rng() * ANIMALS.length)];
     return { ...a, n: stale };
   }
+  // 할머니는 줄 빵이 있을 때만 온다 (헛걸음하지 않는다)
+  const grandma = REGULARS.find((c) => c.id === 'grandma');
+  if (grandma && lastId !== grandma.id && cases.some((b) => matches(grandma.want, b)) && rng() < GRANDMA_P) {
+    return { ...grandma, n: howMany(grandma, cases, rng) };
+  }
   /** @type {Customer[]} */
-  const pool = REGULARS.filter((c) => inHours(c.hours, hour) && c.id !== lastId);
+  const pool = REGULARS.filter((c) => c !== grandma && inHours(c.hours, hour) && c.id !== lastId);
   PASSER_WANTS.forEach((want, i) => {
     const seed = 1000 + Math.floor(rng() * 9000);
     pool.push({ id: `passer-${i}`, regular: false, want, hours: [0, 24], look: { seed, hat: Math.floor(rng() * 4), size: 0.92 + rng() * 0.12 }, many: { p: 0.2, max: 3 } });

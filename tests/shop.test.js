@@ -41,7 +41,7 @@ test('손님은 시간대를 따르고, 같은 단골이 연달아 오지 않는
   }
   const seen = new Set();
   for (let i = 0; i < 300; i++) seen.add(nextCustomer(7, [bread()], rng).id);
-  assert.ok(seen.has('commuter') && seen.has('grandma'));
+  assert.ok(seen.has('commuter') && !seen.has('grandpa')); // 7시: 회사원은 오고 할아버지(9시부터)는 아직
 });
 
 test('여고생은 시간 상관없이 오지만 다른 단골보다 드물게 온다', () => {
@@ -100,6 +100,21 @@ test('여러 개 사 가기: 같은 빵이 여럿 있을 때만, 있는 만큼�
   // 여러 개를 찾지 않는 단골은 늘 하나
   const grandpa = REGULARS.find((c) => c.id === 'grandpa');
   assert.equal(howMany(grandpa, [ck('a'), ck('b')], always), 1);
+});
+
+test('비둘기 할머니: 묵은 빵이나 주저앉은 빵이 있을 때만, 시간과 상관없이 절반쯤, 연달아 오지 않는다', () => {
+  const rng = mulberry32(11);
+  const share = (cases, last) => {
+    let n = 0;
+    for (let i = 0; i < 600; i++) if (nextCustomer(i % 24, cases, rng, last).id === 'grandma') n++;
+    return n / 600;
+  };
+  assert.equal(share([bread()]), 0);
+  for (const b of [bread({ ageDays: 3 }), bread({ result: 'collapsed' })]) {
+    const s = share([bread(), b]);
+    assert.ok(s > 0.42 && s < 0.58, `할머니 ${s}`);
+    assert.equal(share([bread(), b], 'grandma'), 0);
+  }
 });
 
 test('동물 손님: 묵은 빵이 3개 이상일 때만, 연달아 오지 않고, 묵은 빵만 0원에 산다', () => {
