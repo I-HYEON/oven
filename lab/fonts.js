@@ -11,12 +11,12 @@ const SETS = [
     note: '불러올 파일이 없어 가장 빨라요. 대신 기기마다 모양이 달라요. 윈도우에서는 세리프가 Georgia라 한글 완성 문구는 고딕으로 섞여 보여요.',
   },
   {
-    name: 'A. 깔끔한 앱', tag: 'Pretendard + Fraunces',
+    name: 'A. 깔끔한 앱 · 사용 중', tag: 'Pretendard + Fraunces',
     sans: '"Pretendard Variable", Pretendard, ' + SYS_SANS, serif: 'Fraunces, "Gowun Batang", ' + SYS_SERIF,
     note: '토스 같은 또렷한 고딕에, 끝이 둥근 말랑한 세리프 숫자. 지금 느낌을 지키면서 기기마다 같은 모양이 돼요. 한글 세리프 자리는 고운바탕이 받아요.',
   },
   {
-    name: 'B. 따뜻한 빵집 · 사용 중', tag: 'Gowun Dodum + Gowun Batang',
+    name: 'B. 따뜻한 빵집', tag: 'Gowun Dodum + Gowun Batang',
     sans: '"Gowun Dodum", ' + SYS_SANS, serif: '"Gowun Batang", ' + SYS_SERIF,
     note: '획 끝이 부드러운 고딕과 바탕. 동네 빵집 메뉴판 같은 손맛이 있고, 한글·영문이 한 가족이라 섞여도 어색하지 않아요.',
   },

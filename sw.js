@@ -3,8 +3,8 @@
 // - 모든 파일은 네트워크 먼저, 안 되면 받아 둔 것으로 (인터넷이 되면 HTML·JS·CSS가 늘 같은 최신 버전이라 섞이지 않는다)
 // - 받아 온 것은 캐시에 덮어써서 다음 오프라인 실행에 쓴다
 // 이 파일을 고치면(CACHE 이름을 바꾸면) 브라우저가 새 워커로 갈아 끼우고 예전 캐시를 지운다.
-const CACHE = 'oven-v3';
-const FONTS = 'oven-fonts'; // 구글 폰트: 글꼴 파일은 바뀌지 않으니 한 번 받으면 계속 쓴다
+const CACHE = 'oven-v4';
+const FONTS = 'oven-fonts'; // 웹폰트(구글 폰트·jsDelivr): 글꼴 파일은 바뀌지 않으니 한 번 받으면 계속 쓴다
 const SHELL = ['./', './index.html', './app.css', './manifest.webmanifest',
   './icons/favicon.svg', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 const ENTRY = './src/main.js';
@@ -48,11 +48,11 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = new URL(req.url);
   if (req.method !== 'GET') return;
-  // 구글 폰트: 글꼴 목록(CSS)은 네트워크 먼저, 글꼴 파일은 받아 둔 것 먼저. 인터넷이 없어도 같은 글꼴로 열린다
-  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+  // 웹폰트: 글꼴 목록(CSS)은 네트워크 먼저, 글꼴 파일은 받아 둔 것 먼저. 인터넷이 없어도 같은 글꼴로 열린다
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com' || url.hostname === 'cdn.jsdelivr.net') {
     e.respondWith((async () => {
       const cache = await caches.open(FONTS);
-      const file = url.hostname === 'fonts.gstatic.com';
+      const file = url.hostname === 'fonts.gstatic.com' || url.pathname.endsWith('.woff2');
       if (file) { const hit = await cache.match(req); if (hit) return hit; }
       try {
         const res = await fetch(req);

@@ -7,6 +7,7 @@ import { t, fmtClock, fmtDuration } from '../i18n/index.js';
 import { breadThumb, esc } from './art.js';
 import { affordable, batchCost, maxCount } from '../bake/batch.js';
 import { toast } from './chrome.js';
+import { setClock } from './clock.js';
 
 // 빵집 금고와 같은 동전 (색은 톤마다 app.css에서)
 const COIN = '<svg class="coin" viewBox="-6.5 -6.5 13 13" aria-hidden="true"><circle r="5.5"/><circle class="coin-in" r="2.6"/></svg>';
@@ -272,13 +273,13 @@ export function createPanel(el, app, oven, theme, saver) {
       if (view === 'idle') drawDough();
       const clock = el.querySelector('[data-clock]');
       if (view === 'baking') {
-        if (clock) clock.textContent = fmtClock(S.remainingMs(s));
+        if (clock) setClock(clock, fmtClock(S.remainingMs(s)));
         drawSaver(now);
         const cap = el.querySelector('[data-caption]');
         const text = stageText(s);
         if (cap && cap.textContent !== text) cap.textContent = text;
       } else if (view === 'cooling' && clock) {
-        clock.textContent = fmtClock(Math.max(0, s.coolEndsAt - now));
+        setClock(clock, fmtClock(Math.max(0, s.coolEndsAt - now)));
       }
     },
   };

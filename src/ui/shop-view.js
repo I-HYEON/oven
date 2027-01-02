@@ -9,6 +9,7 @@ import { unitSeed } from '../bake/batch.js';
 import * as S from '../bake/session.js';
 import { mulberry32 } from '../core/util.js';
 import { t, fmtClock } from '../i18n/index.js';
+import { setClock } from './clock.js';
 import * as sound from '../audio.js';
 import { voiceOf, vowelOf, pitchOf, isQuestion } from '../shop/voice.js';
 
@@ -268,7 +269,7 @@ export function createShopView(root, app, theme, nav) {
       const s = app.data.session;
       const active = S.isActive(s);
       if (back.hidden === active) back.hidden = !active;
-      if (active) backTime.textContent = fmtClock(S.remainingMs(s));
+      if (active) setClock(backTime, fmtClock(S.remainingMs(s)));
       if (phase === 'gone' && idleKey() !== drawnKey) {
         draw();
         if (isOpen() && cases().length) later(1600, comeIn);

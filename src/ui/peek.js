@@ -5,6 +5,7 @@ import { SERVE_TRAY, TALL_TRAY, inner } from '../bake/top.js';
 import { topBatch, drawBatch } from '../bake/batch.js';
 import * as S from '../bake/session.js';
 import { fmtClock } from '../i18n/index.js';
+import { setClock } from './clock.js';
 
 const FLY_MS = 560;
 const tall = matchMedia('(orientation: portrait)'); // 세로 화면이면 트레이도 세로로
@@ -93,7 +94,7 @@ export function createPeek(oven, app, theme) {
       // 오븐이 켜져 있을 때만 안쪽 불빛과 타이머 (굽기 전 반죽은 차가운 오븐 안에 있다)
       const active = S.isActive(s);
       screen.classList.toggle('hot', active);
-      clockText.textContent = active ? fmtClock(S.remainingMs(s)) : '';
+      setClock(clockText, active ? fmtClock(S.remainingMs(s)) : '');
       clock.classList.toggle('on', active);
       clock.classList.toggle('paused', active && s.phase !== 'baking');
     },
