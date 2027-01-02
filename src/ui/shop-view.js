@@ -2,14 +2,17 @@
 // 손님이 한 명씩 들어와 찾는 빵을 말한다. 진열장의 빵을 눌러 건네거나 "지금은 없어요"라고 답한다.
 // 오븐이 켜져 있는 동안은 문을 닫는다(손님이 오지 않는다). 가게 화면을 떠나면 손님도 떠난다.
 
-import { shopMarkup, typeOut, sceneView, SHOP_VIEW } from '../render/shop.js';
-import { nextCustomer, offer, groupCase, isStale } from '../shop/rules.js';
+import { shopMarkup, typeOut, sceneView, hasWallMenu, SHOP_VIEW } from '../render/shop.js';
+import { nextCustomer, offer, groupCase, isStale, price, TRAY_ORDER } from '../shop/rules.js';
 import { soldOf, leftOf } from '../app/reduce.js';
 import { unitSeed } from '../bake/batch.js';
+import { minutesOf } from '../bake/bread.js';
 import * as S from '../bake/session.js';
 import { mulberry32 } from '../core/util.js';
 import { t, fmtClock } from '../i18n/index.js';
 import { setClock } from './clock.js';
+import { icons } from './icons.js';
+import { createMenuBoard } from './menu-board.js';
 import * as sound from '../audio.js';
 import { voiceOf, vowelOf, pitchOf, isQuestion } from '../shop/voice.js';
 
@@ -37,6 +40,7 @@ export function createShopView(root, app, theme, nav) {
     <div class="shop-scene" data-phase="gone">
       <svg class="shop-svg" viewBox="0 0 ${SHOP_VIEW.w} ${SHOP_VIEW.h}" role="img"></svg>
     </div>
+    <button class="icon-btn shop-menu-btn" type="button" hidden>${icons.menuBoard}</button>
     <button class="shop-closed" type="button" hidden>
       <span class="closed-time"></span>
       <span class="closed-msg"></span>
@@ -45,6 +49,7 @@ export function createShopView(root, app, theme, nav) {
     <div class="shop-ui">
       <p class="shop-note" aria-live="polite"></p>
     </div>`;
+  const menuBtn = /** @type {HTMLButtonElement} */ (root.querySelector('.shop-menu-btn'));
   const back = /** @type {HTMLButtonElement} */ (root.querySelector('.shop-closed'));
   const backTime = /** @type {HTMLElement} */ (root.querySelector('.closed-time'));
   const scene = /** @type {HTMLElement} */ (root.querySelector('.shop-scene'));
@@ -58,7 +63,8 @@ export function createShopView(root, app, theme, nav) {
   let cust = null;
   let lastId = '';
   let line = '';
-  let gain = 0;
+  /** @type {{ amount: number, tip: number, tipLabel: string } | null} */
+  let gain = null;
   let timer = 0;
   let spoken = Promise.resolve();
   let drawnKey = '';
@@ -70,6 +76,7 @@ export function createShopView(root, app, theme, nav) {
   function measure() {
     const r = root.getBoundingClientRect();
     const bar = document.querySelector('.bar')?.getBoundingClientRect().bottom ?? 0;
+    menuBtn.style.top = `${Math.max(0, bar - r.top)}px`;
     const bottom = Math.max(12, ui.getBoundingClientRect().height - 46);
     const next = sceneView(r.width, r.height, Math.max(0, bar - r.top), bottom);
     const key = (v) => [v.x, v.y, v.w, v.h].map((n) => n.toFixed(1)).join(' ');
@@ -95,6 +102,11 @@ export function createShopView(root, app, theme, nav) {
       });
   }
 
+  // 메뉴판 값: 지금 설정한 시간만큼 잘 구웠을 때
+  const listPrice = (type) => price({ id: '', type, result: 'golden', bakedMs: minutesOf(app.data.settings, type) * 6e4, ageDays: 0 });
+  const menuBoard = createMenuBoard(theme, () => TRAY_ORDER.map((type) => ({ name: t(`bread.${type}`), price: listPrice(type) })));
+  menuBtn.addEventListener('click', () => menuBoard.open());
+
   const say = (c, n = 1) => {
     const k = c.regular || c.animal ? c.id : `p${c.id.split('-')[1]}`;
     return {
@@ -109,10 +121,10 @@ export function createShopView(root, app, theme, nav) {
     svg.innerHTML = shopMarkup(theme(), 'sp', {
       hour: hourNow(), open,
       trays: groupCase(list).map((tr) => ({
-        type: tr.type,
+        type: tr.type, name: t(`bread.${tr.type}`), price: listPrice(tr.type),
         piles: tr.piles.map((p) => ({
           key: p.key, type: p.type, stale: p.stale, n: p.ids.length,
-          label: `${t(`bread.${p.type}`)} · ${p.stale ? t('shop.stale') : t(`result.${p.result}`)} ×${p.ids.length}`,
+          label: `${t(`bread.${p.type}`)} · ${p.stale ? t('shop.stale') : t(`result.${p.result}`)} ×${p.ids.length} · ${price(p.items[0])}`,
           breads: p.items.map((b) => ({ type: b.type, seed: b.seed, p: LOOK_P[b.result] ?? 1, collapsed: b.result === 'collapsed' })),
         })),
       })),
@@ -120,8 +132,10 @@ export function createShopView(root, app, theme, nav) {
       noLabel: phase === 'counter' ? t('shop.none') : '',
       view,
     });
-    gain = 0;
+    gain = null;
     scene.dataset.phase = open ? phase : 'closed';
+    menuBtn.hidden = !open || hasWallMenu(view); // 벽에 걸려 있거나 가게 문을 닫았으면 버튼은 필요 없다
+    menuBtn.setAttribute('aria-label', t('shop.menu'));
     svg.setAttribute('aria-label', t('a11y.shop', { n: (app.data.till || 0).toLocaleString() }));
     // 계산대에 손님이 있을 때만 빵과 답을 고를 수 있다 (키보드로도)
     const pickable = phase === 'counter';
@@ -136,7 +150,7 @@ export function createShopView(root, app, theme, nav) {
     if (relayout) measure(); // 안내가 생기거나 사라지면 장면 자리를 다시
   }
   // 손님이 없을 때 다시 그릴 이유: 톤·언어·진열장·매출·영업 여부·시각(10분 단위)
-  const idleKey = () => `${theme().id}|${t('shop.none')}|${isOpen()}|${app.data.bakes.length}|${cases().map((b) => b.id).join()}|${app.data.till}|${Math.floor(hourNow() * 6)}`;
+  const idleKey = () => `${theme().id}|${t('shop.none')}|${isOpen()}|${app.data.bakes.length}|${cases().map((b) => b.id).join()}|${app.data.till}|${Math.floor(hourNow() * 6)}|${TRAY_ORDER.map(listPrice).join()}`;
 
   // 손님 목소리: 글자가 찍힐 때마다 짧게 웅얼거린다. 효과음을 끈 사람에게는 나지 않는다.
   // 손님마다 정해진 간격보다 촘촘하게는 내지 않는다 (긴 대사에서 따다닥 거슬리지 않게, 할아버지는 느릿하게)
@@ -194,11 +208,13 @@ export function createShopView(root, app, theme, nav) {
       // 같은 판에서 나간 빵은 한 번에 기록한다
       /** @type {Map<string, { n: number, amount: number }>} */
       const byBake = new Map();
+      let tip = 0;
       for (const it of take) {
         const r = offer(cust, it), cur = byBake.get(it.id) || { n: 0, amount: 0 };
         byBake.set(it.id, { n: cur.n + 1, amount: cur.amount + (r.sold ? r.amount : 0) });
+        if (r.sold) tip += r.tip;
       }
-      gain = [...byBake.values()].reduce((s, v) => s + v.amount, 0);
+      gain = { amount: [...byBake.values()].reduce((s, v) => s + v.amount, 0), tip, tipLabel: t('shop.tip', { n: tip }) };
       line = say(cust, take.length).thanks;
       phase = 'happy';
       for (const [id, v] of byBake) app.dispatch({ type: 'sell', id, to: cust.regular || cust.animal ? cust.id : 'passer', amount: v.amount, n: v.n });

@@ -157,6 +157,8 @@ export default {
   'say.many.4': '4つください。',
   'shop.stale': '日が経ったパン',
   'shop.none': 'いまはないです',
+  'shop.menu': 'メニュー',
+  'shop.tip': 'チップ +{n}',
   'shop.toOven': 'オーブンへ',
   'shop.closed': '焼いているあいだは、お店を閉めています。',
   'shop.empty': 'ショーケースが空です。パンを焼くとお客さんが来ます。',

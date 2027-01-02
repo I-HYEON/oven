@@ -124,7 +124,25 @@ function bubble(text, headX, headTop, modern, u, ink, k = 0) {
   </g>`;
 }
 
-// 금고: 동전 하나와 매출 숫자. 팔면 "+값"이 떠올랐다 사라진다
+// 메뉴판 글자 폭: 고딕 로마자는 어림(em)보다 조금 넓어 겹치지 않게 더 잡는다
+const nameEm = (name) => em(name) * (/^[\x20-\x7e]+$/.test(name) ? 1.1 : 1);
+
+// 동전 + 값. x는 동전 왼쪽 끝, y는 글자 밑선. 폭은 priceW와 맞춘다
+const priceW = (n, fs) => fs * 0.9 + em(String(n)) * fs;
+function priceTag(x, y, n, fs, modern, ink, fill = modern ? '#f2e3cf' : ink) {
+  const r = fs * 0.36;
+  return `<circle cx="${(x + r).toFixed(1)}" cy="${(y - fs * 0.35).toFixed(1)}" r="${r.toFixed(1)}" fill="${modern ? '#e0b26a' : '#f2d9a8'}" ${modern ? '' : `stroke="${ink}" stroke-width=".8"`}/>`
+    + `<text x="${(x + fs * 0.9).toFixed(1)}" y="${y.toFixed(1)}" font-size="${fs.toFixed(1)}" font-family="var(--font-sans)" font-weight="600" fill="${fill}" style="font-variant-numeric:tabular-nums">${n}</text>`;
+}
+
+// 판 직후 금고 왼쪽에 떠오르는 값: "+빵값"이 먼저, 사라지면 이어서 "팁 +n" (app.css의 .gain). 빵값은 메뉴판과 견줄 수 있게 팁을 뺀 값
+function gainText(right, y, gain, modern, ink) {
+  const line = (cls, text, fs, fill) => `<text class="gain ${cls}" x="${right.toFixed(1)}" y="${y}" text-anchor="end" font-size="${fs}" font-weight="700" font-family="var(--font-sans)" fill="${fill}" style="font-variant-numeric:tabular-nums">${text}</text>`;
+  return line('gain-base', `+${gain.amount - gain.tip}`, 16, modern ? '#ffc98a' : '#c0562a')
+    + (gain.tip ? line('gain-tip', gain.tipLabel, 13, modern ? '#f2e3cf' : ink) : '');
+}
+
+// 금고: 동전 하나와 매출 숫자. 팔면 "+값 팁 n"이 떠올랐다 사라진다
 function till(total, gain, modern, ink) {
   const y = COUNTER_Y + 17, x = 374;
   const coin = modern ? '#e0b26a' : '#f2d9a8';
@@ -132,7 +150,7 @@ function till(total, gain, modern, ink) {
     <text x="${x}" y="${y}" text-anchor="end" font-size="13" font-family="var(--font-serif)" fill="${modern ? '#f2e3cf' : ink}" style="font-variant-numeric:tabular-nums">${total.toLocaleString()}</text>
     <circle cx="${x - String(total.toLocaleString()).length * 7.6 - 12}" cy="${y - 4.5}" r="5.5" fill="${coin}" ${modern ? '' : `stroke="${ink}" stroke-width="1"`}/>
     <circle cx="${x - String(total.toLocaleString()).length * 7.6 - 12}" cy="${y - 4.5}" r="2.6" fill="none" stroke="${modern ? '#a8783e' : ink}" stroke-width=".8" opacity=".7"/>
-    ${gain ? `<text class="gain" x="${x}" y="${y - 16}" text-anchor="end" font-size="14" font-style="italic" font-family="var(--font-serif)" fill="${modern ? '#ffc98a' : '#c0562a'}">+${gain}</text>` : ''}
+    ${gain?.amount ? gainText(x - total.toLocaleString().length * 7.6 - 25, y, gain, modern, ink) : ''}
   </g>`;
 }
 
@@ -145,13 +163,57 @@ function sayNo(label, modern, ink, u) {
   </g>`;
 }
 
+// 왼쪽 벽에 걸 메뉴판의 폭. MENU_MIN보다 좁으면 걸지 않는다
+const MENU_MIN = 84;
+const wallMenuW = (V) => Math.min(132, -V.x - 46);
+/** 이 화면에서는 메뉴판이 벽에 보이는가 @param {{ x: number }} view */
+export const hasWallMenu = (view) => wallMenuW(view) >= MENU_MIN;
+
+/** 메뉴판 하나. items가 비면 (온보딩·LAB) 글자 대신 줄만 그은 장식. M은 모던 톤 조각, 선 톤이면 null */
+function menuBoard(x, y, w, h, items, M, u, ink) {
+  const modern = !!M, f = (n) => n.toFixed(1);
+  const color = modern ? '#efe4d2' : ink, size = 12;
+  const text = items.map((it, i) => {
+    const ry = y + 56 + i * 24, pw = priceW(it.price, 11);
+    const fs = Math.min(size, (w - 28 - pw - 5) / nameEm(it.name));
+    const from = x + 14 + nameEm(it.name) * fs + 6, to = x + w - 14 - pw - 5;
+    return `<text x="${f(x + 14)}" y="${f(ry)}" font-size="${f(fs)}" font-family="var(--font-sans)" fill="${color}">${it.name}</text>
+      ${to - from > 6 ? `<path d="M${f(from)} ${f(ry - 3)} H${f(to)}" stroke="${color}" stroke-width="1" stroke-linecap="round" stroke-dasharray="0 4" opacity=".4"/>` : ''}
+      ${priceTag(x + w - 14 - pw, ry, it.price, 11, modern, ink, color)}`;
+  }).join('');
+  const rows = items.length ? '' : [0, 1, 2, 3].map((i) => {
+    const ry = y + 52 + i * 22, w1 = [0.42, 0.5, 0.36, 0.46][i] * (w - 28);
+    return modern
+      ? `<path d="M${f(x + 14)} ${ry} h${f(w1)}" stroke="#efe4d2" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+         <path d="M${f(x + 20 + w1)} ${ry} H${f(x + w - 30)}" stroke="#efe4d2" stroke-width="1" stroke-dasharray="1 4" opacity=".35"/>
+         <circle cx="${f(x + w - 20)}" cy="${ry}" r="3" fill="none" stroke="#e6b77c" stroke-width="1.4" opacity=".7"/>`
+      : `<path d="M${f(x + 14)} ${ry} h${f(w1)}" stroke-width="1.2"/><path d="M${f(x + 20 + w1)} ${ry} H${f(x + w - 30)}" stroke-width=".7" stroke-dasharray="1 4" opacity=".5"/>
+         <circle cx="${f(x + w - 20)}" cy="${ry}" r="3" stroke-width="1"/>`;
+  }).join('');
+  if (M) return `<g class="menu">${M.menu(x, y, w, h, rows)}${text}</g>`;
+  return `<g class="menu"><g class="decor" filter="url(#${u}-wob)" stroke="${ink}" fill="none" stroke-linecap="round">
+       <rect x="${f(x)}" y="${y}" width="${f(w)}" height="${h}" rx="4" fill="#fbf7ef" stroke-width="1.6"/>
+       <path d="M${f(x + 14)} ${y + 24} q${f(w / 4 - 7)} -8 ${f(w / 2 - 14)} 0 t${f(w / 2 - 14)} 0" stroke-width="1.6"/>
+       ${rows}</g>${text}</g>`;
+}
+
+/** 메뉴판만 크게 볼 때의 viewBox (나무 틀과 그림자까지) */
+export const MENU_VIEW = '-10 -10 164 172';
+/** 메뉴판만 따로 그린다 @param {any} theme @param {string} u @param {{ name: string, price: number }[]} items */
+export function menuMarkup(theme, u, items) {
+  const V = { x: 0, y: 0, w: SHOP_VIEW.w, h: H };
+  const M = theme.id !== 'modern' ? null
+    : modernRoom({ u, V, VR: V.w, VB: V.h, CY: CEIL, cordTop: 0, CEIL, WIN, DOOR, DOOR_GLASS, COUNTER_Y, R, outside: () => '', open: true });
+  return `<defs>${theme.defs(u)}${M ? M.defs : ''}</defs>${menuBoard(0, 0, 144, 150, items, M, u, M ? '#e9d9c8' : '#2b2521')}`;
+}
+
 /**
  * 가게 장면.
  * @param {any} theme  modern | line 톤 객체 (defs, bread 사용)
  * @param {string} u   이 SVG 안에서 쓸 고유 id 앞부분
  * @param {{ hour: number, open: boolean,
- *   trays?: { type: string, piles: { key: string, type: string, stale: boolean, n: number, label?: string, breads: { type: string, seed: number, p: number, collapsed?: boolean }[] }[] }[],
- *   who?: { seed: number, hat?: number, hair?: string, skin?: string, outfit?: 'uniform', elder?: 'f'|'m', animal?: 'dog'|'cat', size?: number }, line?: string, till?: number, gain?: number, noLabel?: string,
+ *   trays?: { type: string, name?: string, price?: number, piles: { key: string, type: string, stale: boolean, n: number, label?: string, breads: { type: string, seed: number, p: number, collapsed?: boolean }[] }[] }[],
+ *   who?: { seed: number, hat?: number, hair?: string, skin?: string, outfit?: 'uniform', elder?: 'f'|'m', animal?: 'dog'|'cat', size?: number }, line?: string, till?: number, gain?: { amount: number, tip: number, tipLabel: string } | null, noLabel?: string,
  *   view?: { x: number, y: number, w: number, h: number } }} o   view: 그릴 범위 (sceneView). 없으면 핵심 구도만
  */
 export function shopMarkup(theme, u, o) {
@@ -202,25 +264,9 @@ export function shopMarkup(theme, u, o) {
   const ceiling = M ? M.ceiling : V.y >= CEIL ? '' : `<g filter="url(#${u}-wob)" stroke="${ink}" fill="none" stroke-linecap="round">
         <path d="M${f(V.x - 4)} ${f(CY)} H${f(VR + 4)}" stroke-width="1.5"/><path d="M${f(V.x - 4)} ${f(CY + 6)} H${f(VR + 4)}" stroke-width=".8" opacity=".5"/></g>`;
 
-  // 장면이 옆으로 넓어지면: 왼쪽 벽에 메뉴판, 오른쪽 벽에 선반 (자리가 있을 때만)
-  const menuW = Math.min(132, -V.x - 46);
-  const menu = menuW < 84 ? '' : (() => {
-    const x = -24 - menuW, y = 64, h = 150;
-    const rows = [0, 1, 2, 3].map((i) => {
-      const ry = y + 52 + i * 22, w1 = [0.42, 0.5, 0.36, 0.46][i] * (menuW - 28);
-      return modern
-        ? `<path d="M${f(x + 14)} ${ry} h${f(w1)}" stroke="#efe4d2" stroke-width="2" stroke-linecap="round" opacity=".55"/>
-           <path d="M${f(x + 20 + w1)} ${ry} H${f(x + menuW - 30)}" stroke="#efe4d2" stroke-width="1" stroke-dasharray="1 4" opacity=".35"/>
-           <circle cx="${f(x + menuW - 20)}" cy="${ry}" r="3" fill="none" stroke="#e6b77c" stroke-width="1.4" opacity=".7"/>`
-        : `<path d="M${f(x + 14)} ${ry} h${f(w1)}" stroke-width="1.2"/><path d="M${f(x + 20 + w1)} ${ry} H${f(x + menuW - 30)}" stroke-width=".7" stroke-dasharray="1 4" opacity=".5"/>
-           <circle cx="${f(x + menuW - 20)}" cy="${ry}" r="3" stroke-width="1"/>`;
-    }).join('');
-    if (M) return M.menu(x, y, menuW, h, rows);
-    return `<g class="decor" filter="url(#${u}-wob)" stroke="${ink}" fill="none" stroke-linecap="round">
-         <rect x="${f(x)}" y="${y}" width="${f(menuW)}" height="${h}" rx="4" fill="#fbf7ef" stroke-width="1.6"/>
-         <path d="M${f(x + 14)} ${y + 24} q${f(menuW / 4 - 7)} -8 ${f(menuW / 2 - 14)} 0 t${f(menuW / 2 - 14)} 0" stroke-width="1.6"/>
-         ${rows}</g>`;
-  })();
+  // 메뉴판: 빵 값은 여기에서만 보여 준다. 왼쪽 벽이 넓을 때만 걸리고, 좁으면 버튼으로 크게 본다 (ui/menu-board.js)
+  const menuW = wallMenuW(V);
+  const menu = menuW < MENU_MIN ? '' : menuBoard(-24 - menuW, 64, menuW, 150, (o.trays ?? []).filter((tr) => tr.name), M, u, ink);
   const shelfW = Math.min(150, VR - 446);
   const shelf = shelfW < 90 ? '' : (() => {
     const x = 424, y = 176;

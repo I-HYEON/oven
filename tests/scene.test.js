@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sceneView, shopMarkup, SHOP_VIEW } from '../src/render/shop.js';
+import { sceneView, shopMarkup, menuMarkup, hasWallMenu, SHOP_VIEW } from '../src/render/shop.js';
 import { THEMES } from '../src/render/themes/index.js';
 import { animal } from '../src/render/animals.js';
 import { person } from '../src/render/people.js';
@@ -43,6 +43,25 @@ test('빵집 장면: 넓은 화면에서만 메뉴판·선반·천장이 생기�
     assert.equal((wide.match(/class="decor"/g) || []).length, 2, `${theme.id} 넓으면 메뉴판과 선반`);
     assert.equal((tall.match(/class="decor"/g) || []).length, 1, `${theme.id} 길면 계산대 아래 선반`);
     assert.ok(!/NaN|undefined/.test(wide + tall), `${theme.id} 좌표가 모두 숫자`);
+  }
+});
+
+test('빵집 메뉴판: 넓은 벽에만 걸리고 좁으면 따로 크게 그린다. 판 값과 팁은 따로 뜬다', () => {
+  const trays = [['cookie', '쿠키', 15], ['croissant', '크루아상', 25], ['baguette', '바게트', 50], ['boule', '캄파뉴', 90]]
+    .map(([type, name, price]) => ({ type, name, price, piles: [] }));
+  for (const theme of Object.values(THEMES)) {
+    for (const [w, h, n] of [[1440, 900, 1], [375, 812, 0], [375, 667, 0], [375, 553, 0], [768, 1024, 0]]) {
+      assert.equal(hasWallMenu(sceneView(w, h, 62, 12)), !!n, `${w}x${h}`);
+      const svg = shopMarkup(theme, 'p', { hour: 10, open: true, trays, till: 30, view: sceneView(w, h, 62, 12), gain: { amount: 30, tip: 5, tipLabel: '팁 +5' } });
+      assert.equal((svg.match(/class="menu"/g) || []).length, n, `${theme.id} ${w}x${h}`);
+      assert.equal((svg.match(/>크루아상</g) || []).length, n, `${theme.id} ${w}x${h}`);
+      assert.match(svg, />\+25</);
+      assert.match(svg, />팁 \+5</);
+      assert.ok(!/NaN|undefined/.test(svg), `${theme.id} ${w}x${h}`);
+    }
+    const big = menuMarkup(theme, 'm', trays);
+    for (const tr of trays) assert.ok(big.includes(`>${tr.name}<`) && big.includes(`>${tr.price}<`), `${theme.id} ${tr.name}`);
+    assert.ok(!/NaN|undefined/.test(big), theme.id);
   }
 });
 

@@ -37,7 +37,7 @@ function shopArt(/** @type {any} */ th) {
     trays: [{ type: 'croissant', piles: [{ key: 'a', type: 'croissant', stale: false, n: 2, breads: breads([4, 9]) }] },
       { type: 'cookie', piles: [{ key: 'b', type: 'cookie', stale: false, n: 3, breads: [11, 12, 13].map((seed) => ({ type: 'cookie', seed, p: 1 })) }] }],
     who: { seed: 37, hat: 1, size: 0.95 },  // 모자 쓴 단골 (student)
-    line: t('say.student.thanks', { n: 1 }), till: 30, gain: 30,
+    line: t('say.student.thanks', { n: 1 }), till: 30, gain: { amount: 30, tip: 0, tipLabel: '' },
   });
   return `<div class="shop-scene onb-shop" data-phase="happy"><svg class="shop-svg" viewBox="0 90 400 400" aria-hidden="true">${svg}</svg></div>`;
 }

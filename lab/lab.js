@@ -363,7 +363,7 @@ function renderShop() {
   for (const c of shopCards) {
     c.svg.innerHTML = shopMarkup(c.t, c.u, {
       hour: shop.hour, open: shop.open, trays, who: shop.cust?.look, line: talking ? shop.line : '',
-      till: shop.till, gain: shop.gain, noLabel: shop.phase === 'counter' ? '지금은 없어요' : '',
+      till: shop.till, gain: shop.gain ? { amount: shop.gain, tip: 0, tipLabel: '' } : null, noLabel: shop.phase === 'counter' ? '지금은 없어요' : '',
     });
     c.el.dataset.phase = shop.open ? shop.phase : 'closed';
     if (talking && shop.open) {
